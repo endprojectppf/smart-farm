@@ -1,0 +1,16 @@
+---
+description: สร้างโครงโปรเจกต์ Smart Farm ตั้งแต่ศูนย์ตามเอกสารใน docs/
+---
+
+1. อ่าน AGENTS.md และ docs/00-README.md, docs/01-tech-stack.md, docs/02-data-model.md ให้ครบ แล้วสรุปความเข้าใจเป็นภาษาไทยไม่เกิน 10 บรรทัด
+2. ตรวจว่ามีโปรเจกต์ Vite อยู่แล้วหรือไม่ ถ้ายังไม่มี ให้สร้างในโฟลเดอร์ปัจจุบันด้วย template react-ts โดยไม่ลบไฟล์ AGENTS.md, .agents/, docs/
+3. ติดตั้ง dependency ตาม docs/01-tech-stack.md และตั้งค่า Tailwind, vite-plugin-pwa, React Router, TanStack Query
+4. สร้างโครงโฟลเดอร์ src/ ตาม docs/01-tech-stack.md พร้อมไฟล์เปล่าที่จำเป็น
+5. สร้างไฟล์ `.env.example`, `.nvmrc`, `vercel.json`, `.gitignore` (ต้องมี .env) และ HANDOFF.md
+6. สร้าง `supabase/migrations/001_init.sql` โดยคัดลอก SQL จาก docs/02-data-model.md ให้ตรงทุกตัวอักษร
+7. สร้าง `src/lib/supabase.ts` และ `src/types/db.ts` ให้ตรงกับ schema
+8. สร้าง layout หลัก: bottom navigation, หน้าแรกเปล่า, theme provider (โหมดมืด + ขนาดตัวอักษร), component Mascot แบบ placeholder
+9. ตั้ง route ว่างสำหรับทุกฟีเจอร์ พร้อมหน้า placeholder เขียนว่า "กำลังพัฒนา"
+10. รัน `npm run build` แก้ error จนผ่าน
+11. รายงานตามรูปแบบใน AGENTS.md และบอกผู้ใช้ว่าต้องทำเองต่อ เช่น สร้าง Supabase project, รัน SQL, ใส่ค่าใน .env
+12. ห้ามเริ่มทำฟีเจอร์จริงใด ๆ ในขั้นนี้

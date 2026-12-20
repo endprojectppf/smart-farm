@@ -1,0 +1,407 @@
+import { AlertCircle, CheckCircle2, Clock, Eye, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { BackButton } from '../../../components/ui/BackButton'
+import type { PlantCategory } from '../../../types/db'
+import { mapAdminError } from '../api'
+import { useAdminData, useAdminMutations } from '../hooks/useAdmin'
+import type { AdminTab, ApprovalItemType, ApprovalQueueItem } from '../types'
+import { ApprovalDetailModal } from './ApprovalDetailModal'
+import { ApprovalQueueTable } from './ApprovalQueueTable'
+
+// หน้าจัดการข้อมูลสำหรับแอดมิน (/admin)
+export function AdminPage() {
+  const [tab, setTab] = useState<AdminTab>('approvals')
+  const { approvalsQuery, plantsQuery, varietiesQuery, diseasesQuery } = useAdminData()
+  const mutations = useAdminMutations()
+
+  const [plantName, setPlantName] = useState('')
+  const [plantCat, setPlantCat] = useState<PlantCategory>('พืชสวน')
+  const [plantDesc, setPlantDesc] = useState('')
+
+  const [diseaseName, setDiseaseName] = useState('')
+  const [diseaseSymptoms, setDiseaseSymptoms] = useState('')
+  const [formError, setFormError] = useState<string | null>(null)
+
+  const [selectedQueueList, setSelectedQueueList] = useState<ApprovalQueueItem[]>([])
+  const [selectedKey, setSelectedKey] = useState<{ type: ApprovalItemType; id: string } | null>(
+    null,
+  )
+
+  const queueItems = approvalsQuery.data ?? []
+  const activeList = selectedQueueList.length > 0 ? selectedQueueList : queueItems
+  const selectedIndex = selectedKey
+    ? activeList.findIndex(
+        (it) => it.item_type === selectedKey.type && it.item_id === selectedKey.id,
+      )
+    : -1
+  const selectedItem =
+    selectedKey && selectedIndex >= 0
+      ? queueItems.find(
+          (it) => it.item_type === selectedKey.type && it.item_id === selectedKey.id,
+        ) ?? activeList[selectedIndex]
+      : null
+
+  const openDetailById = (type: ApprovalItemType, id: string) => {
+    setSelectedQueueList(queueItems)
+    setSelectedKey({ type, id })
+  }
+
+  const handleAddPlant = async (e: FormEvent) => {
+    e.preventDefault()
+    setFormError(null)
+    if (!plantName.trim()) {
+      setFormError('กรุณากรอกชื่อพืช')
+      return
+    }
+    try {
+      await mutations.createPlant.mutateAsync({
+        name: plantName,
+        category: plantCat,
+        description: plantDesc,
+      })
+      setPlantName('')
+      setPlantDesc('')
+    } catch (err) {
+      setFormError(mapAdminError(err))
+    }
+  }
+
+  const handleAddDisease = async (e: FormEvent) => {
+    e.preventDefault()
+    setFormError(null)
+    if (!diseaseName.trim()) {
+      setFormError('กรุณากรอกชื่อโรคพืช')
+      return
+    }
+    try {
+      await mutations.createDisease.mutateAsync({
+        name: diseaseName,
+        symptoms: diseaseSymptoms,
+        prevention: '',
+      })
+      setDiseaseName('')
+      setDiseaseSymptoms('')
+    } catch (err) {
+      setFormError(mapAdminError(err))
+    }
+  }
+
+  const activeQuery =
+    tab === 'approvals'
+      ? approvalsQuery
+      : tab === 'plants'
+        ? plantsQuery
+        : tab === 'varieties'
+          ? varietiesQuery
+          : diseasesQuery
+
+  const pendingCount = queueItems.filter((i) => i.approval_status === 'pending').length
+
+  const hasUnsavedChanges = Boolean(
+    plantName.trim() || plantDesc.trim() || diseaseName.trim() || diseaseSymptoms.trim(),
+  )
+
+  return (
+    <section className="space-y-4">
+      <BackButton
+        fallbackTo="/"
+        hasUnsavedChanges={hasUnsavedChanges}
+        onStepBack={() => {
+          if (selectedItem) {
+            setSelectedKey(null)
+            return true
+          }
+          return false
+        }}
+      />
+
+      <div className="flex items-center gap-2">
+        <ShieldCheck className="h-6 w-6 text-emerald-700 dark:text-emerald-400" />
+        <div>
+          <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">ระบบจัดการแอดมิน</h2>
+          <p className="text-xs text-stone-600 dark:text-stone-400">
+            ตรวจสอบรายละเอียดก่อนอนุมัติหรือปฏิเสธ พร้อมบันทึกประวัติการตรวจ
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-4 gap-1 rounded-2xl bg-stone-100 p-1 dark:bg-stone-800">
+        {(
+          [
+            ['approvals', `คิวอนุมัติ (${pendingCount})`],
+            ['plants', 'พืช'],
+            ['varieties', 'สายพันธุ์'],
+            ['diseases', 'โรคพืช'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => {
+              setTab(id)
+              setFormError(null)
+            }}
+            className={[
+              'min-h-[44px] rounded-xl px-1 text-xs font-semibold sm:text-sm',
+              tab === id
+                ? 'bg-white text-emerald-800 shadow-sm dark:bg-stone-950 dark:text-emerald-300'
+                : 'text-stone-600 dark:text-stone-400',
+            ].join(' ')}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'plants' && (
+        <form
+          onSubmit={handleAddPlant}
+          className="space-y-2.5 rounded-3xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900"
+        >
+          <p className="text-sm font-bold">เพิ่มพืชใหม่</p>
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              type="text"
+              value={plantName}
+              onChange={(e) => setPlantName(e.target.value)}
+              placeholder="ชื่อพืช"
+              className="min-h-[44px] rounded-2xl border border-stone-300 bg-white px-3 text-sm dark:border-stone-700 dark:bg-stone-950"
+            />
+            <select
+              value={plantCat}
+              onChange={(e) => setPlantCat(e.target.value as PlantCategory)}
+              className="min-h-[44px] rounded-2xl border border-stone-300 bg-white px-3 text-sm dark:border-stone-700 dark:bg-stone-950"
+            >
+              <option value="พืชสวน">พืชสวน</option>
+              <option value="พืชไร่">พืชไร่</option>
+            </select>
+          </div>
+          <input
+            type="text"
+            value={plantDesc}
+            onChange={(e) => setPlantDesc(e.target.value)}
+            placeholder="คำอธิบายสั้น ๆ (ไม่บังคับ)"
+            className="min-h-[44px] w-full rounded-2xl border border-stone-300 bg-white px-3 text-sm dark:border-stone-700 dark:bg-stone-950"
+          />
+          {formError && <p className="text-xs text-red-600">{formError}</p>}
+          <button
+            type="submit"
+            disabled={mutations.createPlant.isPending}
+            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl bg-emerald-700 text-sm font-semibold text-white hover:bg-emerald-800"
+          >
+            <Plus className="h-4 w-4" />
+            เพิ่มพืช
+          </button>
+        </form>
+      )}
+
+      {tab === 'diseases' && (
+        <form
+          onSubmit={handleAddDisease}
+          className="space-y-2.5 rounded-3xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900"
+        >
+          <p className="text-sm font-bold">เพิ่มโรคพืชใหม่</p>
+          <input
+            type="text"
+            value={diseaseName}
+            onChange={(e) => setDiseaseName(e.target.value)}
+            placeholder="ชื่อโรคพืช"
+            className="min-h-[44px] w-full rounded-2xl border border-stone-300 bg-white px-3 text-sm dark:border-stone-700 dark:bg-stone-950"
+          />
+          <input
+            type="text"
+            value={diseaseSymptoms}
+            onChange={(e) => setDiseaseSymptoms(e.target.value)}
+            placeholder="อาการเบื้องต้น"
+            className="min-h-[44px] w-full rounded-2xl border border-stone-300 bg-white px-3 text-sm dark:border-stone-700 dark:bg-stone-950"
+          />
+          {formError && <p className="text-xs text-red-600">{formError}</p>}
+          <button
+            type="submit"
+            disabled={mutations.createDisease.isPending}
+            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl bg-emerald-700 text-sm font-semibold text-white hover:bg-emerald-800"
+          >
+            <Plus className="h-4 w-4" />
+            เพิ่มโรคพืช
+          </button>
+        </form>
+      )}
+
+      {activeQuery.isLoading && (
+        <div className="h-24 animate-pulse rounded-3xl bg-stone-200 dark:bg-stone-800" />
+      )}
+
+      {!activeQuery.isLoading && activeQuery.isError && (
+        <div className="rounded-3xl border border-red-200 bg-red-50 p-5 text-center dark:border-red-900/60 dark:bg-red-950/40">
+          <AlertCircle className="mx-auto h-7 w-7 text-red-600" />
+          <p className="mt-1 text-sm text-red-800 dark:text-red-200">
+            {mapAdminError(activeQuery.error)}
+          </p>
+          <button
+            type="button"
+            onClick={() => void activeQuery.refetch()}
+            className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-red-600 px-4 text-sm font-semibold text-white"
+          >
+            <RefreshCw className="h-4 w-4" />
+            ลองใหม่
+          </button>
+        </div>
+      )}
+
+      {!activeQuery.isLoading &&
+        !activeQuery.isError &&
+        tab !== 'approvals' &&
+        (activeQuery.data?.length ?? 0) === 0 && (
+          <div className="rounded-3xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-500 dark:border-stone-800 dark:bg-stone-900">
+            ยังไม่มีข้อมูลในหมวดนี้
+          </div>
+        )}
+
+      {tab === 'approvals' && !approvalsQuery.isLoading && !approvalsQuery.isError && (
+        <ApprovalQueueTable
+          items={queueItems}
+          onSelectDetail={(item, list) => {
+            setSelectedQueueList(list)
+            setSelectedKey({ type: item.item_type, id: item.item_id })
+          }}
+        />
+      )}
+
+      {tab === 'plants' && !plantsQuery.isLoading && !plantsQuery.isError && (
+        <div className="space-y-2">
+          {(plantsQuery.data ?? []).map((p) => (
+            <div
+              key={p.id}
+              className="flex items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white p-3.5 dark:border-stone-800 dark:bg-stone-900"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold">{p.name}</p>
+                <p className="text-xs text-stone-500">{p.category}</p>
+              </div>
+              <button
+                type="button"
+                aria-label="ลบพืช"
+                onClick={() => void mutations.deletePlant.mutateAsync(p.id)}
+                className="touch-target flex items-center justify-center rounded-xl text-stone-400 hover:text-red-600"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === 'varieties' && !varietiesQuery.isLoading && !varietiesQuery.isError && (
+        <div className="space-y-2">
+          {(varietiesQuery.data ?? []).map((v) => (
+            <div
+              key={v.id}
+              className="flex items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white p-3.5 dark:border-stone-800 dark:bg-stone-900"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold">{v.name}</p>
+                <p className="text-xs text-stone-500">{v.plants?.name ?? '-'}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openDetailById('variety', v.id)}
+                className={[
+                  'min-h-[44px] inline-flex items-center gap-1 rounded-xl px-3 text-xs font-semibold',
+                  v.verified
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+                ].join(' ')}
+              >
+                {v.verified ? (
+                  <>
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    ตรวจแล้ว
+                  </>
+                ) : (
+                  <>
+                    <Eye className="h-3.5 w-3.5" />
+                    ดูรายละเอียด
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                aria-label="ลบสายพันธุ์"
+                onClick={() => void mutations.deleteVariety.mutateAsync(v.id)}
+                className="touch-target flex items-center justify-center rounded-xl text-stone-400 hover:text-red-600"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === 'diseases' && !diseasesQuery.isLoading && !diseasesQuery.isError && (
+        <div className="space-y-2">
+          {(diseasesQuery.data ?? []).map((d) => (
+            <div
+              key={d.id}
+              className="flex items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white p-3.5 dark:border-stone-800 dark:bg-stone-900"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold">{d.name}</p>
+                {d.symptoms && <p className="truncate text-xs text-stone-500">{d.symptoms}</p>}
+              </div>
+              <button
+                type="button"
+                onClick={() => openDetailById('disease', d.id)}
+                className={[
+                  'min-h-[44px] inline-flex items-center gap-1 rounded-xl px-3 text-xs font-semibold',
+                  d.verified
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+                ].join(' ')}
+              >
+                {d.verified ? (
+                  <>
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    ตรวจแล้ว
+                  </>
+                ) : (
+                  <>
+                    <Clock className="h-3.5 w-3.5" />
+                    ตรวจดู
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                aria-label="ลบโรคพืช"
+                onClick={() => void mutations.deleteDisease.mutateAsync(d.id)}
+                className="touch-target flex items-center justify-center rounded-xl text-stone-400 hover:text-red-600"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {selectedItem && (
+        <ApprovalDetailModal
+          item={selectedItem}
+          allItems={queueItems}
+          hasPrev={selectedIndex > 0}
+          hasNext={selectedIndex >= 0 && selectedIndex < activeList.length - 1}
+          isSubmitting={mutations.processApproval.isPending}
+          onPrev={() => {
+            const prev = activeList[selectedIndex - 1]
+            if (prev) setSelectedKey({ type: prev.item_type, id: prev.item_id })
+          }}
+          onNext={() => {
+            const next = activeList[selectedIndex + 1]
+            if (next) setSelectedKey({ type: next.item_type, id: next.item_id })
+          }}
+          onClose={() => setSelectedKey(null)}
+          onDecision={(params) => mutations.processApproval.mutateAsync(params)}
+        />
+      )}
+    </section>
+  )
+}

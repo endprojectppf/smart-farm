@@ -1,0 +1,17 @@
+sequenceDiagram
+  actor A as ผู้ใช้ / แอดมิน
+  participant G as RequireAdmin
+  participant UI as AdminPage & Modal
+  participant RPC as Supabase RPC (is_admin)
+  participant DB as Tables & Notify
+  A->>G: เปิด /admin
+  G-->>A: user ธรรมดา -> ส่งกลับ /
+  G->>UI: admin -> แสดงคิวอนุมัติ
+  UI->>RPC: get_admin_approval_queue()
+  RPC-->>UI: รายการ 3 ประเภท + ข้อมูลผู้ส่ง
+  A->>UI: กด ดูรายละเอียด
+  UI->>RPC: get_admin_approval_logs()
+  A->>UI: ยืนยัน อนุมัติ/ปฏิเสธ (บังคับเหตุผล)
+  UI->>RPC: process_approval()
+  RPC->>DB: Transaction: update + kb_approved + approval_logs + mock_notifications
+  DB-->>A: Realtime update + แจ้งผลผู้ส่ง

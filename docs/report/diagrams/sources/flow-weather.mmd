@@ -1,0 +1,9 @@
+flowchart TD
+  S[/weather] --> Mode{จังหวัด หรือ GPS?}
+  Mode -- จังหวัด --> OM[Open-Meteo 7 วัน]
+  Mode -- GPS --> Geo[Geolocation]
+  Geo -- Error --> GeoErr[ข้อความไทย 4 กรณี + ลองใหม่]
+  Geo -- OK --> Nom[Cache/RateLimit 1s -> OSM Nominatim]
+  Nom -- ล้มเหลว --> Warn[เตือน + ใช้พิกัดต่อ] --> OM
+  Nom -- สำเร็จ --> OM
+  OM --> View[แสดงรายละเอียดตำแหน่ง + อากาศ 7 วัน]

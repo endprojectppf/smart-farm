@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1280" width="1680" height="1280">
+  <defs>
+    <style>
+      text { font-family: 'Noto Sans Thai', 'Prompt', 'Segoe UI', Tahoma, sans-serif; }
+      .title { font-size: 20px; font-weight: 700; fill: #1c1917; }
+      .subtitle { font-size: 13px; fill: #57534e; }
+      .sec-title { font-size: 14px; font-weight: 700; fill: #15803d; }
+      .box-title { font-size: 13px; font-weight: 700; fill: #1c1917; }
+      .box-sub { font-size: 11px; fill: #57534e; }
+      .uc-text { font-size: 12px; font-weight: 600; fill: #1c1917; }
+      .uc-id { font-size: 10px; font-weight: 700; fill: #15803d; }
+      .actor-lbl { font-size: 13px; font-weight: 700; fill: #1c1917; }
+      .actor-sub { font-size: 11px; fill: #57534e; }
+      .rel-lbl { font-size: 11px; font-weight: 600; fill: #0f766e; }
+      .msg-lbl { font-size: 12px; font-weight: 600; fill: #1c1917; }
+      .msg-err { font-size: 11px; font-weight: 600; fill: #b91c1c; }
+      .msg-warn { font-size: 11px; font-weight: 600; fill: #92400e; }
+      .note-txt { font-size: 11px; fill: #44403c; }
+      .legend-txt { font-size: 11.5px; fill: #292524; font-weight: 600; }
+    </style>
+    <marker id="arrow-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d" />
+    </marker>
+    <marker id="arrow-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#44403c" />
+    </marker>
+    <marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+    </marker>
+    <marker id="arrow-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+    </marker>
+    <marker id="arrow-gen" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 1 1 L 11 6 L 1 11 z" fill="#ffffff" stroke="#1c1917" stroke-width="1.5" />
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#0f766e" stroke-width="1.6" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1680" height="1280" fill="#fafaf7" />
+  <rect x="0" y="0" width="1680" height="68" fill="#ffffff" stroke="#e7e5e4" />
+  <rect x="20" y="16" width="8" height="36" rx="4" fill="#15803d" />
+  <text x="38" y="34" class="title">แผนภาพ Use Case: ระบบ Smart Farm Assistant (ผู้ช่วยประจำสวน)</text>
+  <text x="38" y="54" class="subtitle">UML Use Case Diagram แสดง Actor, System Boundary, Use Cases และความสัมพันธ์ include / extend / generalization จากโค้ดจริง</text>
+<rect x="20" y="78" width="1640" height="42" rx="10" fill="#ffffff" stroke="#d6d3d1" /><text x="36" y="103" class="box-title">สัญลักษณ์ UML:</text><ellipse cx="165" cy="99" rx="22" ry="11" fill="#ffffff" stroke="#57534e" stroke-width="1.5" /><text x="195" y="103" class="legend-txt">Use Case หลัก</text><ellipse cx="315" cy="99" rx="22" ry="11" fill="#ecfdf5" stroke="#15803d" stroke-width="1.5" /><text x="345" y="103" class="legend-txt">Use Case ที่ถูก «include»</text><ellipse cx="535" cy="99" rx="22" ry="11" fill="#fffbeb" stroke="#d97706" stroke-width="1.5" /><text x="565" y="103" class="legend-txt">Use Case ส่วนขยาย «extend»</text><line x1="745" y1="99" x2="795" y2="99" stroke="#57534e" stroke-width="1.6" /><text x="805" y="103" class="legend-txt">Association (ผู้ใช้งาน)</text><line x1="965" y1="99" x2="1015" y2="99" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><text x="1025" y="103" class="legend-txt">«include» / «extend»</text><line x1="1190" y1="99" x2="1240" y2="99" stroke="#1c1917" stroke-width="1.8" marker-end="url(#arrow-gen)" /><text x="1250" y="103" class="legend-txt">Generalization (สืบทอดสิทธิ์)</text><rect x="1450" y="88" width="28" height="22" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5" /><text x="1486" y="103" class="legend-txt">ระบบภายนอก</text><rect x="240" y="136" width="1100" height="1120" rx="16" fill="#ffffff" stroke="#1c1917" stroke-width="2" /><text x="790" y="162" text-anchor="middle" class="title" style="font-size:16px">«system» Smart Farm Assistant (ผู้ช่วยประจำสวน)</text><line x1="240" y1="176" x2="1340" y2="176" stroke="#e7e5e4" stroke-width="1.5" /><text x="264" y="198" class="sec-title">1) กรณีใช้งานสำหรับบุคคลทั่วไป (Public Routes)</text><line x1="258" y1="568" x2="1322" y2="568" stroke="#e7e5e4" stroke-dasharray="5 4" /><text x="264" y="592" class="sec-title">2) กรณีใช้งานสำหรับสมาชิก (Authenticated Member — RequireAuth)</text><line x1="258" y1="984" x2="1322" y2="984" stroke="#e7e5e4" stroke-dasharray="5 4" /><text x="264" y="1008" class="sec-title">3) กรณีใช้งานสำหรับผู้ดูแลระบบ (Admin Only — RequireAdmin)</text>
+  <g>
+    <circle cx="115" cy="312" r="13" fill="#ffffff" stroke="#1c1917" stroke-width="2" />
+    <line x1="115" y1="325" x2="115" y2="354" stroke="#1c1917" stroke-width="2" />
+    <line x1="97" y1="336" x2="133" y2="336" stroke="#1c1917" stroke-width="2" />
+    <line x1="115" y1="354" x2="101" y2="376" stroke="#1c1917" stroke-width="2" />
+    <line x1="115" y1="354" x2="129" y2="376" stroke="#1c1917" stroke-width="2" />
+    <text x="115" y="394" text-anchor="middle" class="actor-lbl">ผู้เยี่ยมชม</text>
+    <text x="115" y="410" text-anchor="middle" class="actor-sub">(Guest / ยังไม่ล็อกอิน)</text>
+  </g>
+  <g>
+    <circle cx="115" cy="742" r="13" fill="#ffffff" stroke="#1c1917" stroke-width="2" />
+    <line x1="115" y1="755" x2="115" y2="784" stroke="#1c1917" stroke-width="2" />
+    <line x1="97" y1="766" x2="133" y2="766" stroke="#1c1917" stroke-width="2" />
+    <line x1="115" y1="784" x2="101" y2="806" stroke="#1c1917" stroke-width="2" />
+    <line x1="115" y1="784" x2="129" y2="806" stroke="#1c1917" stroke-width="2" />
+    <text x="115" y="824" text-anchor="middle" class="actor-lbl">สมาชิก</text>
+    <text x="115" y="840" text-anchor="middle" class="actor-sub">(Member / role='user')</text>
+  </g>
+  <g>
+    <circle cx="115" cy="1082" r="13" fill="#ffffff" stroke="#1c1917" stroke-width="2" />
+    <line x1="115" y1="1095" x2="115" y2="1124" stroke="#1c1917" stroke-width="2" />
+    <line x1="97" y1="1106" x2="133" y2="1106" stroke="#1c1917" stroke-width="2" />
+    <line x1="115" y1="1124" x2="101" y2="1146" stroke="#1c1917" stroke-width="2" />
+    <line x1="115" y1="1124" x2="129" y2="1146" stroke="#1c1917" stroke-width="2" />
+    <text x="115" y="1164" text-anchor="middle" class="actor-lbl">ผู้ดูแลระบบ</text>
+    <text x="115" y="1180" text-anchor="middle" class="actor-sub">(Admin / role='admin')</text>
+  </g><line x1="115" y1="720" x2="115" y2="424" stroke="#1c1917" stroke-width="1.8" marker-end="url(#arrow-gen)" /><line x1="115" y1="1060" x2="115" y2="854" stroke="#1c1917" stroke-width="1.8" marker-end="url(#arrow-gen)" />
+  <g>
+    <rect x="1405" y="195" width="255" height="68" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" />
+    <text x="1532.5" y="213" text-anchor="middle" class="actor-sub" style="fill:#1d4ed8">«external system»</text>
+    <text x="1532.5" y="233" text-anchor="middle" class="actor-lbl" style="fill:#1e3a8a">Supabase Platform</text>
+    <text x="1532.5" y="249" text-anchor="middle" class="actor-sub">Auth / Postgres RLS / Storage / EF</text>
+  </g>
+  <g>
+    <rect x="1405" y="340" width="255" height="68" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" />
+    <text x="1532.5" y="358" text-anchor="middle" class="actor-sub" style="fill:#1d4ed8">«external system»</text>
+    <text x="1532.5" y="378" text-anchor="middle" class="actor-lbl" style="fill:#1e3a8a">Open-Meteo API</text>
+    <text x="1532.5" y="394" text-anchor="middle" class="actor-sub">พยากรณ์อากาศ 7 วัน (ไม่ต้องใช้ Key)</text>
+  </g>
+  <g>
+    <rect x="1405" y="480" width="255" height="68" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" />
+    <text x="1532.5" y="498" text-anchor="middle" class="actor-sub" style="fill:#1d4ed8">«external system»</text>
+    <text x="1532.5" y="518" text-anchor="middle" class="actor-lbl" style="fill:#1e3a8a">OSM Nominatim API</text>
+    <text x="1532.5" y="534" text-anchor="middle" class="actor-sub">แปลงพิกัดเป็นชื่อไทย (&lt;= 1 ครั้ง/วิ)</text>
+  </g>
+  <g>
+    <rect x="1405" y="745" width="255" height="68" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" />
+    <text x="1532.5" y="763" text-anchor="middle" class="actor-sub" style="fill:#1d4ed8">«external system»</text>
+    <text x="1532.5" y="783" text-anchor="middle" class="actor-lbl" style="fill:#1e3a8a">Google Gemini API</text>
+    <text x="1532.5" y="799" text-anchor="middle" class="actor-sub">เรียกผ่าน Edge Functions (มี Fallback)</text>
+  </g>
+  <g>
+    <rect x="1405" y="895" width="255" height="68" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" />
+    <text x="1532.5" y="913" text-anchor="middle" class="actor-sub" style="fill:#1d4ed8">«external system»</text>
+    <text x="1532.5" y="933" text-anchor="middle" class="actor-lbl" style="fill:#1e3a8a">Browser APIs</text>
+    <text x="1532.5" y="949" text-anchor="middle" class="actor-sub">Geolocation / Web Speech / Canvas</text>
+  </g><line x1="142" y1="322" x2="293" y2="230" stroke="#57534e" stroke-width="1.3" /><line x1="142" y1="330" x2="283" y2="298" stroke="#57534e" stroke-width="1.3" /><line x1="142" y1="338" x2="289" y2="368" stroke="#57534e" stroke-width="1.3" /><line x1="142" y1="346" x2="287" y2="442" stroke="#57534e" stroke-width="1.3" /><line x1="142" y1="354" x2="293" y2="514" stroke="#57534e" stroke-width="1.3" /><line x1="142" y1="745" x2="285" y2="635" stroke="#57534e" stroke-width="1.3" /><line x1="142" y1="758" x2="283" y2="712" stroke="#57534e" stroke-width="1.3" /><line x1="142" y1="770" x2="285" y2="790" stroke="#57534e" stroke-width="1.3" /><line x1="142" y1="782" x2="287" y2="868" stroke="#57534e" stroke-width="1.3" /><line x1="142" y1="795" x2="290" y2="942" stroke="#57534e" stroke-width="1.3" /><line x1="142" y1="1098" x2="283" y2="1058" stroke="#57534e" stroke-width="1.3" /><line x1="142" y1="1124" x2="273" y2="1175" stroke="#57534e" stroke-width="1.3" /><path d="M 683 368 L 541 368" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 677 442 L 543 442" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 671 514 L 537 514" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 547 712 L 680 712" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 545 790 L 680 790" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 671 868 L 543 868" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 673 942 L 540 942" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 557 1158 L 625 1158 L 625 1132 L 673 1132" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 679 1210 L 625 1210 L 625 1192 L 557 1192" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 927 368 L 982 368 L 982 618 L 1032 618" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 545 635 L 1028 635" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 415 683 L 415 672 L 982 672 L 982 635 L 1028 635" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 415 761 L 415 750 L 982 750 L 982 646 L 1032 646" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 415 841 L 415 829 L 982 829 L 982 652 L 1036 652" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 415 915 L 415 905 L 982 905 L 982 658 L 1042 658" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 547 1058 L 1028 1058" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 415 1143 L 415 1094 L 982 1094 L 982 1072 L 1032 1072" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arrow-dash)" /><path d="M 537 230 L 1405 230" fill="none" stroke="#60a5fa" stroke-width="1.4" /><path d="M 933 442 L 1302 442 L 1302 240 L 1405 240" fill="none" stroke="#60a5fa" stroke-width="1.4" /><path d="M 1272 635 L 1312 635 L 1312 248 L 1405 248" fill="none" stroke="#60a5fa" stroke-width="1.4" /><path d="M 1272 1058 L 1322 1058 L 1322 256 L 1405 256" fill="none" stroke="#60a5fa" stroke-width="1.4" /><path d="M 415 541 L 415 552 L 1330 552 L 1330 374 L 1405 374" fill="none" stroke="#60a5fa" stroke-width="1.4" /><path d="M 939 514 L 1405 514" fill="none" stroke="#60a5fa" stroke-width="1.4" /><path d="M 930 712 L 1355 712 L 1355 764 L 1405 764" fill="none" stroke="#60a5fa" stroke-width="1.4" /><path d="M 930 790 L 1405 779" fill="none" stroke="#60a5fa" stroke-width="1.4" /><path d="M 939 868 L 1355 868 L 1355 794 L 1405 794" fill="none" stroke="#60a5fa" stroke-width="1.4" /><path d="M 939 528 L 1378 528 L 1378 912 L 1405 912" fill="none" stroke="#60a5fa" stroke-width="1.4" /><path d="M 415 819 L 415 836 L 625 836 L 625 974 L 1365 974 L 1365 929 L 1405 929" fill="none" stroke="#60a5fa" stroke-width="1.4" /><path d="M 939 880 L 1352 880 L 1352 945 L 1405 945" fill="none" stroke="#60a5fa" stroke-width="1.4" />
+  <g>
+    <ellipse cx="415" cy="230" rx="122" ry="27" fill="#ffffff" stroke="#57534e" stroke-width="1.7" />
+    <text x="415" y="217" text-anchor="middle" class="uc-id">UC-01</text>
+    <text x="415" y="237" text-anchor="middle" class="uc-text">สมัครสมาชิก / เข้าสู่ระบบ</text>
+  </g>
+  <g>
+    <ellipse cx="415" cy="298" rx="132" ry="27" fill="#ffffff" stroke="#57534e" stroke-width="1.7" />
+    <text x="415" y="285" text-anchor="middle" class="uc-id">UC-07</text>
+    <text x="415" y="305" text-anchor="middle" class="uc-text">ปรับธีม/ฟอนต์ และดูเอกสาร /docs</text>
+  </g>
+  <g>
+    <ellipse cx="415" cy="368" rx="126" ry="29" fill="#ffffff" stroke="#57534e" stroke-width="1.7" />
+    <text x="415" y="353" text-anchor="middle" class="uc-id">UC-02</text>
+    <text x="415" y="368" text-anchor="middle" class="uc-text">ค้นหาและอ่านคลังพืช</text>
+<text x="415" y="383" text-anchor="middle" class="uc-text">(/library, /library/:id)</text>
+  </g>
+  <g>
+    <ellipse cx="415" cy="442" rx="128" ry="28" fill="#ffffff" stroke="#57534e" stroke-width="1.7" />
+    <text x="415" y="428" text-anchor="middle" class="uc-id">UC-05</text>
+    <text x="415" y="449" text-anchor="middle" class="uc-text">คำนวณต้น ปุ๋ย และคำนวณน้ำ</text>
+  </g>
+  <g>
+    <ellipse cx="415" cy="514" rx="122" ry="27" fill="#ffffff" stroke="#57534e" stroke-width="1.7" />
+    <text x="415" y="501" text-anchor="middle" class="uc-id">UC-03</text>
+    <text x="415" y="521" text-anchor="middle" class="uc-text">ดูพยากรณ์อากาศ 7 วัน</text>
+  </g>
+  <g>
+    <ellipse cx="415" cy="635" rx="130" ry="29" fill="#ffffff" stroke="#57534e" stroke-width="1.7" />
+    <text x="415" y="620" text-anchor="middle" class="uc-id">UC-10</text>
+    <text x="415" y="635" text-anchor="middle" class="uc-text">จัดการสวน กิจกรรม</text>
+<text x="415" y="650" text-anchor="middle" class="uc-text">และดูตัวเตือนรดน้ำ 2 วัน</text>
+  </g>
+  <g>
+    <ellipse cx="415" cy="712" rx="132" ry="29" fill="#ffffff" stroke="#57534e" stroke-width="1.7" />
+    <text x="415" y="697" text-anchor="middle" class="uc-id">UC-11</text>
+    <text x="415" y="712" text-anchor="middle" class="uc-text">วิเคราะห์โรคพืชจากรูปและอาการ</text>
+<text x="415" y="727" text-anchor="middle" class="uc-text">(/doctor, /plantdoctor)</text>
+  </g>
+  <g>
+    <ellipse cx="415" cy="790" rx="130" ry="29" fill="#ffffff" stroke="#57534e" stroke-width="1.7" />
+    <text x="415" y="775" text-anchor="middle" class="uc-id">UC-13</text>
+    <text x="415" y="790" text-anchor="middle" class="uc-text">ถาม-ตอบแชตผู้ช่วย AI (RAG)</text>
+<text x="415" y="805" text-anchor="middle" class="uc-text">และสั่งงานด้วยเสียง</text>
+  </g>
+  <g>
+    <ellipse cx="415" cy="868" rx="128" ry="27" fill="#ffffff" stroke="#57534e" stroke-width="1.7" />
+    <text x="415" y="855" text-anchor="middle" class="uc-id">UC-15</text>
+    <text x="415" y="875" text-anchor="middle" class="uc-text">บันทึกรายรับ-รายจ่าย (/ledger)</text>
+  </g>
+  <g>
+    <ellipse cx="415" cy="942" rx="125" ry="27" fill="#ffffff" stroke="#57534e" stroke-width="1.7" />
+    <text x="415" y="929" text-anchor="middle" class="uc-id">UC-17</text>
+    <text x="415" y="949" text-anchor="middle" class="uc-text">วางแผนทำไร่ (/planner)</text>
+  </g>
+  <g>
+    <ellipse cx="415" cy="1058" rx="132" ry="27" fill="#ffffff" stroke="#57534e" stroke-width="1.7" />
+    <text x="415" y="1045" text-anchor="middle" class="uc-id">UC-21</text>
+    <text x="415" y="1065" text-anchor="middle" class="uc-text">เพิ่ม/ลบข้อมูลพืชและโรคพืช</text>
+  </g>
+  <g>
+    <ellipse cx="415" cy="1175" rx="142" ry="32" fill="#ffffff" stroke="#57534e" stroke-width="1.7" />
+    <text x="415" y="1157" text-anchor="middle" class="uc-id">UC-22</text>
+    <text x="415" y="1175" text-anchor="middle" class="uc-text">ดูคิวอนุมัติ ตรวจรายละเอียด</text>
+<text x="415" y="1190" text-anchor="middle" class="uc-text">ก่อน/หลัง และอนุมัติ/ปฏิเสธ</text>
+  </g>
+  <g>
+    <ellipse cx="805" cy="368" rx="122" ry="27" fill="#fffbeb" stroke="#d97706" stroke-width="1.7" />
+    <text x="805" y="355" text-anchor="middle" class="uc-id">UC-09</text>
+    <text x="805" y="375" text-anchor="middle" class="uc-text">เพิ่มพืชลงสวนของฉัน</text>
+  </g>
+  <g>
+    <ellipse cx="805" cy="442" rx="128" ry="28" fill="#fffbeb" stroke="#d97706" stroke-width="1.7" />
+    <text x="805" y="428" text-anchor="middle" class="uc-id">UC-06</text>
+    <text x="805" y="449" text-anchor="middle" class="uc-text">เลือกพืชแนะนำจากฐานข้อมูล</text>
+  </g>
+  <g>
+    <ellipse cx="805" cy="514" rx="134" ry="29" fill="#fffbeb" stroke="#d97706" stroke-width="1.7" />
+    <text x="805" y="499" text-anchor="middle" class="uc-id">UC-04</text>
+    <text x="805" y="514" text-anchor="middle" class="uc-text">ระบุตำแหน่ง GPS และ</text>
+<text x="805" y="529" text-anchor="middle" class="uc-text">แปลงชื่อสถานที่ไทย</text>
+  </g>
+  <g>
+    <ellipse cx="805" cy="712" rx="125" ry="29" fill="#ecfdf5" stroke="#15803d" stroke-width="1.7" />
+    <text x="805" y="697" text-anchor="middle" class="uc-id">UC-12</text>
+    <text x="805" y="712" text-anchor="middle" class="uc-text">ย่อรูป JPEG &lt;= 1024px</text>
+<text x="805" y="727" text-anchor="middle" class="uc-text">และเรียก EF diagnose</text>
+  </g>
+  <g>
+    <ellipse cx="805" cy="790" rx="125" ry="29" fill="#ecfdf5" stroke="#15803d" stroke-width="1.7" />
+    <text x="805" y="775" text-anchor="middle" class="uc-id">UC-14</text>
+    <text x="805" y="790" text-anchor="middle" class="uc-text">ค้นบริบทพืช (RAG)</text>
+<text x="805" y="805" text-anchor="middle" class="uc-text">และสตรีมผ่าน EF chat</text>
+  </g>
+  <g>
+    <ellipse cx="805" cy="868" rx="134" ry="29" fill="#fffbeb" stroke="#d97706" stroke-width="1.7" />
+    <text x="805" y="853" text-anchor="middle" class="uc-id">UC-16</text>
+    <text x="805" y="868" text-anchor="middle" class="uc-text">พูดบันทึกด้วย AI (parse-ledger)</text>
+<text x="805" y="883" text-anchor="middle" class="uc-text">และตรวจสอบก่อนบันทึก</text>
+  </g>
+  <g>
+    <ellipse cx="805" cy="942" rx="132" ry="29" fill="#fffbeb" stroke="#d97706" stroke-width="1.7" />
+    <text x="805" y="927" text-anchor="middle" class="uc-id">UC-18</text>
+    <text x="805" y="942" text-anchor="middle" class="uc-text">เปิด/ปิดกำไรสุทธิ</text>
+<text x="805" y="957" text-anchor="middle" class="uc-text">และพิมพ์/คัดลอกรายงาน</text>
+  </g>
+  <g>
+    <ellipse cx="805" cy="1132" rx="132" ry="29" fill="#ecfdf5" stroke="#15803d" stroke-width="1.7" />
+    <text x="805" y="1117" text-anchor="middle" class="uc-id">UC-23</text>
+    <text x="805" y="1132" text-anchor="middle" class="uc-text">บันทึก Audit Log (approval_logs)</text>
+<text x="805" y="1147" text-anchor="middle" class="uc-text">และแจ้งเตือนผลให้ผู้ส่ง</text>
+  </g>
+  <g>
+    <ellipse cx="805" cy="1210" rx="126" ry="27" fill="#fffbeb" stroke="#d97706" stroke-width="1.7" />
+    <text x="805" y="1197" text-anchor="middle" class="uc-id">UC-24</text>
+    <text x="805" y="1217" text-anchor="middle" class="uc-text">ระบุเหตุผลที่ปฏิเสธ (บังคับ)</text>
+  </g>
+  <g>
+    <ellipse cx="1150" cy="635" rx="122" ry="30" fill="#ecfdf5" stroke="#15803d" stroke-width="1.7" />
+    <text x="1150" y="619" text-anchor="middle" class="uc-id">UC-08</text>
+    <text x="1150" y="635" text-anchor="middle" class="uc-text">ตรวจสอบสิทธิ์สมาชิก</text>
+<text x="1150" y="650" text-anchor="middle" class="uc-text">(RequireAuth)</text>
+  </g>
+  <g>
+    <ellipse cx="1150" cy="1058" rx="122" ry="30" fill="#ecfdf5" stroke="#15803d" stroke-width="1.7" />
+    <text x="1150" y="1042" text-anchor="middle" class="uc-id">UC-20</text>
+    <text x="1150" y="1058" text-anchor="middle" class="uc-text">ตรวจสอบสิทธิ์แอดมิน</text>
+<text x="1150" y="1073" text-anchor="middle" class="uc-text">(RequireAdmin + is_admin)</text>
+  </g><rect x="576" y="358" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="612" y="371" text-anchor="middle" class="rel-lbl">«extend»</text><rect x="576" y="432" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="612" y="445" text-anchor="middle" class="rel-lbl">«extend»</text><rect x="576" y="504" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="612" y="517" text-anchor="middle" class="rel-lbl">«extend»</text><rect x="576" y="702" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="612" y="715" text-anchor="middle" class="rel-lbl">«include»</text><rect x="576" y="780" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="612" y="793" text-anchor="middle" class="rel-lbl">«include»</text><rect x="576" y="858" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="612" y="871" text-anchor="middle" class="rel-lbl">«extend»</text><rect x="576" y="932" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="612" y="945" text-anchor="middle" class="rel-lbl">«extend»</text><rect x="584" y="1122" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="620" y="1135" text-anchor="middle" class="rel-lbl">«include»</text><rect x="584" y="1200" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="620" y="1213" text-anchor="middle" class="rel-lbl">«extend»</text><rect x="946" y="478" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="982" y="491" text-anchor="middle" class="rel-lbl">«include»</text><rect x="754" y="625" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="790" y="638" text-anchor="middle" class="rel-lbl">«include»</text><rect x="754" y="662" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="790" y="675" text-anchor="middle" class="rel-lbl">«include»</text><rect x="754" y="740" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="790" y="753" text-anchor="middle" class="rel-lbl">«include»</text><rect x="754" y="819" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="790" y="832" text-anchor="middle" class="rel-lbl">«include»</text><rect x="754" y="895" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="790" y="908" text-anchor="middle" class="rel-lbl">«include»</text><rect x="754" y="1048" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="790" y="1061" text-anchor="middle" class="rel-lbl">«include»</text><rect x="754" y="1084" width="72" height="18" rx="5" fill="#ffffff" stroke="#d1fae5" /><text x="790" y="1097" text-anchor="middle" class="rel-lbl">«include»</text></svg>

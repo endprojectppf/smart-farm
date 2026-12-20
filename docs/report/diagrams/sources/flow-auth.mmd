@@ -1,0 +1,12 @@
+flowchart TD
+  Start([เปิด /auth หรือ Route ป้องกัน]) --> Choice{Login / Register}
+  Choice -- Register --> RegVal[ตรวจรหัส >=6 และยืนยันตรงกัน]
+  Choice -- Login --> SignIn[signInWithPassword]
+  RegVal -- ผ่าน --> SignUp[signUp + handle_new_user -> profiles]
+  RegVal -- ผิดพลาด --> Err[mapAuthError ภาษาไทย]
+  SignIn -- ผิดพลาด --> Err
+  SignIn -- ผ่าน --> Profile[getOrCreateProfile]
+  SignUp --> Guard{RequireAdmin?}
+  Profile --> Guard
+  Guard -- "role != admin" --> Home[ส่งกลับ /]
+  Guard -- "role == admin" --> Admin[เข้า /admin + is_admin RLS]

@@ -1,0 +1,10 @@
+flowchart TD
+  L[/library] --> DB1[plants + varieties Realtime]
+  DB1 --> LD[/library/:id]
+  LD --> Auth{RequireAuth?}
+  Auth -- No --> Login[/auth]
+  Auth -- Yes --> Form[/garden/new?plantId=...]
+  Form --> Img[ย่อรูป <= 1280px -> garden-photos]
+  Img --> SaveG[Insert gardens]
+  SaveG --> GD[/garden/:id + garden_logs]
+  GD --> Remind[เตือนรดน้ำ >= 2 วัน]

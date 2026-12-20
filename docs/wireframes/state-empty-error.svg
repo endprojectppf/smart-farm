@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 560" width="1040" height="560">
+  <defs>
+    <style>
+      text { font-family: 'Noto Sans Thai', 'Prompt', 'Segoe UI', Tahoma, sans-serif; }
+      .title { font-size: 18px; font-weight: 700; fill: #1c1917; }
+      .subtitle { font-size: 12px; fill: #57534e; }
+      .h2 { font-size: 15px; font-weight: 700; fill: #1c1917; }
+      .h3 { font-size: 13px; font-weight: 700; fill: #292524; }
+      .body { font-size: 12px; fill: #44403c; }
+      .small { font-size: 11px; fill: #78716c; }
+      .btn-text { font-size: 12px; font-weight: 700; fill: #ffffff; }
+      .warn-text { font-size: 11px; font-weight: 600; fill: #92400e; }
+      .err-text { font-size: 11px; font-weight: 600; fill: #991b1b; }
+      .badge-num { font-size: 11px; font-weight: 700; fill: #ffffff; }
+      .nav-arrow { stroke: #15803d; stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1040" height="560" fill="#f5f5f4" />
+  <text x="24" y="34" class="title">Wireframe — State: สถานะว่าง (Empty) และผิดพลาด (Error)</text>
+<rect x="24" y="54" width="540" height="480" rx="16" fill="#fafaf7" stroke="#a8a29e" stroke-width="1.5" /><rect x="44" y="76" width="500" height="120" rx="14" fill="#ffffff" stroke="#d6d3d1" stroke-width="1.5" /><text x="294" y="118" text-anchor="middle" class="h3">🌱 ยังไม่มีพืชในสวนของคุณเลย</text><text x="294" y="138" text-anchor="middle" class="small">เริ่มเพิ่มพืชต้นแรกเพื่อบันทึกการรดน้ำและดูแลสวนกันเถอะ</text><rect x="214" y="150" width="160" height="34" rx="12" fill="#15803d" stroke="#15803d" stroke-width="1.5" />
+  <text x="294" y="171" text-anchor="middle" class="btn-text">+ เพิ่มพืชต้นแรก</text><circle cx="530" cy="94" r="11" fill="#15803d" stroke="#ffffff" stroke-width="1.5" />
+  <text x="530" y="98" text-anchor="middle" class="badge-num">1</text><rect x="44" y="212" width="500" height="110" rx="14" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5" /><text x="294" y="248" text-anchor="middle" class="err-text">⚠ เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่นะ</text><rect x="234" y="268" width="120" height="36" rx="12" fill="#dc2626" stroke="#dc2626" stroke-width="1.5" />
+  <text x="294" y="290" text-anchor="middle" class="btn-text">↻ ลองใหม่</text><circle cx="530" cy="230" r="11" fill="#15803d" stroke="#ffffff" stroke-width="1.5" />
+  <text x="530" y="234" text-anchor="middle" class="badge-num">2</text><rect x="584" y="54" width="432" height="480" rx="16" fill="#ffffff" stroke="#d6d3d1" stroke-width="1.5" /><text x="602" y="82" class="h2">คำอธิบายองค์ประกอบและพฤติกรรม</text><line x1="600" y1="94" x2="1000" y2="94" stroke="#e7e5e4" /><circle cx="610" cy="114" r="10" fill="#15803d" /><text x="610" y="118" text-anchor="middle" class="badge-num">1</text><text x="628" y="118" class="h3">สถานะว่างเปล่า (Empty State)</text><text x="628" y="136" class="body">• พฤติกรรม:</text><text x="628" y="152" class="body">แสดงข้อความเป็นมิตรและปุ่มชวนเริ่มต้นใช้งาน</text><text x="628" y="168" class="small">• ข้อมูล: ทุกหน้าที่มี list</text><circle cx="610" cy="189" r="10" fill="#15803d" /><text x="610" y="193" text-anchor="middle" class="badge-num">2</text><text x="628" y="193" class="h3">สถานะผิดพลาด (Error State)</text><text x="628" y="211" class="body">• พฤติกรรม:</text><text x="628" y="227" class="body">แสดงข้อความภาษาไทยไม่ใช้ศัพท์เทคนิค + ปุ่ม</text><text x="628" y="243" class="body">&quot;ลองใหม่&quot;</text><text x="628" y="259" class="small">• ข้อมูล: isError + refetch()</text></svg>

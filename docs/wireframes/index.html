@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>แกลเลอรี Wireframe — Smart Farm Assistant</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Noto Sans Thai', 'Segoe UI', sans-serif; background: #f5f5f4; color: #1c1917; display: flex; min-height: 100vh; }
+    aside { width: 290px; background: #ffffff; border-right: 1px solid #e7e5e4; padding: 20px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; flex-shrink: 0; }
+    aside h1 { font-size: 16px; margin: 0 0 6px; color: #15803d; }
+    aside p { font-size: 12px; color: #57534e; margin: 0 0 16px; }
+    .nav-link, .nav-sub { display: block; padding: 8px 10px; border-radius: 8px; text-decoration: none; color: #292524; font-size: 12px; }
+    .nav-link { font-weight: 700; background: #ecfdf5; color: #15803d; margin-bottom: 12px; }
+    .nav-sub:hover { background: #f5f5f4; color: #15803d; }
+    .nav-group { margin-bottom: 14px; }
+    .nav-title { font-size: 11px; font-weight: 700; color: #78716c; text-transform: uppercase; padding: 4px 10px; }
+    main { flex: 1; padding: 24px; max-width: 1480px; }
+    .card { background: #ffffff; border: 1px solid #e7e5e4; border-radius: 16px; padding: 18px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tag { background: #dcfce7; color: #166534; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+    h2, h3 { margin: 0; font-size: 16px; }
+    img { width: 100%; height: auto; border-radius: 12px; border: 1px solid #e7e5e4; display: block; }
+    @media (max-width: 900px) { body { flex-direction: column; } aside { width: 100%; height: auto; position: static; } }
+  </style>
+</head>
+<body>
+  <aside>
+    <h1>Wireframes: Smart Farm</h1>
+    <p>ภาพร่างโครงสร้างหน้าจอ Desktop (1440px), Mobile (390px) และ State พิเศษ</p>
+    <a href="#sitemap" class="nav-link">🗺️ แผนผังการนำทาง (Sitemap)</a><div class="nav-group"><div class="nav-title">หน้าหลักและเมนู</div><a href="#home-desktop" class="nav-sub">หน้าแรก (Home Dashboard) (Desktop 1440px)</a><a href="#home-mobile" class="nav-sub">หน้าแรก (Home Dashboard) (Mobile 390px)</a><a href="#more-desktop" class="nav-sub">เมนูเพิ่มเติม (More Menu) (Desktop 1440px)</a><a href="#more-mobile" class="nav-sub">เมนูเพิ่มเติม (More Menu) (Mobile 390px)</a></div><div class="nav-group"><div class="nav-title">บัญชีและตั้งค่า</div><a href="#auth-desktop" class="nav-sub">เข้าสู่ระบบ / สมัครสมาชิก (Auth) (Desktop 1440px)</a><a href="#auth-mobile" class="nav-sub">เข้าสู่ระบบ / สมัครสมาชิก (Auth) (Mobile 390px)</a><a href="#settings-desktop" class="nav-sub">ตั้งค่า โปรไฟล์ และการแจ้งเตือน (Desktop 1440px)</a><a href="#settings-mobile" class="nav-sub">ตั้งค่า โปรไฟล์ และการแจ้งเตือน (Mobile 390px)</a></div><div class="nav-group"><div class="nav-title">คลังความรู้และสวน</div><a href="#library-desktop" class="nav-sub">คลังความรู้พืช (Library) (Desktop 1440px)</a><a href="#library-mobile" class="nav-sub">คลังความรู้พืช (Library) (Mobile 390px)</a><a href="#garden-desktop" class="nav-sub">สวนของฉัน (My Garden) (Desktop 1440px)</a><a href="#garden-mobile" class="nav-sub">สวนของฉัน (My Garden) (Mobile 390px)</a></div><div class="nav-group"><div class="nav-title">เครื่องมือเกษตร</div><a href="#weather-desktop" class="nav-sub">พยากรณ์อากาศและสถานที่ปัจจุบัน (Desktop 1440px)</a><a href="#weather-mobile" class="nav-sub">พยากรณ์อากาศและสถานที่ปัจจุบัน (Mobile 390px)</a><a href="#calculator-desktop" class="nav-sub">เครื่องคำนวณและคำนวณน้ำ (Desktop 1440px)</a><a href="#calculator-mobile" class="nav-sub">เครื่องคำนวณและคำนวณน้ำ (Mobile 390px)</a></div><div class="nav-group"><div class="nav-title">การเงินและวางแผน</div><a href="#ledger-desktop" class="nav-sub">บัญชีครัวเรือนและปุ่มพูด (Ledger) (Desktop 1440px)</a><a href="#ledger-mobile" class="nav-sub">บัญชีครัวเรือนและปุ่มพูด (Ledger) (Mobile 390px)</a><a href="#planner-desktop" class="nav-sub">วางแผนทำไร่ &amp; สวิตช์กำไรสุทธิ (Desktop 1440px)</a><a href="#planner-mobile" class="nav-sub">วางแผนทำไร่ &amp; สวิตช์กำไรสุทธิ (Mobile 390px)</a></div><div class="nav-group"><div class="nav-title">ผู้ช่วย AI</div><a href="#plantdoctor-desktop" class="nav-sub">หมอพืช AI (Plant Doctor) (Desktop 1440px)</a><a href="#plantdoctor-mobile" class="nav-sub">หมอพืช AI (Plant Doctor) (Mobile 390px)</a><a href="#chat-desktop" class="nav-sub">แชตผู้ช่วยสวน (AI Chat) (Desktop 1440px)</a><a href="#chat-mobile" class="nav-sub">แชตผู้ช่วยสวน (AI Chat) (Mobile 390px)</a></div><div class="nav-group"><div class="nav-title">ผู้ดูแลระบบ</div><a href="#admin-desktop" class="nav-sub">ระบบจัดการแอดมิน (คิวอนุมัติ) (Desktop 1440px)</a><a href="#admin-mobile" class="nav-sub">ระบบจัดการแอดมิน (คิวอนุมัติ) (Mobile 390px)</a></div><div class="nav-group"><div class="nav-title">เอกสารระบบ</div><a href="#docs-desktop" class="nav-sub">ศูนย์เอกสารในแอป (/docs) (Desktop 1440px)</a><a href="#docs-mobile" class="nav-sub">ศูนย์เอกสารในแอป (/docs) (Mobile 390px)</a></div><div class="nav-group"><div class="nav-title">State พิเศษ &amp; Modal</div><a href="#state-voice-review" class="nav-sub">State: หน้าตรวจสอบก่อนบันทึก (ปุ่มพูดในบัญชี)</a><a href="#state-admin-detail" class="nav-sub">State: หน้าต่างรายละเอียด &amp; อนุมัติ/ปฏิเสธ (Admin Modal)</a><a href="#state-confirm-dialog" class="nav-sub">State: หน้าต่างยืนยัน (ลบข้อมูล / ข้อมูลยังไม่บันทึก)</a><a href="#state-empty-error" class="nav-sub">State: สถานะว่าง (Empty) และผิดพลาด (Error)</a></div>
+  </aside>
+  <main>
+    <section id="sitemap" class="card">
+    <h2>แผนผังการนำทางทั้งระบบ (Sitemap)</h2>
+    <img src="./sitemap.svg" alt="Smart Farm Sitemap" loading="lazy" />
+  </section>
+<section id="home-desktop" class="card">
+      <div id="home"></div>
+      <div class="card-head">
+        <span class="tag">หน้าหลักและเมนู</span>
+        <h3>หน้าแรก (Home Dashboard) (Desktop 1440px)</h3>
+      </div>
+      <img src="./home-desktop.svg" alt="หน้าแรก (Home Dashboard) (Desktop 1440px)" loading="lazy" />
+    </section>
+<section id="home-mobile" class="card">
+      
+      <div class="card-head">
+        <span class="tag">หน้าหลักและเมนู</span>
+        <h3>หน้าแรก (Home Dashboard) (Mobile 390px)</h3>
+      </div>
+      <img src="./home-mobile.svg" alt="หน้าแรก (Home Dashboard) (Mobile 390px)" loading="lazy" />
+    </section>
+<section id="auth-desktop" class="card">
+      <div id="auth"></div>
+      <div class="card-head">
+        <span class="tag">บัญชีและตั้งค่า</span>
+        <h3>เข้าสู่ระบบ / สมัครสมาชิก (Auth) (Desktop 1440px)</h3>
+      </div>
+      <img src="./auth-desktop.svg" alt="เข้าสู่ระบบ / สมัครสมาชิก (Auth) (Desktop 1440px)" loading="lazy" />
+    </section>
+<section id="auth-mobile" class="card">
+      
+      <div class="card-head">
+        <span class="tag">บัญชีและตั้งค่า</span>
+        <h3>เข้าสู่ระบบ / สมัครสมาชิก (Auth) (Mobile 390px)</h3>
+      </div>
+      <img src="./auth-mobile.svg" alt="เข้าสู่ระบบ / สมัครสมาชิก (Auth) (Mobile 390px)" loading="lazy" />
+    </section>
+<section id="library-desktop" class="card">
+      <div id="library"></div>
+      <div class="card-head">
+        <span class="tag">คลังความรู้และสวน</span>
+        <h3>คลังความรู้พืช (Library) (Desktop 1440px)</h3>
+      </div>
+      <img src="./library-desktop.svg" alt="คลังความรู้พืช (Library) (Desktop 1440px)" loading="lazy" />
+    </section>
+<section id="library-mobile" class="card">
+      
+      <div class="card-head">
+        <span class="tag">คลังความรู้และสวน</span>
+        <h3>คลังความรู้พืช (Library) (Mobile 390px)</h3>
+      </div>
+      <img src="./library-mobile.svg" alt="คลังความรู้พืช (Library) (Mobile 390px)" loading="lazy" />
+    </section>
+<section id="garden-desktop" class="card">
+      <div id="garden"></div>
+      <div class="card-head">
+        <span class="tag">คลังความรู้และสวน</span>
+        <h3>สวนของฉัน (My Garden) (Desktop 1440px)</h3>
+      </div>
+      <img src="./garden-desktop.svg" alt="สวนของฉัน (My Garden) (Desktop 1440px)" loading="lazy" />
+    </section>
+<section id="garden-mobile" class="card">
+      
+      <div class="card-head">
+        <span class="tag">คลังความรู้และสวน</span>
+        <h3>สวนของฉัน (My Garden) (Mobile 390px)</h3>
+      </div>
+      <img src="./garden-mobile.svg" alt="สวนของฉัน (My Garden) (Mobile 390px)" loading="lazy" />
+    </section>
+<section id="weather-desktop" class="card">
+      <div id="weather"></div>
+      <div class="card-head">
+        <span class="tag">เครื่องมือเกษตร</span>
+        <h3>พยากรณ์อากาศและสถานที่ปัจจุบัน (Desktop 1440px)</h3>
+      </div>
+      <img src="./weather-desktop.svg" alt="พยากรณ์อากาศและสถานที่ปัจจุบัน (Desktop 1440px)" loading="lazy" />
+    </section>
+<section id="weather-mobile" class="card">
+      
+      <div class="card-head">
+        <span class="tag">เครื่องมือเกษตร</span>
+        <h3>พยากรณ์อากาศและสถานที่ปัจจุบัน (Mobile 390px)</h3>
+      </div>
+      <img src="./weather-mobile.svg" alt="พยากรณ์อากาศและสถานที่ปัจจุบัน (Mobile 390px)" loading="lazy" />
+    </section>
+<section id="calculator-desktop" class="card">
+      <div id="calculator"></div>
+      <div class="card-head">
+        <span class="tag">เครื่องมือเกษตร</span>
+        <h3>เครื่องคำนวณและคำนวณน้ำ (Desktop 1440px)</h3>
+      </div>
+      <img src="./calculator-desktop.svg" alt="เครื่องคำนวณและคำนวณน้ำ (Desktop 1440px)" loading="lazy" />
+    </section>
+<section id="calculator-mobile" class="card">
+      
+      <div class="card-head">
+        <span class="tag">เครื่องมือเกษตร</span>
+        <h3>เครื่องคำนวณและคำนวณน้ำ (Mobile 390px)</h3>
+      </div>
+      <img src="./calculator-mobile.svg" alt="เครื่องคำนวณและคำนวณน้ำ (Mobile 390px)" loading="lazy" />
+    </section>
+<section id="ledger-desktop" class="card">
+      <div id="ledger"></div>
+      <div class="card-head">
+        <span class="tag">การเงินและวางแผน</span>
+        <h3>บัญชีครัวเรือนและปุ่มพูด (Ledger) (Desktop 1440px)</h3>
+      </div>
+      <img src="./ledger-desktop.svg" alt="บัญชีครัวเรือนและปุ่มพูด (Ledger) (Desktop 1440px)" loading="lazy" />
+    </section>
+<section id="ledger-mobile" class="card">
+      
+      <div class="card-head">
+        <span class="tag">การเงินและวางแผน</span>
+        <h3>บัญชีครัวเรือนและปุ่มพูด (Ledger) (Mobile 390px)</h3>
+      </div>
+      <img src="./ledger-mobile.svg" alt="บัญชีครัวเรือนและปุ่มพูด (Ledger) (Mobile 390px)" loading="lazy" />
+    </section>
+<section id="planner-desktop" class="card">
+      <div id="planner"></div>
+      <div class="card-head">
+        <span class="tag">การเงินและวางแผน</span>
+        <h3>วางแผนทำไร่ &amp; สวิตช์กำไรสุทธิ (Desktop 1440px)</h3>
+      </div>
+      <img src="./planner-desktop.svg" alt="วางแผนทำไร่ &amp; สวิตช์กำไรสุทธิ (Desktop 1440px)" loading="lazy" />
+    </section>
+<section id="planner-mobile" class="card">
+      
+      <div class="card-head">
+        <span class="tag">การเงินและวางแผน</span>
+        <h3>วางแผนทำไร่ &amp; สวิตช์กำไรสุทธิ (Mobile 390px)</h3>
+      </div>
+      <img src="./planner-mobile.svg" alt="วางแผนทำไร่ &amp; สวิตช์กำไรสุทธิ (Mobile 390px)" loading="lazy" />
+    </section>
+<section id="plantdoctor-desktop" class="card">
+      <div id="plantdoctor"></div>
+      <div class="card-head">
+        <span class="tag">ผู้ช่วย AI</span>
+        <h3>หมอพืช AI (Plant Doctor) (Desktop 1440px)</h3>
+      </div>
+      <img src="./plantdoctor-desktop.svg" alt="หมอพืช AI (Plant Doctor) (Desktop 1440px)" loading="lazy" />
+    </section>
+<section id="plantdoctor-mobile" class="card">
+      
+      <div class="card-head">
+        <span class="tag">ผู้ช่วย AI</span>
+        <h3>หมอพืช AI (Plant Doctor) (Mobile 390px)</h3>
+      </div>
+      <img src="./plantdoctor-mobile.svg" alt="หมอพืช AI (Plant Doctor) (Mobile 390px)" loading="lazy" />
+    </section>
+<section id="chat-desktop" class="card">
+      <div id="chat"></div>
+      <div class="card-head">
+        <span class="tag">ผู้ช่วย AI</span>
+        <h3>แชตผู้ช่วยสวน (AI Chat) (Desktop 1440px)</h3>
+      </div>
+      <img src="./chat-desktop.svg" alt="แชตผู้ช่วยสวน (AI Chat) (Desktop 1440px)" loading="lazy" />
+    </section>
+<section id="chat-mobile" class="card">
+      
+      <div class="card-head">
+        <span class="tag">ผู้ช่วย AI</span>
+        <h3>แชตผู้ช่วยสวน (AI Chat) (Mobile 390px)</h3>
+      </div>
+      <img src="./chat-mobile.svg" alt="แชตผู้ช่วยสวน (AI Chat) (Mobile 390px)" loading="lazy" />
+    </section>
+<section id="settings-desktop" class="card">
+      <div id="settings"></div>
+      <div class="card-head">
+        <span class="tag">บัญชีและตั้งค่า</span>
+        <h3>ตั้งค่า โปรไฟล์ และการแจ้งเตือน (Desktop 1440px)</h3>
+      </div>
+      <img src="./settings-desktop.svg" alt="ตั้งค่า โปรไฟล์ และการแจ้งเตือน (Desktop 1440px)" loading="lazy" />
+    </section>
+<section id="settings-mobile" class="card">
+      
+      <div class="card-head">
+        <span class="tag">บัญชีและตั้งค่า</span>
+        <h3>ตั้งค่า โปรไฟล์ และการแจ้งเตือน (Mobile 390px)</h3>
+      </div>
+      <img src="./settings-mobile.svg" alt="ตั้งค่า โปรไฟล์ และการแจ้งเตือน (Mobile 390px)" loading="lazy" />
+    </section>
+<section id="admin-desktop" class="card">
+      <div id="admin"></div>
+      <div class="card-head">
+        <span class="tag">ผู้ดูแลระบบ</span>
+        <h3>ระบบจัดการแอดมิน (คิวอนุมัติ) (Desktop 1440px)</h3>
+      </div>
+      <img src="./admin-desktop.svg" alt="ระบบจัดการแอดมิน (คิวอนุมัติ) (Desktop 1440px)" loading="lazy" />
+    </section>
+<section id="admin-mobile" class="card">
+      
+      <div class="card-head">
+        <span class="tag">ผู้ดูแลระบบ</span>
+        <h3>ระบบจัดการแอดมิน (คิวอนุมัติ) (Mobile 390px)</h3>
+      </div>
+      <img src="./admin-mobile.svg" alt="ระบบจัดการแอดมิน (คิวอนุมัติ) (Mobile 390px)" loading="lazy" />
+    </section>
+<section id="docs-desktop" class="card">
+      <div id="docs"></div>
+      <div class="card-head">
+        <span class="tag">เอกสารระบบ</span>
+        <h3>ศูนย์เอกสารในแอป (/docs) (Desktop 1440px)</h3>
+      </div>
+      <img src="./docs-desktop.svg" alt="ศูนย์เอกสารในแอป (/docs) (Desktop 1440px)" loading="lazy" />
+    </section>
+<section id="docs-mobile" class="card">
+      
+      <div class="card-head">
+        <span class="tag">เอกสารระบบ</span>
+        <h3>ศูนย์เอกสารในแอป (/docs) (Mobile 390px)</h3>
+      </div>
+      <img src="./docs-mobile.svg" alt="ศูนย์เอกสารในแอป (/docs) (Mobile 390px)" loading="lazy" />
+    </section>
+<section id="more-desktop" class="card">
+      <div id="more"></div>
+      <div class="card-head">
+        <span class="tag">หน้าหลักและเมนู</span>
+        <h3>เมนูเพิ่มเติม (More Menu) (Desktop 1440px)</h3>
+      </div>
+      <img src="./more-desktop.svg" alt="เมนูเพิ่มเติม (More Menu) (Desktop 1440px)" loading="lazy" />
+    </section>
+<section id="more-mobile" class="card">
+      
+      <div class="card-head">
+        <span class="tag">หน้าหลักและเมนู</span>
+        <h3>เมนูเพิ่มเติม (More Menu) (Mobile 390px)</h3>
+      </div>
+      <img src="./more-mobile.svg" alt="เมนูเพิ่มเติม (More Menu) (Mobile 390px)" loading="lazy" />
+    </section>
+<section id="state-voice-review" class="card">
+      <div id="state-voice-review"></div>
+      <div class="card-head">
+        <span class="tag">State พิเศษ &amp; Modal</span>
+        <h3>State: หน้าตรวจสอบก่อนบันทึก (ปุ่มพูดในบัญชี)</h3>
+      </div>
+      <img src="./state-voice-review.svg" alt="State: หน้าตรวจสอบก่อนบันทึก (ปุ่มพูดในบัญชี)" loading="lazy" />
+    </section>
+<section id="state-admin-detail" class="card">
+      <div id="state-admin-detail"></div>
+      <div class="card-head">
+        <span class="tag">State พิเศษ &amp; Modal</span>
+        <h3>State: หน้าต่างรายละเอียด &amp; อนุมัติ/ปฏิเสธ (Admin Modal)</h3>
+      </div>
+      <img src="./state-admin-detail.svg" alt="State: หน้าต่างรายละเอียด &amp; อนุมัติ/ปฏิเสธ (Admin Modal)" loading="lazy" />
+    </section>
+<section id="state-confirm-dialog" class="card">
+      <div id="state-confirm-dialog"></div>
+      <div class="card-head">
+        <span class="tag">State พิเศษ &amp; Modal</span>
+        <h3>State: หน้าต่างยืนยัน (ลบข้อมูล / ข้อมูลยังไม่บันทึก)</h3>
+      </div>
+      <img src="./state-confirm-dialog.svg" alt="State: หน้าต่างยืนยัน (ลบข้อมูล / ข้อมูลยังไม่บันทึก)" loading="lazy" />
+    </section>
+<section id="state-empty-error" class="card">
+      <div id="state-empty-error"></div>
+      <div class="card-head">
+        <span class="tag">State พิเศษ &amp; Modal</span>
+        <h3>State: สถานะว่าง (Empty) และผิดพลาด (Error)</h3>
+      </div>
+      <img src="./state-empty-error.svg" alt="State: สถานะว่าง (Empty) และผิดพลาด (Error)" loading="lazy" />
+    </section>
+  </main>
+</body>
+</html>

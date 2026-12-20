@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760">
+  <defs>
+    <style>
+      text { font-family: 'Noto Sans Thai', 'Prompt', 'Segoe UI', Tahoma, sans-serif; }
+      .title { font-size: 20px; font-weight: 700; fill: #1c1917; }
+      .subtitle { font-size: 13px; fill: #57534e; }
+      .sec-title { font-size: 14px; font-weight: 700; fill: #15803d; }
+      .box-title { font-size: 13px; font-weight: 700; fill: #1c1917; }
+      .box-sub { font-size: 11px; fill: #57534e; }
+      .uc-text { font-size: 12px; font-weight: 600; fill: #1c1917; }
+      .uc-id { font-size: 10px; font-weight: 700; fill: #15803d; }
+      .actor-lbl { font-size: 13px; font-weight: 700; fill: #1c1917; }
+      .actor-sub { font-size: 11px; fill: #57534e; }
+      .rel-lbl { font-size: 11px; font-weight: 600; fill: #0f766e; }
+      .msg-lbl { font-size: 12px; font-weight: 600; fill: #1c1917; }
+      .msg-err { font-size: 11px; font-weight: 600; fill: #b91c1c; }
+      .msg-warn { font-size: 11px; font-weight: 600; fill: #92400e; }
+      .note-txt { font-size: 11px; fill: #44403c; }
+      .legend-txt { font-size: 11.5px; fill: #292524; font-weight: 600; }
+    </style>
+    <marker id="arrow-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d" />
+    </marker>
+    <marker id="arrow-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#44403c" />
+    </marker>
+    <marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+    </marker>
+    <marker id="arrow-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+    </marker>
+    <marker id="arrow-gen" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 1 1 L 11 6 L 1 11 z" fill="#ffffff" stroke="#1c1917" stroke-width="1.5" />
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#0f766e" stroke-width="1.6" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1280" height="760" fill="#fafaf7" />
+  <rect x="0" y="0" width="1280" height="68" fill="#ffffff" stroke="#e7e5e4" />
+  <rect x="20" y="16" width="8" height="36" rx="4" fill="#15803d" />
+  <text x="38" y="34" class="title">แผนภาพกระบวนการ: พยากรณ์อากาศและสถานที่ปัจจุบัน (/weather)</text>
+  <text x="38" y="54" class="subtitle">อ้างอิงจาก WeatherPage.tsx, weather/api.ts และ src/lib/weather.ts</text>
+<path d="M 640 144 L 640 175" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 480 204 L 260 204 L 260 270" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 800 204 L 1005 204 L 1005 270" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 1005 330 L 1005 382" fill="none" stroke="#dc2626" stroke-width="1.7" stroke-dasharray="5 3" marker-end="url(#arrow-err)" /><path d="M 860 300 L 645 300 L 645 382" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 645 454 L 645 522" fill="none" stroke="#d97706" stroke-width="1.7" stroke-dasharray="5 3" marker-end="url(#arrow-warn)" /><path d="M 490 418 L 275 418 L 275 522" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 490 554 L 420 554" fill="none" stroke="#d97706" stroke-width="1.7"  marker-end="url(#arrow-warn)" /><path d="M 260 330 L 260 522" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 275 586 L 275 632" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><rect x="480" y="92" width="320" height="52" rx="28" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="640" y="122" text-anchor="middle" class="box-title">เปิด /weather โหลดพิกัดล่าสุดจาก localStorage</text><rect x="480" y="175" width="320" height="58" rx="12" fill="#fefce8" stroke="#ca8a04" stroke-width="1.8" /><text x="640" y="208" text-anchor="middle" class="box-title">เลือกจังหวัดใน Dropdown หรือกด &quot;ตำแหน่งปัจจุบัน&quot;?</text><rect x="130" y="270" width="260" height="60" rx="12" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="260" y="296" text-anchor="middle" class="box-title">เลือก 1 ใน 7 จังหวัดหลัก</text><text x="260" y="312" text-anchor="middle" class="box-sub">บันทึกพิกัดลง localStorage</text><rect x="860" y="270" width="290" height="60" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" /><text x="1005" y="296" text-anchor="middle" class="box-title">ขอพิกัด Browser Geolocation</text><text x="1005" y="312" text-anchor="middle" class="box-sub">(แสดง Loading ขณะหาตำแหน่ง)</text><rect x="860" y="382" width="290" height="72" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8" /><text x="1005" y="414" text-anchor="middle" class="box-title">Error ภาษาไทย + ปุ่มลองใหม่:</text><text x="1005" y="430" text-anchor="middle" class="box-sub">ปฏิเสธสิทธิ์ / หาไม่ได้ / หมดเวลา / เน็ตหลุด</text><rect x="490" y="382" width="310" height="72" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" /><text x="645" y="414" text-anchor="middle" class="box-title">ตรวจแคช (&lt;110 ม.) &amp; Rate Limit &gt;= 1 วิ</text><text x="645" y="430" text-anchor="middle" class="box-sub">เรียก OSM Nominatim (accept-language=th)</text><rect x="490" y="522" width="310" height="64" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" /><text x="645" y="550" text-anchor="middle" class="box-title">ถ้าแปลงชื่อสถานที่ไม่สำเร็จ:</text><text x="645" y="566" text-anchor="middle" class="box-sub">แสดงคำเตือน แต่ยังใช้พิกัดดูพยากรณ์ต่อได้</text><rect x="130" y="522" width="290" height="64" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" /><text x="275" y="550" text-anchor="middle" class="box-title">เรียก Open-Meteo API</text><text x="275" y="566" text-anchor="middle" class="box-sub">(temperature, humidity, wind, daily 7 วัน)</text><rect x="130" y="632" width="670" height="64" rx="12" fill="#ecfdf5" stroke="#15803d" stroke-width="1.8" /><text x="465" y="660" text-anchor="middle" class="box-title">แสดงการ์ดตำแหน่ง (ตำบล อำเภอ จังหวัด ประเทศ พิกัด 4 ตำแหน่ง ±เมตร)</text><text x="465" y="676" text-anchor="middle" class="box-sub">การ์ดอากาศวันนี้ + คำแนะนำดูแลสวน + พยากรณ์ 7 วัน</text><rect x="317" y="187" width="96" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="365" y="200" text-anchor="middle" class="rel-lbl">เลือกจังหวัด</text><rect x="845" y="187" width="130" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="910" y="200" text-anchor="middle" class="rel-lbl">กดตำแหน่งปัจจุบัน</text><rect x="969" y="343" width="72" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="1005" y="356" text-anchor="middle" class="msg-err">ผิดพลาด</text><rect x="697.5" y="283" width="115" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="755" y="296" text-anchor="middle" class="rel-lbl">ได้พิกัด lat/lon</text><rect x="597" y="475" width="96" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="645" y="488" text-anchor="middle" class="msg-warn">กรณีล้มเหลว</text><rect x="324" y="401" width="112" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="380" y="414" text-anchor="middle" class="rel-lbl">ได้ชื่อไทย/แคช</text></svg>

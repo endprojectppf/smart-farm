@@ -1,0 +1,91 @@
+@startuml SmartFarmUseCase
+left to right direction
+skinparam packageStyle rectangle
+
+actor "ผู้เยี่ยมชม (Guest)" as Guest
+actor "สมาชิก (Member)" as Member
+actor "ผู้ดูแลระบบ (Admin)" as Admin
+Member --|> Guest
+Admin --|> Member
+
+actor "Supabase (Auth/DB/Storage/EF)" as Supabase <<external>>
+actor "Google Gemini API" as Gemini <<external>>
+actor "Open-Meteo API" as OpenMeteo <<external>>
+actor "OSM Nominatim API" as Nominatim <<external>>
+actor "Browser APIs (GPS/Speech/Canvas)" as Browser <<external>>
+
+rectangle "ระบบ Smart Farm Assistant (ผู้ช่วยประจำสวน)" {
+  usecase "UC-01: สมัครสมาชิก / เข้าสู่ระบบ" as UC01
+  usecase "UC-02: ค้นหาและอ่านคลังพืช" as UC02
+  usecase "UC-03: ดูพยากรณ์อากาศ 7 วัน" as UC03
+  usecase "UC-04: ระบุตำแหน่ง GPS และแปลงชื่อสถานที่ไทย" as UC04
+  usecase "UC-05: คำนวณต้น ปุ๋ย และคำนวณน้ำ" as UC05
+  usecase "UC-06: เลือกพืชแนะนำจากฐานข้อมูล" as UC06
+  usecase "UC-07: ปรับธีม/ฟอนต์ และดูเอกสาร /docs" as UC07
+
+  usecase "UC-08: ตรวจสอบสิทธิ์สมาชิก (RequireAuth)" as UC08
+  usecase "UC-09: เพิ่มพืชลงสวนของฉัน" as UC09
+  usecase "UC-10: จัดการสวน กิจกรรม และเตือนรดน้ำ 2 วัน" as UC10
+  usecase "UC-11: วิเคราะห์โรคพืชจากรูปและอาการ" as UC11
+  usecase "UC-12: ย่อรูป JPEG <= 1024px และเรียก EF diagnose" as UC12
+  usecase "UC-13: ถาม-ตอบแชตผู้ช่วย AI (RAG) และสั่งเสียง" as UC13
+  usecase "UC-14: ค้นบริบทพืชและสตรีมผ่าน EF chat" as UC14
+  usecase "UC-15: บันทึกรายรับ-รายจ่าย (/ledger)" as UC15
+  usecase "UC-16: พูดบันทึกด้วย AI และตรวจสอบก่อนบันทึก" as UC16
+  usecase "UC-17: วางแผนทำไร่ (/planner)" as UC17
+  usecase "UC-18: เปิด/ปิดกำไรสุทธิ และพิมพ์/คัดลอกรายงาน" as UC18
+
+  usecase "UC-20: ตรวจสอบสิทธิ์แอดมิน (RequireAdmin)" as UC20
+  usecase "UC-21: จัดการข้อมูลพืชและโรคพืช" as UC21
+  usecase "UC-22: ดูคิวรายละเอียด และอนุมัติ/ปฏิเสธ" as UC22
+  usecase "UC-23: บันทึก Audit Log และแจ้งเตือนผู้ส่ง" as UC23
+  usecase "UC-24: ระบุเหตุผลที่ปฏิเสธ (บังคับ)" as UC24
+}
+
+Guest --> UC01
+Guest --> UC02
+Guest --> UC03
+Guest --> UC05
+Guest --> UC07
+
+Member --> UC10
+Member --> UC11
+Member --> UC13
+Member --> UC15
+Member --> UC17
+
+Admin --> UC21
+Admin --> UC22
+
+UC04 .> UC03 : <<extend>>
+UC06 .> UC05 : <<extend>>
+UC09 .> UC02 : <<extend>>
+UC16 .> UC15 : <<extend>>
+UC18 .> UC17 : <<extend>>
+UC24 .> UC22 : <<extend>>
+
+UC11 .> UC12 : <<include>>
+UC13 .> UC14 : <<include>>
+UC22 .> UC23 : <<include>>
+UC09 .> UC08 : <<include>>
+UC10 .> UC08 : <<include>>
+UC11 .> UC08 : <<include>>
+UC13 .> UC08 : <<include>>
+UC15 .> UC08 : <<include>>
+UC17 .> UC08 : <<include>>
+UC21 .> UC20 : <<include>>
+UC22 .> UC20 : <<include>>
+
+UC01 -- Supabase
+UC06 -- Supabase
+UC08 -- Supabase
+UC20 -- Supabase
+UC03 -- OpenMeteo
+UC04 -- Nominatim
+UC04 -- Browser
+UC12 -- Gemini
+UC14 -- Gemini
+UC16 -- Gemini
+UC13 -- Browser
+UC16 -- Browser
+@enduml

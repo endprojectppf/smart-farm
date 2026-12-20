@@ -1,0 +1,13 @@
+---
+trigger: always_on
+---
+
+## กฎการเขียนโค้ด
+- ใช้ TypeScript โหมด strict ไม่ใช้ `any` ถ้าไม่จำเป็น
+- แยก component เล็ก ๆ ไม่เกิน ~150 บรรทัดต่อไฟล์
+- โค้ดแต่ละฟีเจอร์อยู่ใน `src/features/<ชื่อ>/` ประกอบด้วย `components/`, `hooks/`, `api.ts`, `types.ts`
+- เรียก Supabase ผ่าน `src/lib/supabase.ts` เท่านั้น
+- ดึงข้อมูลด้วย TanStack Query ทุกหน้ามี 3 state คือ loading, empty, error
+- Type ของตารางสร้างไว้ที่ `src/types/db.ts` ให้ตรงกับ docs/02-data-model.md
+- ถ้าบริการภายนอกใช้ไม่ได้ ให้ fallback เป็นข้อมูลจำลองและแสดงป้าย "โหมดสาธิต"
+- จัดการ error ทุกครั้งที่เรียก API และแสดงข้อความภาษาไทยที่คนทั่วไปเข้าใจ

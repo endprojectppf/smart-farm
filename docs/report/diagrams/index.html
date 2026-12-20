@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>แกลเลอรีแผนภาพระบบ — Smart Farm Assistant</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Noto Sans Thai', 'Segoe UI', sans-serif; background: #f5f5f4; color: #1c1917; display: flex; min-height: 100vh; }
+    aside { width: 300px; background: #ffffff; border-right: 1px solid #e7e5e4; padding: 18px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; flex-shrink: 0; }
+    .aside-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    aside h1 { font-size: 16px; margin: 0 0 6px; color: #15803d; }
+    aside p { font-size: 12px; color: #57534e; margin: 0 0 14px; }
+    #menu-toggle { display: none; background: #ecfdf5; color: #15803d; border: 1px solid #86efac; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .nav-grp { margin-bottom: 14px; }
+    .nav-title { font-size: 11px; font-weight: 700; color: #78716c; padding: 4px 10px; }
+    .nav-link { display: block; padding: 7px 10px; border-radius: 8px; text-decoration: none; color: #292524; font-size: 12px; }
+    .nav-link:hover { background: #ecfdf5; color: #15803d; font-weight: 600; }
+    main { flex: 1; padding: 24px; max-width: 1440px; min-width: 0; }
+    .card { background: #ffffff; border: 1px solid #e7e5e4; border-radius: 16px; padding: 18px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .card-head h2 { margin: 0; font-size: 16px; flex: 1; min-width: 220px; }
+    .tag { background: #dcfce7; color: #166534; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+    .desc { font-size: 13px; color: #57534e; margin: 8px 0 12px; }
+    .actions { display: flex; gap: 8px; }
+    .btn-primary { background: #15803d; color: #ffffff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-outline { border: 1px solid #d6d3d1; color: #292524; border-radius: 8px; padding: 6px 12px; font-size: 12px; text-decoration: none; }
+    .card img { width: 100%; height: auto; border-radius: 12px; border: 1px solid #e7e5e4; cursor: zoom-in; display: block; }
+    #lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 100; flex-direction: column; padding: 16px; }
+    #lightbox.open { display: flex; }
+    #lb-bar { display: flex; justify-content: space-between; align-items: center; color: #ffffff; margin-bottom: 10px; gap: 12px; }
+    #lb-close { background: #dc2626; color: #ffffff; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+    #lb-body { flex: 1; overflow: auto; display: flex; justify-content: center; align-items: flex-start; }
+    #lb-img { max-width: 100%; height: auto; background: #ffffff; border-radius: 12px; }
+    @media (max-width: 900px) {
+      body { flex-direction: column; }
+      aside { width: 100%; height: auto; position: sticky; z-index: 20; border-right: none; border-bottom: 1px solid #e7e5e4; padding: 12px 16px; }
+      aside p { margin-bottom: 0; }
+      #menu-toggle { display: inline-block; flex-shrink: 0; }
+      #nav-menu { display: none; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e7e5e4; }
+      #nav-menu.open { display: block; }
+      main { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="aside-top">
+      <div>
+        <h1>แผนภาพระบบ (Diagrams)</h1>
+        <p>Use Case Diagram (UML) และแผนภาพลำดับการทำงานทุกโมดูลใน Smart Farm</p>
+      </div>
+      <button type="button" id="menu-toggle" aria-expanded="false" onclick="toggleMenu()">สารบัญ (10)</button>
+    </div>
+    <nav id="nav-menu">
+      <div class="nav-grp"><div class="nav-title">Use Case Diagram (UML)</div><a href="#use-case-diagram" class="nav-link" onclick="closeMobileMenu()">Use Case Diagram ทั้งระบบ</a></div><div class="nav-grp"><div class="nav-title">บัญชี สิทธิ์ คลังความรู้ และสวน</div><a href="#flow-auth" class="nav-link" onclick="closeMobileMenu()">กระบวนการสมัครสมาชิก / เข้าสู่ระบบ / ตรวจสิทธิ์</a><a href="#flow-library-garden" class="nav-link" onclick="closeMobileMenu()">กระบวนการคลังความรู้พืช เชื่อมต่อ สวนของฉัน</a></div><div class="nav-grp"><div class="nav-title">ผู้ช่วย AI (Chat &amp; หมอพืช)</div><a href="#flow-chat" class="nav-link" onclick="closeMobileMenu()">ลำดับการทำงานแชตผู้ช่วย AI (RAG + Streaming + เสียง)</a><a href="#flow-plantdoctor" class="nav-link" onclick="closeMobileMenu()">ลำดับการทำงานหมอพืช AI (รูปภาพ + บรรยายอาการ)</a></div><div class="nav-grp"><div class="nav-title">เครื่องมือเกษตร การเงิน และวางแผน</div><a href="#flow-weather" class="nav-link" onclick="closeMobileMenu()">กระบวนการพยากรณ์อากาศและสถานที่ปัจจุบัน</a><a href="#flow-calculator" class="nav-link" onclick="closeMobileMenu()">กระบวนการเครื่องคำนวณและคำนวณน้ำ</a><a href="#flow-ledger-voice" class="nav-link" onclick="closeMobileMenu()">ลำดับการทำงานบัญชีครัวเรือนและการกรอกด้วยเสียง</a><a href="#flow-planner" class="nav-link" onclick="closeMobileMenu()">กระบวนการวางแผนทำไร่และสวิตช์เปิด/ปิดกำไรสุทธิ</a></div><div class="nav-grp"><div class="nav-title">ผู้ดูแลระบบ (Admin &amp; Approval)</div><a href="#flow-admin-approval" class="nav-link" onclick="closeMobileMenu()">ลำดับการทำงานระบบจัดการแอดมินและคิวอนุมัติ</a></div>
+    </nav>
+  </aside>
+  <main>
+    <section id="use-case-diagram" class="card">
+    <div class="card-head">
+      <span class="tag">Use Case Diagram (UML)</span>
+      <h2>Use Case Diagram ทั้งระบบ</h2>
+      <div class="actions">
+        <a href="./sources/use-case-diagram.puml" target="_blank" class="btn-outline">ดูโค้ดต้นฉบับ</a>
+        <button type="button" class="btn-primary" onclick="openLightbox('./use-case-diagram.svg', 'Use Case Diagram ทั้งระบบ')">ขยายภาพเต็มจอ</button>
+      </div>
+    </div>
+    <p class="desc">แยก 3 บทบาทผู้ใช้ (ผู้เยี่ยมชม, สมาชิก, แอดมิน) และ 5 ระบบภายนอก พร้อม System Boundary และความสัมพันธ์ «include» / «extend»</p>
+    <img src="./use-case-diagram.svg" alt="Use Case Diagram ทั้งระบบ" loading="lazy" onclick="openLightbox('./use-case-diagram.svg', 'Use Case Diagram ทั้งระบบ')" />
+  </section>
+<section id="flow-auth" class="card">
+    <div class="card-head">
+      <span class="tag">บัญชี สิทธิ์ คลังความรู้ และสวน</span>
+      <h2>กระบวนการสมัครสมาชิก / เข้าสู่ระบบ / ตรวจสิทธิ์</h2>
+      <div class="actions">
+        <a href="./sources/flow-auth.mmd" target="_blank" class="btn-outline">ดูโค้ดต้นฉบับ</a>
+        <button type="button" class="btn-primary" onclick="openLightbox('./flow-auth.svg', 'กระบวนการสมัครสมาชิก / เข้าสู่ระบบ / ตรวจสิทธิ์')">ขยายภาพเต็มจอ</button>
+      </div>
+    </div>
+    <p class="desc">ครอบคลุม AuthPage, Trigger handle_new_user(), getOrCreateProfile(), RequireAuth และ RequireAdmin</p>
+    <img src="./flow-auth.svg" alt="กระบวนการสมัครสมาชิก / เข้าสู่ระบบ / ตรวจสิทธิ์" loading="lazy" onclick="openLightbox('./flow-auth.svg', 'กระบวนการสมัครสมาชิก / เข้าสู่ระบบ / ตรวจสิทธิ์')" />
+  </section>
+<section id="flow-library-garden" class="card">
+    <div class="card-head">
+      <span class="tag">บัญชี สิทธิ์ คลังความรู้ และสวน</span>
+      <h2>กระบวนการคลังความรู้พืช เชื่อมต่อ สวนของฉัน</h2>
+      <div class="actions">
+        <a href="./sources/flow-library-garden.mmd" target="_blank" class="btn-outline">ดูโค้ดต้นฉบับ</a>
+        <button type="button" class="btn-primary" onclick="openLightbox('./flow-library-garden.svg', 'กระบวนการคลังความรู้พืช เชื่อมต่อ สวนของฉัน')">ขยายภาพเต็มจอ</button>
+      </div>
+    </div>
+    <p class="desc">แสดงการค้นหาพืช Realtime, เพิ่มลงสวนจาก /library/:id, ย่อรูป &lt;=1280px, กิจกรรม และตัวเตือนรดน้ำ 2 วัน</p>
+    <img src="./flow-library-garden.svg" alt="กระบวนการคลังความรู้พืช เชื่อมต่อ สวนของฉัน" loading="lazy" onclick="openLightbox('./flow-library-garden.svg', 'กระบวนการคลังความรู้พืช เชื่อมต่อ สวนของฉัน')" />
+  </section>
+<section id="flow-chat" class="card">
+    <div class="card-head">
+      <span class="tag">ผู้ช่วย AI (Chat &amp; หมอพืช)</span>
+      <h2>ลำดับการทำงานแชตผู้ช่วย AI (RAG + Streaming + เสียง)</h2>
+      <div class="actions">
+        <a href="./sources/flow-chat.mmd" target="_blank" class="btn-outline">ดูโค้ดต้นฉบับ</a>
+        <button type="button" class="btn-primary" onclick="openLightbox('./flow-chat.svg', 'ลำดับการทำงานแชตผู้ช่วย AI (RAG + Streaming + เสียง)')">ขยายภาพเต็มจอ</button>
+      </div>
+    </div>
+    <p class="desc">แสดงการรับเสียง Web Speech, ค้น plants (RAG), ส่งประวัติ 8 ข้อความล่าสุด, สตรีม SSE จาก Gemini และล้างแชต</p>
+    <img src="./flow-chat.svg" alt="ลำดับการทำงานแชตผู้ช่วย AI (RAG + Streaming + เสียง)" loading="lazy" onclick="openLightbox('./flow-chat.svg', 'ลำดับการทำงานแชตผู้ช่วย AI (RAG + Streaming + เสียง)')" />
+  </section>
+<section id="flow-plantdoctor" class="card">
+    <div class="card-head">
+      <span class="tag">ผู้ช่วย AI (Chat &amp; หมอพืช)</span>
+      <h2>ลำดับการทำงานหมอพืช AI (รูปภาพ + บรรยายอาการ)</h2>
+      <div class="actions">
+        <a href="./sources/flow-plantdoctor.mmd" target="_blank" class="btn-outline">ดูโค้ดต้นฉบับ</a>
+        <button type="button" class="btn-primary" onclick="openLightbox('./flow-plantdoctor.svg', 'ลำดับการทำงานหมอพืช AI (รูปภาพ + บรรยายอาการ)')">ขยายภาพเต็มจอ</button>
+      </div>
+    </div>
+    <p class="desc">แสดงการย่อรูป JPEG &lt;=1024px, อัปโหลด case-photos, ส่งรูป+อาการไป EF diagnose, JSON Schema, และแสดงผลทันที/กันผลว่าง</p>
+    <img src="./flow-plantdoctor.svg" alt="ลำดับการทำงานหมอพืช AI (รูปภาพ + บรรยายอาการ)" loading="lazy" onclick="openLightbox('./flow-plantdoctor.svg', 'ลำดับการทำงานหมอพืช AI (รูปภาพ + บรรยายอาการ)')" />
+  </section>
+<section id="flow-weather" class="card">
+    <div class="card-head">
+      <span class="tag">เครื่องมือเกษตร การเงิน และวางแผน</span>
+      <h2>กระบวนการพยากรณ์อากาศและสถานที่ปัจจุบัน</h2>
+      <div class="actions">
+        <a href="./sources/flow-weather.mmd" target="_blank" class="btn-outline">ดูโค้ดต้นฉบับ</a>
+        <button type="button" class="btn-primary" onclick="openLightbox('./flow-weather.svg', 'กระบวนการพยากรณ์อากาศและสถานที่ปัจจุบัน')">ขยายภาพเต็มจอ</button>
+      </div>
+    </div>
+    <p class="desc">แสดงการเลือกจังหวัด, Geolocation + Error ภาษาไทย, แคช &amp; Rate Limit OSM Nominatim (1/วิ) และ Open-Meteo 7 วัน</p>
+    <img src="./flow-weather.svg" alt="กระบวนการพยากรณ์อากาศและสถานที่ปัจจุบัน" loading="lazy" onclick="openLightbox('./flow-weather.svg', 'กระบวนการพยากรณ์อากาศและสถานที่ปัจจุบัน')" />
+  </section>
+<section id="flow-calculator" class="card">
+    <div class="card-head">
+      <span class="tag">เครื่องมือเกษตร การเงิน และวางแผน</span>
+      <h2>กระบวนการเครื่องคำนวณและคำนวณน้ำ</h2>
+      <div class="actions">
+        <a href="./sources/flow-calculator.mmd" target="_blank" class="btn-outline">ดูโค้ดต้นฉบับ</a>
+        <button type="button" class="btn-primary" onclick="openLightbox('./flow-calculator.svg', 'กระบวนการเครื่องคำนวณและคำนวณน้ำ')">ขยายภาพเต็มจอ</button>
+      </div>
+    </div>
+    <p class="desc">แสดงการดึงพืชจาก crops, ยืนยันก่อนเขียนทับค่าที่แก้, ป้ายแนะนำ, และการคำนวณต้น ปุ๋ย และคำนวณน้ำ</p>
+    <img src="./flow-calculator.svg" alt="กระบวนการเครื่องคำนวณและคำนวณน้ำ" loading="lazy" onclick="openLightbox('./flow-calculator.svg', 'กระบวนการเครื่องคำนวณและคำนวณน้ำ')" />
+  </section>
+<section id="flow-ledger-voice" class="card">
+    <div class="card-head">
+      <span class="tag">เครื่องมือเกษตร การเงิน และวางแผน</span>
+      <h2>ลำดับการทำงานบัญชีครัวเรือนและการกรอกด้วยเสียง</h2>
+      <div class="actions">
+        <a href="./sources/flow-ledger-voice.mmd" target="_blank" class="btn-outline">ดูโค้ดต้นฉบับ</a>
+        <button type="button" class="btn-primary" onclick="openLightbox('./flow-ledger-voice.svg', 'ลำดับการทำงานบัญชีครัวเรือนและการกรอกด้วยเสียง')">ขยายภาพเต็มจอ</button>
+      </div>
+    </div>
+    <p class="desc">แสดงการพูดผ่าน Web Speech/MediaRecorder, Edge Function parse-ledger (JWT/Rate Limit), หน้าตรวจสอบก่อนบันทึก และบันทึกลง ledger_entries</p>
+    <img src="./flow-ledger-voice.svg" alt="ลำดับการทำงานบัญชีครัวเรือนและการกรอกด้วยเสียง" loading="lazy" onclick="openLightbox('./flow-ledger-voice.svg', 'ลำดับการทำงานบัญชีครัวเรือนและการกรอกด้วยเสียง')" />
+  </section>
+<section id="flow-planner" class="card">
+    <div class="card-head">
+      <span class="tag">เครื่องมือเกษตร การเงิน และวางแผน</span>
+      <h2>กระบวนการวางแผนทำไร่และสวิตช์เปิด/ปิดกำไรสุทธิ</h2>
+      <div class="actions">
+        <a href="./sources/flow-planner.mmd" target="_blank" class="btn-outline">ดูโค้ดต้นฉบับ</a>
+        <button type="button" class="btn-primary" onclick="openLightbox('./flow-planner.svg', 'กระบวนการวางแผนทำไร่และสวิตช์เปิด/ปิดกำไรสุทธิ')">ขยายภาพเต็มจอ</button>
+      </div>
+    </div>
+    <p class="desc">แสดงการคำนวณต้นทุน-กำไร, สวิตช์ซ่อน/แสดงกำไรสุทธิ (localStorage) และการกันไม่ให้ส่งออกตัวเลขกำไรตอนพิมพ์/คัดลอก</p>
+    <img src="./flow-planner.svg" alt="กระบวนการวางแผนทำไร่และสวิตช์เปิด/ปิดกำไรสุทธิ" loading="lazy" onclick="openLightbox('./flow-planner.svg', 'กระบวนการวางแผนทำไร่และสวิตช์เปิด/ปิดกำไรสุทธิ')" />
+  </section>
+<section id="flow-admin-approval" class="card">
+    <div class="card-head">
+      <span class="tag">ผู้ดูแลระบบ (Admin &amp; Approval)</span>
+      <h2>ลำดับการทำงานระบบจัดการแอดมินและคิวอนุมัติ</h2>
+      <div class="actions">
+        <a href="./sources/flow-admin-approval.mmd" target="_blank" class="btn-outline">ดูโค้ดต้นฉบับ</a>
+        <button type="button" class="btn-primary" onclick="openLightbox('./flow-admin-approval.svg', 'ลำดับการทำงานระบบจัดการแอดมินและคิวอนุมัติ')">ขยายภาพเต็มจอ</button>
+      </div>
+    </div>
+    <p class="desc">แสดงการตรวจสิทธิ์ฝั่งเซิร์ฟเวอร์ is_admin(), ตารางคิว 3 ประเภท, Modal รายละเอียด/ก่อน-หลัง/Audit Log, และ RPC Transaction เดียว</p>
+    <img src="./flow-admin-approval.svg" alt="ลำดับการทำงานระบบจัดการแอดมินและคิวอนุมัติ" loading="lazy" onclick="openLightbox('./flow-admin-approval.svg', 'ลำดับการทำงานระบบจัดการแอดมินและคิวอนุมัติ')" />
+  </section>
+  </main>
+  <div id="lightbox" onclick="if(event.target===this) closeLightbox()">
+    <div id="lb-bar">
+      <strong id="lb-title"></strong>
+      <button id="lb-close" onclick="closeLightbox()">ปิด (ESC)</button>
+    </div>
+    <div id="lb-body"><img id="lb-img" alt="" /></div>
+  </div>
+  <script>
+    function toggleMenu() {
+      const nav = document.getElementById('nav-menu');
+      const btn = document.getElementById('menu-toggle');
+      const open = nav.classList.toggle('open');
+      btn.setAttribute('aria-expanded', String(open));
+    }
+    function closeMobileMenu() {
+      document.getElementById('nav-menu').classList.remove('open');
+      document.getElementById('menu-toggle').setAttribute('aria-expanded', 'false');
+    }
+    function openLightbox(src, title) {
+      document.getElementById('lb-img').src = src;
+      document.getElementById('lb-title').textContent = title;
+      document.getElementById('lightbox').classList.add('open');
+    }
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+  </script>
+</body>
+</html>

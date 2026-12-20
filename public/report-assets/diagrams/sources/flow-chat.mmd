@@ -1,0 +1,14 @@
+sequenceDiagram
+  actor U as สมาชิก
+  participant FE as ChatPage / api.ts
+  participant DB as Supabase DB
+  participant EF as Edge Function chat
+  participant GM as Gemini API
+  U->>FE: พิมพ์คำถาม / พูด Web Speech th-TH
+  FE->>DB: Insert user message + ค้น plants (RAG)
+  FE->>EF: POST (message, contextText, 8 ประวัติล่าสุด)
+  EF->>GM: streamGenerateContent (thinkingLevel=LOW)
+  GM-->>EF: SSE chunks
+  EF-->>FE: Stream delta (หรือ fallback error)
+  FE-->>U: แสดงคำตอบทีละส่วน
+  FE->>DB: Insert assistant message

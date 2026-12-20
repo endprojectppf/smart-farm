@@ -1,0 +1,15 @@
+sequenceDiagram
+  actor U as สมาชิก
+  participant FE as PlantDoctorPage
+  participant SB as Storage & DB
+  participant EF as Edge Function diagnose
+  participant GM as Gemini API
+  U->>FE: แนบรูป + บรรยายอาการเพิ่มเติม
+  FE->>FE: ย่อรูป JPEG <= 1024px + แสดง Loading Spinner
+  FE->>SB: Upload รูปเข้า case-photos
+  FE->>EF: POST (imageBase64, plantName, symptoms)
+  EF->>GM: generateContent (JSON Schema, LOW thinking)
+  GM-->>EF: JSON disease_name, severity, confidence, steps
+  EF-->>FE: ผลวิเคราะห์ (หรือ error ภาษาไทย)
+  FE->>SB: Insert diagnosis_cases
+  FE-->>U: แสดงการ์ดผลการวิเคราะห์เบื้องต้น + ประวัติ

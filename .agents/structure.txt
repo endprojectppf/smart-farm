@@ -1,0 +1,23 @@
+smart-farm/
+├── AGENTS.md
+├── HANDOFF.md
+├── .agents/
+│   ├── rules/
+│   │   ├── 00-core.md
+│   │   ├── 01-ui-thai.md
+│   │   └── 02-security-data.md
+│   └── workflows/
+│       ├── bootstrap.md
+│       ├── build-module.md
+│       └── handoff.md
+└── docs/
+    ├── 00-README.md
+    ├── 01-tech-stack.md
+    ├── 02-data-model.md
+    ├── 03-features/      (ชุดถัดไป)
+    ├── 04-workflows.md   (ชุดถัดไป)
+    ├── 05-api-spec.md    (ชุดถัดไป)
+    ├── 06-setup-guide.md
+    ├── 07-multi-device.md
+    ├── 08-docs-hub.md    (ชุดถัดไป)
+    └── 10-timeline.md    (ชุดถัดไป)

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 627" width="1320" height="627">
+  <defs>
+    <style>
+      text { font-family: 'Noto Sans Thai', 'Prompt', 'Segoe UI', Tahoma, sans-serif; }
+      .title { font-size: 20px; font-weight: 700; fill: #1c1917; }
+      .subtitle { font-size: 13px; fill: #57534e; }
+      .sec-title { font-size: 14px; font-weight: 700; fill: #15803d; }
+      .box-title { font-size: 13px; font-weight: 700; fill: #1c1917; }
+      .box-sub { font-size: 11px; fill: #57534e; }
+      .uc-text { font-size: 12px; font-weight: 600; fill: #1c1917; }
+      .uc-id { font-size: 10px; font-weight: 700; fill: #15803d; }
+      .actor-lbl { font-size: 13px; font-weight: 700; fill: #1c1917; }
+      .actor-sub { font-size: 11px; fill: #57534e; }
+      .rel-lbl { font-size: 11px; font-weight: 600; fill: #0f766e; }
+      .msg-lbl { font-size: 12px; font-weight: 600; fill: #1c1917; }
+      .msg-err { font-size: 11px; font-weight: 600; fill: #b91c1c; }
+      .msg-warn { font-size: 11px; font-weight: 600; fill: #92400e; }
+      .note-txt { font-size: 11px; fill: #44403c; }
+      .legend-txt { font-size: 11.5px; fill: #292524; font-weight: 600; }
+    </style>
+    <marker id="arrow-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d" />
+    </marker>
+    <marker id="arrow-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#44403c" />
+    </marker>
+    <marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+    </marker>
+    <marker id="arrow-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+    </marker>
+    <marker id="arrow-gen" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 1 1 L 11 6 L 1 11 z" fill="#ffffff" stroke="#1c1917" stroke-width="1.5" />
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#0f766e" stroke-width="1.6" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1320" height="627" fill="#fafaf7" />
+  <rect x="0" y="0" width="1320" height="68" fill="#ffffff" stroke="#e7e5e4" />
+  <rect x="20" y="16" width="8" height="36" rx="4" fill="#15803d" />
+  <text x="38" y="34" class="title">แผนภาพกระบวนการ: คลังความรู้พืช (/library) เชื่อมต่อ สวนของฉัน (/garden)</text>
+  <text x="38" y="54" class="subtitle">อ้างอิงจาก LibraryPage.tsx, PlantDetailPage.tsx, GardenFormPage.tsx, GardenDetailPage.tsx และ garden/api.ts</text>
+<path d="M 300 142 L 350 142" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 610 142 L 660 142" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 790 174 L 790 230" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 920 262 L 1030 262" fill="none" stroke="#d97706" stroke-width="1.7"  marker-end="url(#arrow-warn)" /><path d="M 790 294 L 790 365" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 660 399 L 610 399" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 350 399 L 300 399" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 175 433 L 175 495" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 300 529 L 360 529" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 670 529 L 740 529" fill="none" stroke="#dc2626" stroke-width="1.7" stroke-dasharray="5 3" marker-end="url(#arrow-err)" /><rect x="50" y="110" width="250" height="64" rx="12" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="175" y="138" text-anchor="middle" class="box-title">1. หน้า /library</text><text x="175" y="154" text-anchor="middle" class="box-sub">ค้นหาชื่อ/พันธุ์ + กรอง พืชสวน/พืชไร่</text><rect x="350" y="110" width="260" height="64" rx="12" fill="#ecfdf5" stroke="#15803d" stroke-width="1.8" /><text x="480" y="138" text-anchor="middle" class="box-title">2. อ่าน plants + varieties (Realtime)</text><text x="480" y="154" text-anchor="middle" class="box-sub">ยังไม่ verified แสดง &quot;รอแอดมินตรวจ&quot;</text><rect x="660" y="110" width="260" height="64" rx="12" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="790" y="138" text-anchor="middle" class="box-title">3. หน้า /library/:id</text><text x="790" y="154" text-anchor="middle" class="box-sub">แสดงวิธีปลูก น้ำ แสง ปุ๋ย + growth_stages</text><rect x="660" y="230" width="260" height="64" rx="12" fill="#fefce8" stroke="#ca8a04" stroke-width="1.8" /><text x="790" y="258" text-anchor="middle" class="box-title">4. กด &quot;เพิ่มลงสวนของฉัน&quot;</text><text x="790" y="274" text-anchor="middle" class="box-sub">ล็อกอินแล้วหรือยัง? (RequireAuth)</text><rect x="1030" y="230" width="230" height="64" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" /><text x="1145" y="258" text-anchor="middle" class="box-title">ยังไม่ล็อกอิน:</text><text x="1145" y="274" text-anchor="middle" class="box-sub">ชวนไปหน้า /auth ก่อน</text><rect x="660" y="365" width="260" height="68" rx="12" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="790" y="395" text-anchor="middle" class="box-title">5. /garden/new?plantId=...</text><text x="790" y="411" text-anchor="middle" class="box-sub">เลือกพืชอัตโนมัติ กรอกชื่อ จำนวน แปลง</text><rect x="350" y="365" width="260" height="68" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" /><text x="480" y="395" text-anchor="middle" class="box-title">6. ถ้ารูปถูกแนบ: ย่อรูป &lt;= 1280px</text><text x="480" y="411" text-anchor="middle" class="box-sub">อัปโหลดเข้า Bucket garden-photos</text><rect x="50" y="365" width="250" height="68" rx="12" fill="#ecfdf5" stroke="#15803d" stroke-width="1.8" /><text x="175" y="395" text-anchor="middle" class="box-title">7. บันทึกลงตาราง gardens</text><text x="175" y="411" text-anchor="middle" class="box-sub">(RLS: user_id = auth.uid())</text><rect x="50" y="495" width="250" height="68" rx="12" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="175" y="525" text-anchor="middle" class="box-title">8. /garden/:id บันทึกกิจกรรม</text><text x="175" y="541" text-anchor="middle" class="box-sub">(รดน้ำ/ใส่ปุ๋ย/พ่นยา/อื่น ๆ) ลง garden_logs</text><rect x="360" y="495" width="310" height="68" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" /><text x="515" y="525" text-anchor="middle" class="box-title">9. คำนวณตัวเตือนหน้า /garden และ /:</text><text x="515" y="541" text-anchor="middle" class="box-sub">ล่าสุด &gt;= 2 วัน -&gt; &quot;ยังไม่รดน้ำ X วันแล้ว&quot;</text><rect x="740" y="495" width="290" height="68" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8" /><text x="885" y="525" text-anchor="middle" class="box-title">10. กดย้อนกลับมีข้อมูลค้าง / กดลบ:</text><text x="885" y="541" text-anchor="middle" class="box-sub">ถามยืนยันก่อนออก หรือยืนยันก่อนลบ</text><rect x="939" y="245" width="72" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="975" y="258" text-anchor="middle" class="msg-warn">ยัง</text><rect x="746" y="319" width="88" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="790" y="332" text-anchor="middle" class="rel-lbl">ล็อกอินแล้ว</text></svg>

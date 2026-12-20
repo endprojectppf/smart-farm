@@ -1,0 +1,7 @@
+flowchart TD
+  S[/planner] --> Load[โหลด varieties & farm_plans]
+  Load --> Calc[คำนวณทุน รายได้ กำไรสุทธิ]
+  Calc --> Toggle{สวิตช์แสดงกำไรสุทธิ}
+  Toggle -- ON --> Show[แสดงกำไรสุทธิ]
+  Toggle -- OFF --> Hide[แสดง 'ซ่อนกำไรสุทธิอยู่']
+  Show & Hide --> Export[พิมพ์รายงาน / คัดลอกรายงาน]

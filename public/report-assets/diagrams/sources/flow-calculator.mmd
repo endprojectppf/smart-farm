@@ -1,0 +1,10 @@
+flowchart TD
+  S[/calculator] --> Crops[โหลดตาราง crops]
+  Crops --> Pick[CropPicker ค้นหาเลือกพืช]
+  Pick -- แก้ค่าเองแล้ว --> Confirm[ถามยืนยันเขียนทับ]
+  Pick --> Fill[เติมค่าแนะนำ + แจ้งช่องว่าง]
+  Confirm --> Fill
+  Fill --> T1[คำนวณจำนวนต้น]
+  Fill --> T2[คำนวณปริมาณปุ๋ย]
+  Fill --> T3[คำนวณน้ำ]
+  T1 & T2 & T3 --> Out[แสดงผลทันที / คืนค่าแนะนำ / ล้างค่า]

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 650" width="1280" height="650">
+  <defs>
+    <style>
+      text { font-family: 'Noto Sans Thai', 'Prompt', 'Segoe UI', Tahoma, sans-serif; }
+      .title { font-size: 20px; font-weight: 700; fill: #1c1917; }
+      .subtitle { font-size: 13px; fill: #57534e; }
+      .sec-title { font-size: 14px; font-weight: 700; fill: #15803d; }
+      .box-title { font-size: 13px; font-weight: 700; fill: #1c1917; }
+      .box-sub { font-size: 11px; fill: #57534e; }
+      .uc-text { font-size: 12px; font-weight: 600; fill: #1c1917; }
+      .uc-id { font-size: 10px; font-weight: 700; fill: #15803d; }
+      .actor-lbl { font-size: 13px; font-weight: 700; fill: #1c1917; }
+      .actor-sub { font-size: 11px; fill: #57534e; }
+      .rel-lbl { font-size: 11px; font-weight: 600; fill: #0f766e; }
+      .msg-lbl { font-size: 12px; font-weight: 600; fill: #1c1917; }
+      .msg-err { font-size: 11px; font-weight: 600; fill: #b91c1c; }
+      .msg-warn { font-size: 11px; font-weight: 600; fill: #92400e; }
+      .note-txt { font-size: 11px; fill: #44403c; }
+      .legend-txt { font-size: 11.5px; fill: #292524; font-weight: 600; }
+    </style>
+    <marker id="arrow-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d" />
+    </marker>
+    <marker id="arrow-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#44403c" />
+    </marker>
+    <marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+    </marker>
+    <marker id="arrow-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+    </marker>
+    <marker id="arrow-gen" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 1 1 L 11 6 L 1 11 z" fill="#ffffff" stroke="#1c1917" stroke-width="1.5" />
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#0f766e" stroke-width="1.6" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1280" height="650" fill="#fafaf7" />
+  <rect x="0" y="0" width="1280" height="68" fill="#ffffff" stroke="#e7e5e4" />
+  <rect x="20" y="16" width="8" height="36" rx="4" fill="#15803d" />
+  <text x="38" y="34" class="title">แผนภาพกระบวนการ: วางแผนทำไร่และสวิตช์เปิด/ปิดกำไรสุทธิ (/planner)</text>
+  <text x="38" y="54" class="subtitle">อ้างอิงจาก PlannerPage.tsx, planner/api.ts และตาราง farm_plans</text>
+<path d="M 480 118 L 250 118 L 250 185" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 390 217 L 480 217" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 800 217 L 880 217" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 1030 249 L 1030 272 L 640 272 L 640 295" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 480 327 L 285 327 L 285 405" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 800 327 L 995 327 L 995 405" fill="none" stroke="#d97706" stroke-width="1.7"  marker-end="url(#arrow-warn)" /><path d="M 285 473 L 285 553 L 440 553" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 995 473 L 995 553 L 840 553" fill="none" stroke="#d97706" stroke-width="1.7"  marker-end="url(#arrow-warn)" /><rect x="480" y="92" width="320" height="52" rx="28" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="640" y="122" text-anchor="middle" class="box-title">เปิด /planner (RequireAuth)</text><rect x="110" y="185" width="280" height="64" rx="12" fill="#ecfdf5" stroke="#15803d" stroke-width="1.8" /><text x="250" y="213" text-anchor="middle" class="box-title">โหลดรายการสายพันธุ์ (varieties)</text><text x="250" y="229" text-anchor="middle" class="box-sub">และแผนที่บันทึกไว้ (farm_plans)</text><rect x="480" y="185" width="320" height="64" rx="12" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="640" y="213" text-anchor="middle" class="box-title">กด &quot;+ สร้างแผน&quot; และเลือกสายพันธุ์</text><text x="640" y="229" text-anchor="middle" class="box-sub">เติมต้น/ไร่ + ราคาต้นกล้าอัตโนมัติ</text><rect x="880" y="185" width="300" height="64" rx="12" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="1030" y="213" text-anchor="middle" class="box-title">คำนวณเบื้องหลังตลอดเวลา:</text><text x="1030" y="229" text-anchor="middle" class="box-sub">ทุนรวม, รายได้คาดหวัง, กำไรสุทธิ</text><rect x="480" y="295" width="320" height="64" rx="12" fill="#fefce8" stroke="#ca8a04" stroke-width="1.8" /><text x="640" y="323" text-anchor="middle" class="box-title">สวิตช์ &quot;แสดงกำไรสุทธิ&quot;</text><text x="640" y="339" text-anchor="middle" class="box-sub">(จำค่าใน localStorage, ค่าเริ่มต้น=เปิด)</text><rect x="130" y="405" width="310" height="68" rx="12" fill="#ecfdf5" stroke="#15803d" stroke-width="1.8" /><text x="285" y="435" text-anchor="middle" class="box-title">สวิตช์เปิด (ON):</text><text x="285" y="451" text-anchor="middle" class="box-sub">แสดงตัวเลขกำไรสุทธิในฟอร์ม การ์ด และรายงาน</text><rect x="840" y="405" width="310" height="68" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" /><text x="995" y="435" text-anchor="middle" class="box-title">สวิตช์ปิด (OFF):</text><text x="995" y="451" text-anchor="middle" class="box-sub">ซ่อนตัวเลข แสดง &quot;ซ่อนกำไรสุทธิอยู่&quot;</text><rect x="440" y="520" width="400" height="66" rx="28" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="640" y="549" text-anchor="middle" class="box-title">กด &quot;พิมพ์รายงาน&quot; (window.print) หรือ &quot;คัดลอกรายงานแผน&quot;</text><text x="640" y="565" text-anchor="middle" class="box-sub">หากสวิตช์ปิด ตัวเลขกำไรจะไม่ถูกพิมพ์หรือส่งออก</text><rect x="336.5" y="309" width="87" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="380" y="322" text-anchor="middle" class="rel-lbl">ON (แสดง)</text><rect x="856.5" y="309" width="87" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="900" y="322" text-anchor="middle" class="msg-warn">OFF (ซ่อน)</text></svg>

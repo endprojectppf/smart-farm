@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 560" width="1040" height="560">
+  <defs>
+    <style>
+      text { font-family: 'Noto Sans Thai', 'Prompt', 'Segoe UI', Tahoma, sans-serif; }
+      .title { font-size: 18px; font-weight: 700; fill: #1c1917; }
+      .subtitle { font-size: 12px; fill: #57534e; }
+      .h2 { font-size: 15px; font-weight: 700; fill: #1c1917; }
+      .h3 { font-size: 13px; font-weight: 700; fill: #292524; }
+      .body { font-size: 12px; fill: #44403c; }
+      .small { font-size: 11px; fill: #78716c; }
+      .btn-text { font-size: 12px; font-weight: 700; fill: #ffffff; }
+      .warn-text { font-size: 11px; font-weight: 600; fill: #92400e; }
+      .err-text { font-size: 11px; font-weight: 600; fill: #991b1b; }
+      .badge-num { font-size: 11px; font-weight: 700; fill: #ffffff; }
+      .nav-arrow { stroke: #15803d; stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1040" height="560" fill="#f5f5f4" />
+  <text x="24" y="34" class="title">Wireframe — State: หน้าต่างรายละเอียด &amp; อนุมัติ/ปฏิเสธ (Admin Modal)</text>
+<rect x="24" y="54" width="540" height="480" rx="16" fill="#fafaf7" stroke="#a8a29e" stroke-width="1.5" /><rect x="44" y="76" width="500" height="340" rx="14" fill="#ffffff" stroke="#292524" stroke-width="1.5" /><text x="58" y="100" class="h3">← ย้อนกลับ      [‹ ก่อนหน้า] [ถัดไป ›] [✕]</text><circle cx="530" cy="92" r="11" fill="#15803d" stroke="#ffffff" stroke-width="1.5" />
+  <text x="530" y="96" text-anchor="middle" class="badge-num">1</text><rect x="58" y="114" width="120" height="64" rx="12" fill="#f5f5f4" stroke="#a8a29e" stroke-width="1.5" />
+  <line x1="58" y1="114" x2="178" y2="178" stroke="#d6d3d1" stroke-width="1.2" />
+  <line x1="178" y1="114" x2="58" y2="178" stroke="#d6d3d1" stroke-width="1.2" />
+  <text x="118" y="150" text-anchor="middle" class="small">รูป (คลิกขยาย)</text><rect x="188" y="130" width="180" height="34" rx="12" fill="#ffffff" stroke="#d6d3d1" stroke-width="1.5" />
+  <text x="278" y="151" text-anchor="middle" class="h3">⬇ ดาวน์โหลดข้อมูลแนบ</text><circle cx="376" cy="140" r="11" fill="#15803d" stroke="#ffffff" stroke-width="1.5" />
+  <text x="376" y="144" text-anchor="middle" class="badge-num">2</text><rect x="58" y="188" width="472" height="108" rx="10" fill="#fafaf9" stroke="#d6d3d1" stroke-width="1.5" /><text x="68" y="208" class="body">ผู้ส่ง: สมชาย (somchai@mail.com) • สมัคร 17 ธ.ค.</text><text x="68" y="228" class="warn-text">เปรียบเทียบก่อน/หลัง: ระยะปลูก เดิม 6x6 ม. → ใหม่ 8x8 ม.</text><text x="68" y="250" class="small">Audit Log: อนุมัติ/ปฏิเสธ ย้อนหลัง...</text><circle cx="528" cy="206" r="11" fill="#15803d" stroke="#ffffff" stroke-width="1.5" />
+  <text x="528" y="210" text-anchor="middle" class="badge-num">3</text><rect x="58" y="306" width="472" height="52" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" /><text x="68" y="328" class="warn-text">ยืนยันปฏิเสธ: [กรอกเหตุผลบังคับ...]</text><rect x="58" y="366" width="140" height="38" rx="12" fill="#dc2626" stroke="#dc2626" stroke-width="1.5" />
+  <text x="128" y="389" text-anchor="middle" class="btn-text">✕ ปฏิเสธ</text><rect x="206" y="366" width="140" height="38" rx="12" fill="#15803d" stroke="#15803d" stroke-width="1.5" />
+  <text x="276" y="389" text-anchor="middle" class="btn-text">✓ อนุมัติ</text><rect x="354" y="366" width="176" height="38" rx="12" fill="#ffffff" stroke="#d6d3d1" stroke-width="1.5" />
+  <text x="442" y="389" text-anchor="middle" class="h3">ปิด</text><circle cx="530" cy="374" r="11" fill="#15803d" stroke="#ffffff" stroke-width="1.5" />
+  <text x="530" y="378" text-anchor="middle" class="badge-num">4</text><rect x="584" y="54" width="432" height="480" rx="16" fill="#ffffff" stroke="#d6d3d1" stroke-width="1.5" /><text x="602" y="82" class="h2">คำอธิบายองค์ประกอบและพฤติกรรม</text><line x1="600" y1="94" x2="1000" y2="94" stroke="#e7e5e4" /><circle cx="610" cy="114" r="10" fill="#15803d" /><text x="610" y="118" text-anchor="middle" class="badge-num">1</text><text x="628" y="118" class="h3">แถบ ย้อนกลับ / ก่อนหน้า / ถัดไป / ปิด</text><text x="628" y="136" class="body">• พฤติกรรม:</text><text x="628" y="152" class="body">ไล่ตรวจรายการต่อเนื่องโดยไม่ต้องปิดหน้าต่าง</text><text x="628" y="168" class="small">• ข้อมูล: ApprovalQueueItem[]</text><circle cx="610" cy="189" r="10" fill="#15803d" /><text x="610" y="193" text-anchor="middle" class="badge-num">2</text><text x="628" y="193" class="h3">รูปภาพ (คลิกขยาย) + ดาวน์โหลด .json</text><text x="628" y="211" class="body">• พฤติกรรม: กดรูปเพื่อเปิด Fullscreen Zoom</text><text x="628" y="227" class="small">• ข้อมูล: image_url / payload</text><circle cx="610" cy="248" r="10" fill="#15803d" /><text x="610" y="252" text-anchor="middle" class="badge-num">3</text><text x="628" y="252" class="h3">ข้อมูลผู้ส่ง + ตารางก่อน/หลัง + Audit Log</text><text x="628" y="270" class="body">• พฤติกรรม: ไฮไลต์ช่องที่แก้ และแสดงประวัติ</text><text x="628" y="286" class="body">approval_logs</text><text x="628" y="302" class="small">• ข้อมูล: get_admin_approval_logs()</text><circle cx="610" cy="323" r="10" fill="#15803d" /><text x="610" y="327" text-anchor="middle" class="badge-num">4</text><text x="628" y="327" class="h3">ปุ่ม ปฏิเสธ (บังคับเหตุผล) / อนุมัติ</text><text x="628" y="345" class="body">• พฤติกรรม: เปิดกล่องยืนยันก่อนเรียก RPC</text><text x="628" y="361" class="body">process_approval</text><text x="628" y="377" class="small">• ข้อมูล: Transaction + mock_notifications</text></svg>

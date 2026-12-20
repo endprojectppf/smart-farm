@@ -1,0 +1,14 @@
+sequenceDiagram
+  actor U as สมาชิก
+  participant VD as VoiceEntryDialog
+  participant EF as Edge Function parse-ledger
+  participant VR as VoiceReviewTable
+  participant DB as ledger_entries
+  U->>VD: แตะไมค์พูดภาษาไทย (Web Speech / MediaRecorder)
+  VD-->>U: แสดงข้อความสดให้แก้ไข
+  U->>EF: ส่งข้อความ/เสียง + JWT + วันที่ + หมวดหมู่
+  EF->>EF: ตรวจ JWT, Rate Limit, Gemini JSON Schema, Validate (ไม่ลง DB)
+  EF-->>VR: entries + unclear
+  VR-->>U: หน้าตรวจสอบก่อนบันทึก (แก้/ลบ/เพิ่ม)
+  U->>VR: กด "ยืนยันบันทึกทั้งหมด"
+  VR->>DB: createLedgerEntry (source='voice')

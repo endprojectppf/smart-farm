@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 692" width="1280" height="692">
+  <defs>
+    <style>
+      text { font-family: 'Noto Sans Thai', 'Prompt', 'Segoe UI', Tahoma, sans-serif; }
+      .title { font-size: 20px; font-weight: 700; fill: #1c1917; }
+      .subtitle { font-size: 13px; fill: #57534e; }
+      .sec-title { font-size: 14px; font-weight: 700; fill: #15803d; }
+      .box-title { font-size: 13px; font-weight: 700; fill: #1c1917; }
+      .box-sub { font-size: 11px; fill: #57534e; }
+      .uc-text { font-size: 12px; font-weight: 600; fill: #1c1917; }
+      .uc-id { font-size: 10px; font-weight: 700; fill: #15803d; }
+      .actor-lbl { font-size: 13px; font-weight: 700; fill: #1c1917; }
+      .actor-sub { font-size: 11px; fill: #57534e; }
+      .rel-lbl { font-size: 11px; font-weight: 600; fill: #0f766e; }
+      .msg-lbl { font-size: 12px; font-weight: 600; fill: #1c1917; }
+      .msg-err { font-size: 11px; font-weight: 600; fill: #b91c1c; }
+      .msg-warn { font-size: 11px; font-weight: 600; fill: #92400e; }
+      .note-txt { font-size: 11px; fill: #44403c; }
+      .legend-txt { font-size: 11.5px; fill: #292524; font-weight: 600; }
+    </style>
+    <marker id="arrow-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d" />
+    </marker>
+    <marker id="arrow-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#44403c" />
+    </marker>
+    <marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+    </marker>
+    <marker id="arrow-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+    </marker>
+    <marker id="arrow-gen" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 1 1 L 11 6 L 1 11 z" fill="#ffffff" stroke="#1c1917" stroke-width="1.5" />
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#0f766e" stroke-width="1.6" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1280" height="692" fill="#fafaf7" />
+  <rect x="0" y="0" width="1280" height="68" fill="#ffffff" stroke="#e7e5e4" />
+  <rect x="20" y="16" width="8" height="36" rx="4" fill="#15803d" />
+  <text x="38" y="34" class="title">แผนภาพกระบวนการ: สมัครสมาชิก / เข้าสู่ระบบ / ตรวจสอบสิทธิ์ (Auth &amp; Guards)</text>
+  <text x="38" y="54" class="subtitle">อ้างอิงจาก AuthPage.tsx, AuthContext.tsx, api.ts, AuthGuards.tsx และ Trigger handle_new_user()</text>
+<path d="M 640 142 L 640 170" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 500 199 L 275 199 L 275 265" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 780 199 L 1005 199 L 1005 265" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 275 329 L 275 375" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 410 297 L 630 297 L 630 375" fill="none" stroke="#dc2626" stroke-width="1.7" stroke-dasharray="5 3" marker-end="url(#arrow-err)" /><path d="M 870 305 L 655 305 L 655 375" fill="none" stroke="#dc2626" stroke-width="1.7" stroke-dasharray="5 3" marker-end="url(#arrow-err)" /><path d="M 1005 329 L 1005 375" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 410 408 L 460 462 L 640 462 L 640 482" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 870 408 L 820 462 L 640 462 L 640 482" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 500 511 L 310 511 L 310 572" fill="none" stroke="#d97706" stroke-width="1.7"  marker-end="url(#arrow-warn)" /><path d="M 780 511 L 970 511 L 970 572" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><rect x="500" y="92" width="280" height="50" rx="28" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="640" y="121" text-anchor="middle" class="box-title">ผู้ใช้เปิด /auth หรือ Route ที่ถูกป้องกัน</text><rect x="500" y="170" width="280" height="58" rx="12" fill="#fefce8" stroke="#ca8a04" stroke-width="1.8" /><text x="640" y="195" text-anchor="middle" class="box-title">เข้าสู่ระบบหรือสมัครสมาชิก?</text><text x="640" y="211" text-anchor="middle" class="box-sub">(แท็บ Login / Register)</text><rect x="140" y="265" width="270" height="64" rx="12" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="275" y="293" text-anchor="middle" class="box-title">สมัครสมาชิก: ตรวจช่องว่าง</text><text x="275" y="309" text-anchor="middle" class="box-sub">รหัส &gt;= 6 ตัว และยืนยันรหัสตรงกัน</text><rect x="870" y="265" width="270" height="64" rx="12" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="1005" y="293" text-anchor="middle" class="box-title">เข้าสู่ระบบ: ส่งอีเมล + รหัสผ่าน</text><text x="1005" y="309" text-anchor="middle" class="box-sub">ไปยัง supabase.auth.signInWithPassword</text><rect x="140" y="375" width="270" height="66" rx="12" fill="#ecfdf5" stroke="#15803d" stroke-width="1.8" /><text x="275" y="404" text-anchor="middle" class="box-title">supabase.auth.signUp</text><text x="275" y="420" text-anchor="middle" class="box-sub">+ Trigger handle_new_user() สร้าง profiles</text><rect x="500" y="375" width="280" height="66" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8" /><text x="640" y="404" text-anchor="middle" class="box-title">Error ภาษาไทย (mapAuthError):</text><text x="640" y="420" text-anchor="middle" class="box-sub">รหัสไม่ตรง / อีเมลซ้ำ / รหัสผิด / เน็ตหลุด</text><rect x="870" y="375" width="270" height="66" rx="12" fill="#ecfdf5" stroke="#15803d" stroke-width="1.8" /><text x="1005" y="404" text-anchor="middle" class="box-title">getOrCreateProfile()</text><text x="1005" y="420" text-anchor="middle" class="box-sub">ดึงหรือ upsert แถวในตาราง profiles</text><rect x="500" y="482" width="280" height="58" rx="12" fill="#fefce8" stroke="#ca8a04" stroke-width="1.8" /><text x="640" y="507" text-anchor="middle" class="box-title">เข้า Route /admin หรือไม่?</text><text x="640" y="523" text-anchor="middle" class="box-sub">(RequireAdmin ตรวจ profiles.role)</text><rect x="170" y="572" width="280" height="56" rx="28" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="310" y="596" text-anchor="middle" class="box-title">role = 'user': ใช้งานหน้าสมาชิก /</text><text x="310" y="612" text-anchor="middle" class="box-sub">หรือถูกส่งกลับ / เมื่อเปิด /admin</text><rect x="830" y="572" width="280" height="56" rx="12" fill="#ecfdf5" stroke="#15803d" stroke-width="1.8" /><text x="970" y="596" text-anchor="middle" class="box-title">role = 'admin': เข้า /admin ได้</text><text x="970" y="612" text-anchor="middle" class="box-sub">และผ่าน RLS is_admin() ฝั่ง DB</text><rect x="332" y="181" width="96" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="380" y="194" text-anchor="middle" class="rel-lbl">สมัครสมาชิก</text><rect x="856" y="181" width="88" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="900" y="194" text-anchor="middle" class="rel-lbl">เข้าสู่ระบบ</text><rect x="451.5" y="279" width="137" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="520" y="292" text-anchor="middle" class="msg-err">ข้อมูลไม่ถูกต้อง/ซ้ำ</text><rect x="704.5" y="287" width="121" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="765" y="300" text-anchor="middle" class="msg-err">รหัสผิด/เน็ตหลุด</text><rect x="329" y="493" width="122" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="390" y="506" text-anchor="middle" class="msg-warn">role !== 'admin'</text><rect x="817.5" y="493" width="125" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="880" y="506" text-anchor="middle" class="rel-lbl">role === 'admin'</text></svg>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 646" width="1320" height="646">
+  <defs>
+    <style>
+      text { font-family: 'Noto Sans Thai', 'Prompt', 'Segoe UI', Tahoma, sans-serif; }
+      .title { font-size: 20px; font-weight: 700; fill: #1c1917; }
+      .subtitle { font-size: 13px; fill: #57534e; }
+      .sec-title { font-size: 14px; font-weight: 700; fill: #15803d; }
+      .box-title { font-size: 13px; font-weight: 700; fill: #1c1917; }
+      .box-sub { font-size: 11px; fill: #57534e; }
+      .uc-text { font-size: 12px; font-weight: 600; fill: #1c1917; }
+      .uc-id { font-size: 10px; font-weight: 700; fill: #15803d; }
+      .actor-lbl { font-size: 13px; font-weight: 700; fill: #1c1917; }
+      .actor-sub { font-size: 11px; fill: #57534e; }
+      .rel-lbl { font-size: 11px; font-weight: 600; fill: #0f766e; }
+      .msg-lbl { font-size: 12px; font-weight: 600; fill: #1c1917; }
+      .msg-err { font-size: 11px; font-weight: 600; fill: #b91c1c; }
+      .msg-warn { font-size: 11px; font-weight: 600; fill: #92400e; }
+      .note-txt { font-size: 11px; fill: #44403c; }
+      .legend-txt { font-size: 11.5px; fill: #292524; font-weight: 600; }
+    </style>
+    <marker id="arrow-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d" />
+    </marker>
+    <marker id="arrow-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#44403c" />
+    </marker>
+    <marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+    </marker>
+    <marker id="arrow-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+    </marker>
+    <marker id="arrow-gen" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 1 1 L 11 6 L 1 11 z" fill="#ffffff" stroke="#1c1917" stroke-width="1.5" />
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#0f766e" stroke-width="1.6" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1320" height="646" fill="#fafaf7" />
+  <rect x="0" y="0" width="1320" height="68" fill="#ffffff" stroke="#e7e5e4" />
+  <rect x="20" y="16" width="8" height="36" rx="4" fill="#15803d" />
+  <text x="38" y="34" class="title">แผนภาพกระบวนการ: เครื่องคำนวณและคำนวณน้ำ (/calculator)</text>
+  <text x="38" y="54" class="subtitle">อ้างอิงจาก CalculatorPage.tsx, CropPicker.tsx, calculator/api.ts และ src/lib/calc.ts</text>
+<path d="M 480 118 L 215 118 L 215 185" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 360 216 L 480 216" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 800 216 L 930 216" fill="none" stroke="#d97706" stroke-width="1.7"  marker-end="url(#arrow-warn)" /><path d="M 1085 247 L 1085 323 L 800 323" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 640 247 L 640 290" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 640 356 L 640 380 L 255 380 L 255 405" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 640 356 L 640 405" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 640 356 L 640 380 L 1025 380 L 1025 405" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 255 473 L 255 496 L 640 496 L 640 520" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 640 473 L 640 520" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><path d="M 1025 473 L 1025 496 L 640 496 L 640 520" fill="none" stroke="#15803d" stroke-width="1.7"  marker-end="url(#arrow-solid)" /><rect x="480" y="92" width="320" height="52" rx="28" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="640" y="122" text-anchor="middle" class="box-title">เปิด /calculator (ทุกคนใช้งานได้)</text><rect x="70" y="185" width="290" height="62" rx="12" fill="#ecfdf5" stroke="#15803d" stroke-width="1.8" /><text x="215" y="212" text-anchor="middle" class="box-title">โหลดรายการพืช 22 ชนิดจากตาราง crops</text><text x="215" y="228" text-anchor="middle" class="box-sub">(หากโหลดไม่ได้ ยังคำนวณเองได้)</text><rect x="480" y="185" width="320" height="62" rx="12" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="640" y="212" text-anchor="middle" class="box-title">ค้นหาและเลือกพืชใน CropPicker</text><text x="640" y="228" text-anchor="middle" class="box-sub">(หรือข้ามไปกรอกตัวเลขเอง)</text><rect x="930" y="185" width="310" height="62" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="1.8" /><text x="1085" y="212" text-anchor="middle" class="box-title">หากผู้ใช้แก้ตัวเลขเองไปแล้ว:</text><text x="1085" y="228" text-anchor="middle" class="box-sub">ขึ้นกล่องถามยืนยันก่อนเขียนทับ</text><rect x="480" y="290" width="320" height="66" rx="12" fill="#ecfdf5" stroke="#15803d" stroke-width="1.8" /><text x="640" y="319" text-anchor="middle" class="box-title">เติมค่าแนะนำ + ป้าย &quot;แนะนำ&quot; บนช่อง</text><text x="640" y="335" text-anchor="middle" class="box-sub">เว้นว่างช่องที่เป็น null และแจ้งเตือน</text><rect x="110" y="405" width="290" height="68" rx="12" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="255" y="435" text-anchor="middle" class="box-title">แท็บ 1: จำนวนต้น</text><text x="255" y="451" text-anchor="middle" class="box-sub">พื้นที่ x 1600 / (แถว x ต้น)</text><rect x="495" y="405" width="290" height="68" rx="12" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="640" y="435" text-anchor="middle" class="box-title">แท็บ 2: ปริมาณปุ๋ย</text><text x="640" y="451" text-anchor="middle" class="box-sub">ต้น x กรัม/1000 &amp; กระสอบ 50 กก.</text><rect x="880" y="405" width="290" height="68" rx="12" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="1025" y="435" text-anchor="middle" class="box-title">แท็บ 3: คำนวณน้ำ (ไม่มีสารเคมี)</text><text x="1025" y="451" text-anchor="middle" class="box-sub">ต้น x ลิตร/วัน x จำนวนวัน</text><rect x="440" y="520" width="400" height="62" rx="28" fill="#ffffff" stroke="#57534e" stroke-width="1.8" /><text x="640" y="547" text-anchor="middle" class="box-title">แสดงผลคำนวณทันที (หรือสถานะว่างเมื่อค่า &lt;= 0)</text><text x="640" y="563" text-anchor="middle" class="box-sub">มีปุ่ม &quot;คืนค่าแนะนำ&quot; และปุ่ม &quot;ล้างค่า&quot;</text><rect x="825.5" y="191" width="79" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="865" y="204" text-anchor="middle" class="msg-warn">แก้ค่าแล้ว</text><rect x="904" y="305" width="72" height="19" rx="6" fill="#ffffff" stroke="#e7e5e4" /><text x="940" y="318" text-anchor="middle" class="rel-lbl">ยืนยันทับ</text></svg>
