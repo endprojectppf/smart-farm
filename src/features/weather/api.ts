@@ -117,9 +117,11 @@ export async function reverseGeocodeLocation(
     const addr = json.address ?? {}
 
     const details: WeatherPlaceDetails = {
-      subdistrict: addr.suburb || addr.quarter || addr.village || addr.hamlet || addr.town || null,
-      district: addr.county || addr.district || addr.city_district || addr.municipality || null,
-      province: addr.state || addr.province || addr.city || null,
+      subdistrict:
+        addr.subdistrict || addr.suburb || addr.quarter || addr.village || addr.hamlet || addr.town || null,
+      district:
+        addr.county || addr.district || addr.city_district || addr.state_district || addr.municipality || null,
+      province: addr.province || addr.state || addr.city || null,
       country: addr.country || null,
       accuracyMeters: accuracyMeters ?? null,
     }

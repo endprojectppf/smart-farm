@@ -112,3 +112,5 @@ erDiagram
   - RPC `get_admin_satellite_overview()` (ตรวจ `is_admin()`)
 - **`010_phase6_rubber_kb.sql`**:
   - Seed พืชนำร่องภาคใต้ (`ยางพารา`, `ปาล์มน้ำมัน`), สายพันธุ์ (`RRIM 600`, `RRIT 251`, `PB 235`, `สุราษฎร์ธานี 2`), `growth_stages`, `growth_metrics`, โรคยางพาราภาคใต้ 3 โรค และเพิ่มใน `crops`
+- **`011_phase8_trim_library_4_plants.sql`**:
+  - คงพืชในคลังความรู้ `/library` (`plants`) ไว้เฉพาะ 4 ชนิด (`ยางพารา`, `ปาล์มน้ำมัน`, `ทุเรียน`, `มะม่วง`) โดยปลดการอ้างอิง FK ก่อนลบอย่างปลอดภัย

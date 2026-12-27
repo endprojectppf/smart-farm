@@ -40,6 +40,7 @@
    9. `supabase/migrations/008_phase2_gis_postgis.sql` (PostGIS & ตาราง `farm_plots`)
    10. `supabase/migrations/009_phase3_4_5_satellite_geoai.sql` (ดาวเทียม, NDVI/NDMI, GeoAI, Field Observations, Private Bucket `satellite-previews`)
    11. `supabase/migrations/010_phase6_rubber_kb.sql` (คลังความรู้พืชนำร่องยางพาราภาคใต้, ปาล์มน้ำมัน, โรคยาง และ `growth_metrics`)
+   12. `supabase/migrations/011_phase8_trim_library_4_plants.sql` (คงพืชในคลังความรู้ไว้ 4 ชนิด: ยางพารา, ปาล์มน้ำมัน, ทุเรียน, มะม่วง)
 2. เปิด **Storage** ตรวจสอบ Buckets: `garden-photos` (Public), `case-photos` (Public), และ `satellite-previews` (Private — สร้างอัตโนมัติใน `009`)
 3. เปิด **Authentication > Providers > Email** ปิด **Confirm email** (หากต้องการให้สมัครแล้วใช้งานได้ทันทีโดยไม่ต้องกดลิงก์ในอีเมล)
 4. ตั้งแอดมินคนแรก (หลังสมัครสมาชิกผ่าน `/auth` แล้ว):

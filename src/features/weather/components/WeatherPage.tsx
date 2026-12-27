@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { BackButton } from '../../../components/ui/BackButton'
+import { getAccuratePosition } from '../../../lib/geolocation'
 import { describeWeatherCode, THAI_LOCATIONS } from '../../../lib/weather'
 import {
   getFarmWeatherAdvice,
@@ -25,22 +26,6 @@ function formatDayLabel(dateStr: string, index: number) {
   if (index === 0) return 'วันนี้'
   const date = new Date(`${dateStr}T00:00:00`)
   return date.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' })
-}
-
-function mapGeolocationError(err: GeolocationPositionError): string {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    return 'อินเทอร์เน็ตมีปัญหา กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่'
-  }
-  switch (err.code) {
-    case err.PERMISSION_DENIED:
-      return 'คุณปฏิเสธสิทธิ์เข้าถึงตำแหน่ง กรุณาอนุญาตในการตั้งค่าเบราว์เซอร์หรือเลือกจังหวัดแทน'
-    case err.POSITION_UNAVAILABLE:
-      return 'ไม่สามารถระบุตำแหน่งได้ในขณะนี้ กรุณาลองใหม่หรือเลือกจังหวัดแทน'
-    case err.TIMEOUT:
-      return 'หมดเวลาในการค้นหาตำแหน่ง กรุณาลองใหม่อีกครั้ง'
-    default:
-      return 'ไม่สามารถระบุตำแหน่งได้ กรุณาลองใหม่อีกครั้ง'
-  }
 }
 
 // หน้าพยากรณ์อากาศ (/weather)
@@ -60,65 +45,61 @@ export function WeatherPage() {
     saveWeatherLocation(found)
   }
 
-  const handleUseGps = () => {
+  const handleUseGps = async () => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       setGpsError('อินเทอร์เน็ตมีปัญหา กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่')
-      return
-    }
-    if (!navigator.geolocation) {
-      setGpsError('เบราว์เซอร์นี้ไม่รองรับการระบุตำแหน่ง')
       return
     }
     setGpsLoading(true)
     setGpsError(null)
     setGeocodeWarning(null)
 
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(4))
-        const lon = Number(pos.coords.longitude.toFixed(4))
-        const accuracy =
-          typeof pos.coords.accuracy === 'number' ? Math.round(pos.coords.accuracy) : null
+    try {
+      const pos = await getAccuratePosition({ targetAccuracyMeters: 30, maxWaitMs: 6500 })
+      const lat = Number(pos.lat.toFixed(4))
+      const lon = Number(pos.lon.toFixed(4))
+      const accuracy = pos.accuracyMeters
 
-        void reverseGeocodeLocation(lat, lon, accuracy).then((geoRes) => {
-          if (geoRes.ok) {
-            const { subdistrict, district, province } = geoRes.details
-            const summaryLabel =
-              [subdistrict, district, province].filter(Boolean).join(' ') || 'ตำแหน่งปัจจุบันของคุณ'
-            const next: WeatherLocation = {
-              name: summaryLabel,
-              lat,
-              lon,
-              placeDetails: geoRes.details,
-            }
-            setLocation(next)
-            saveWeatherLocation(next)
-          } else {
-            const next: WeatherLocation = {
-              name: `พิกัด ${lat.toFixed(4)}, ${lon.toFixed(4)}`,
-              lat,
-              lon,
-              placeDetails: {
-                subdistrict: null,
-                district: null,
-                province: null,
-                country: null,
-                accuracyMeters: accuracy,
-              },
-            }
-            setLocation(next)
-            saveWeatherLocation(next)
-            setGeocodeWarning(geoRes.errorMessage)
-          }
-          setGpsLoading(false)
-        })
-      },
-      (geoErr) => {
-        setGpsError(mapGeolocationError(geoErr))
-        setGpsLoading(false)
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
-    )
+      const geoRes = await reverseGeocodeLocation(lat, lon, accuracy)
+      if (geoRes.ok) {
+        const { subdistrict, district, province } = geoRes.details
+        const summaryLabel =
+          [subdistrict, district, province].filter(Boolean).join(' ') || 'ตำแหน่งปัจจุบันของคุณ'
+        const next: WeatherLocation = {
+          name: summaryLabel,
+          lat,
+          lon,
+          placeDetails: geoRes.details,
+        }
+        setLocation(next)
+        saveWeatherLocation(next)
+      } else {
+        const next: WeatherLocation = {
+          name: `พิกัด ${lat.toFixed(4)}, ${lon.toFixed(4)}`,
+          lat,
+          lon,
+          placeDetails: {
+            subdistrict: null,
+            district: null,
+            province: null,
+            country: null,
+            accuracyMeters: accuracy,
+          },
+        }
+        setLocation(next)
+        saveWeatherLocation(next)
+        setGeocodeWarning(geoRes.errorMessage)
+      }
+      if (pos.isCoarse && accuracy != null) {
+        setGeocodeWarning(
+          `ตำแหน่งจากอุปกรณ์มีความคลาดเคลื่อน ±${accuracy.toLocaleString()} ม. (อาจเป็นพิกัด Wi-Fi/IP) แนะนำเลือกจังหวัดหากไม่ตรงพื้นที่`,
+        )
+      }
+    } catch (err) {
+      setGpsError(err instanceof Error ? err.message : 'ไม่สามารถระบุตำแหน่งได้ ลองใหม่อีกครั้ง')
+    } finally {
+      setGpsLoading(false)
+    }
   }
 
   const place = location.placeDetails
@@ -154,7 +135,7 @@ export function WeatherPage() {
 
         <button
           type="button"
-          onClick={handleUseGps}
+          onClick={() => void handleUseGps()}
           disabled={gpsLoading}
           className="touch-target inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-60 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300"
         >
@@ -177,7 +158,7 @@ export function WeatherPage() {
           <span>{gpsError}</span>
           <button
             type="button"
-            onClick={handleUseGps}
+            onClick={() => void handleUseGps()}
             className="touch-target inline-flex shrink-0 items-center gap-1 rounded-xl bg-red-600 px-3 text-xs font-semibold text-white"
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -192,7 +173,7 @@ export function WeatherPage() {
           <span>{geocodeWarning}</span>
           <button
             type="button"
-            onClick={handleUseGps}
+            onClick={() => void handleUseGps()}
             className="touch-target inline-flex shrink-0 items-center gap-1 rounded-xl bg-amber-600 px-3 text-xs font-semibold text-white"
           >
             <RefreshCw className="h-3.5 w-3.5" />

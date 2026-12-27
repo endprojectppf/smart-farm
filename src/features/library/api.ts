@@ -138,7 +138,7 @@ export async function fetchPlants(): Promise<PlantWithVarieties[]> {
 
   if (error) throw error
   const list = (data ?? []) as PlantWithVarieties[]
-  const priorityOrder = ['ยางพารา', 'ปาล์มน้ำมัน', 'ทุเรียน']
+  const priorityOrder = ['ยางพารา', 'ปาล์มน้ำมัน', 'ทุเรียน', 'มะม่วง']
   return [...list].sort((a, b) => {
     const idxA = priorityOrder.indexOf(a.name)
     const idxB = priorityOrder.indexOf(b.name)
