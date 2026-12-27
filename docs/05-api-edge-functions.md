@@ -73,19 +73,24 @@
 
 ---
 
-## 5.6 Edge Function: `satellite-sync` (Phase 3)
+## 5.6 Edge Function: `satellite-sync` (Phase 3 & Technical Review v3.2)
 - **URL**: `${VITE_SUPABASE_URL}/functions/v1/satellite-sync`
 - **Secret ที่ใช้**: `CDSE_CLIENT_ID`, `CDSE_CLIENT_SECRET` (หากยังไม่ตั้ง ระบบรองรับคำขอ `allowDemo: true` และติดป้าย `is_demo = true` ชัดเจน)
 - **Input (JSON)**: `{ "plotId": "<uuid>", "days": 90, "allowDemo": false }`
-- **กระบวนการ**: ตรวจ `auth.getUser()` -> ตรวจสิทธิ์เจ้าของ `farm_plots` -> ดึงข้อมูลฝน Open-Meteo -> เรียก CDSE Statistical API (`NDVI`, `NDMI`, กรองเมฆ `SCL`) + Process API (PNG 384x384) -> แคชลง `satellite_scenes`, `vegetation_indices`, `analysis_jobs` และ Storage bucket `satellite-previews`
+- **กระบวนการและ Metadata ความโปร่งใส**:
+  - ตรวจ `auth.getUser()` -> ตรวจสิทธิ์เจ้าของ `farm_plots` -> ดึงฝน 7 วัน Open-Meteo -> เรียก CDSE Statistical API (`NDVI`, `NDMI`, กรองเมฆ `SCL`) + Process API (PNG 384x384)
+  - บันทึก Metadata ความละเอียดแบนด์ลง `satellite_scenes.metadata`: `processing_version: 's2-l2a-v3.2'`, `ndvi_bands: 'B08 (10m NIR), B04 (10m Red)'`, `ndmi_bands: 'B08 (10m NIR), B11 (20m SWIR -> ~10m resampled)'`, `scl_masked_classes: [1, 3, 8, 9, 10]`, `quality_status: sufficient | insufficient_valid_pixels` (เกณฑ์ `valid_pixel_ratio >= 0.40`)
 
 ---
 
-## 5.7 Edge Function: `geoai-analyze` (Phase 5)
+## 5.7 Edge Function: `geoai-analyze` (Phase 5 & Context-aware Baseline v3.2)
 - **URL**: `${VITE_SUPABASE_URL}/functions/v1/geoai-analyze`
 - **Secret ที่ใช้**: `GEMINI_API_KEY` (ไม่บังคับ — มี Deterministic Rule Fallback)
 - **Input (JSON)**: `{ "plotId": "<uuid>" }`
-- **กระบวนการ**: อ่าน Time-series `vegetation_indices` + `garden_logs` -> คำนวณสถิติ deterministic (`Z-score`, `Delta NDVI/NDMI`, `SD เชิงพื้นที่`, ฤดูผลัดใบยางพารา ม.ค.–มี.ค.) -> ส่งเฉพาะตัวเลขสรุปให้ Gemini เรียบเรียงคำแนะนำภาษาไทย -> บันทึกลง `anomaly_events`
+- **กระบวนการ**:
+  - อ่าน Time-series `vegetation_indices` (คัดเฉพาะรอบที่ `valid_pixel_ratio >= 0.40` และ `cloud_cover_pct <= 65`) + `garden_logs`
+  - คำนวณ **Context-aware Plot Baseline** (`same_plot_same_season` / `same_plot_history` Median / `crop_phase_default`), `Z-score`, `Delta NDVI/NDMI`, `SD เชิงพื้นที่`, การตรวจซ้ำหลายรอบ (`multi_pass_confirmed` ≥ 2 รอบปลอดเมฆ), และแยกฤดูผลัดใบยางพาราภาคใต้ (โดยยังตรวจจับ `patch_stress` หาก `SD >= 0.14` และค่าลดลงแรง)
+  - ส่งเฉพาะตัวเลขสรุปให้ Gemini เรียบเรียงคำแนะนำภาษาไทยภายใต้ข้อกำหนดจัดลำดับความสำคัญ (ไม่ใช่คำวินิจฉัยโรค) -> บันทึกลง `anomaly_events` (fallback ปลอดภัยหากยังไม่ได้รัน `012`)
 - **Input (JSON)**:
   ```json
   {

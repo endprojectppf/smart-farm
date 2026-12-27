@@ -30,12 +30,20 @@ import {
 } from 'recharts'
 import {
   ANOMALY_TYPE_LABELS,
+  GEOAI_PRIORITY_DISCLAIMER,
   interpretNdmi,
   interpretNdvi,
+  OBSERVATION_CATEGORY_LABELS,
   SEVERITY_META,
 } from '../../../lib/geoai'
 import { trackEvent } from '../../../lib/telemetry'
-import type { AnomalyEvent, FarmPlot, FieldVerdict, VegetationIndex } from '../../../types/db'
+import type {
+  AnomalyEvent,
+  FarmPlot,
+  FieldVerdict,
+  ObservationCategory,
+  VegetationIndex,
+} from '../../../types/db'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { mapSatelliteError } from '../api'
 import {
@@ -56,6 +64,35 @@ const VERDICT_OPTIONS: Array<{ value: FieldVerdict; label: string }> = [
   { value: 'uncertain', label: 'ยังไม่แน่ใจ ต้องติดตามต่อ' },
 ]
 
+const CATEGORY_OPTIONS: Array<{ value: ObservationCategory; label: string }> = [
+  { value: 'no_issue', label: OBSERVATION_CATEGORY_LABELS.no_issue },
+  { value: 'wintering', label: OBSERVATION_CATEGORY_LABELS.wintering },
+  { value: 'yellow_leaf', label: OBSERVATION_CATEGORY_LABELS.yellow_leaf },
+  { value: 'localized_damage', label: OBSERVATION_CATEGORY_LABELS.localized_damage },
+  { value: 'uncertain', label: OBSERVATION_CATEGORY_LABELS.uncertain },
+]
+
+const BASELINE_SOURCE_LABELS: Record<string, string> = {
+  same_plot_same_season: 'ฐานข้อมูลฤดูกาลเดียวกันของแปลงนี้',
+  same_plot_history: 'ฐานข้อมูลประวัติแปลงนี้ (Median ปลอดเมฆ)',
+  crop_phase_default: 'ฐานมาตรฐานพืช/ระยะการเจริญเติบโต (รอสะสมรอบภาพเพิ่ม)',
+}
+
+const REVIEW_BADGE_META: Record<string, { label: string; cls: string }> = {
+  pending_review: {
+    label: 'รอแอดมินตรวจคุณภาพ Ground Truth',
+    cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+  },
+  validated_ground_truth: {
+    label: 'ยืนยันเป็น Ground Truth แล้ว',
+    cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+  },
+  rejected_noisy: {
+    label: 'ไม่ผ่านเกณฑ์คุณภาพ (ตัดออกจากการคำนวณ)',
+    cls: 'bg-stone-200 text-stone-700 dark:bg-stone-800 dark:text-stone-300',
+  },
+}
+
 // แผงวิเคราะห์ดาวเทียม (NDVI/NDMI), Time-series, GeoAI และผลยืนยันภาคสนามของ 1 แปลง
 export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSectionProps) {
   const { user } = useAuth()
@@ -69,7 +106,10 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
   } | null>(null)
 
   const [verdict, setVerdict] = useState<FieldVerdict>('confirmed_issue')
+  const [obsCategory, setObsCategory] = useState<ObservationCategory>('yellow_leaf')
   const [symptomsInput, setSymptomsInput] = useState('')
+  const [subLocationNote, setSubLocationNote] = useState('')
+  const [obsPhotoFile, setObsPhotoFile] = useState<File | null>(null)
   const [obsNotes, setObsNotes] = useState('')
   const [obsSavedMsg, setObsSavedMsg] = useState<string | null>(null)
   const [copiedReport, setCopiedReport] = useState(false)
@@ -96,6 +136,26 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
   const isAnyDemo = Boolean(latestIndex?.is_demo || latestAnomaly?.is_demo || localDemoIndices)
   const ndviMeta = interpretNdvi(latestIndex?.ndvi_mean, plot.rubber_phase)
   const ndmiMeta = interpretNdmi(latestIndex?.ndmi_mean)
+
+  const latestScene = bundle?.latestScene ?? null
+  const sceneMeta = (latestScene?.metadata ?? {}) as Record<string, unknown>
+  const processingVersion =
+    typeof sceneMeta.processing_version === 'string'
+      ? sceneMeta.processing_version
+      : latestAnomaly?.processing_version || (isAnyDemo ? 's2-l2a-v3.2-demo' : 's2-l2a-v3.2')
+  const ndviBandsLabel =
+    typeof sceneMeta.ndvi_bands === 'string' ? sceneMeta.ndvi_bands : 'B08 (10m NIR), B04 (10m Red)'
+  const ndmiBandsLabel =
+    typeof sceneMeta.ndmi_bands === 'string'
+      ? sceneMeta.ndmi_bands
+      : 'B08 (10m NIR), B11 (20m SWIR → 10m resampled)'
+  const sclClasses = Array.isArray(sceneMeta.scl_masked_classes)
+    ? sceneMeta.scl_masked_classes.join(', ')
+    : '1, 3, 8, 9, 10'
+  const validRatioNum =
+    latestIndex?.valid_pixel_ratio != null ? Number(latestIndex.valid_pixel_ratio) : null
+  const isSufficientPixels = validRatioNum == null ? true : validRatioNum >= 0.4
+  const recentObservations = bundle?.observations ?? []
 
   const previewUrl = bundle?.previewSignedUrl ?? null
   const previewBbox = bundle?.latestScene?.bbox ?? null
@@ -197,16 +257,21 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
         plotId: plot.id,
         userId: user.id,
         verdict,
+        observationCategory: obsCategory,
         observedSymptoms: symptomsInput,
+        subLocationNote,
+        photoFile: obsPhotoFile,
         notes: obsNotes,
       })
-      void trackEvent('field_verify', 'geoai', { verdict })
+      void trackEvent('field_verify', 'geoai', { verdict, category: obsCategory })
       setSymptomsInput('')
+      setSubLocationNote('')
+      setObsPhotoFile(null)
       setObsNotes('')
       setObsSavedMsg(
         latestAnomaly.id.startsWith('local-')
-          ? 'บันทึกผลการตรวจจำลองบนหน้าจอแล้ว (รัน SQL 009 และ Deploy Edge Function เพื่อบันทึกถาวร)'
-          : 'บันทึกผลยืนยันภาคสนามลงฐานข้อมูลเรียบร้อยแล้ว',
+          ? 'บันทึกผลการตรวจจำลองบนหน้าจอแล้ว (รัน SQL 009/012 และ Deploy Edge Function เพื่อบันทึกถาวร)'
+          : 'บันทึกผลยืนยันภาคสนามเรียบร้อยแล้ว (สถานะ: รอแอดมินตรวจสอบคุณภาพเป็น Ground Truth)',
       )
     } catch (err) {
       setObsSavedMsg(mapSatelliteError(err))
@@ -466,6 +531,62 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
             </div>
           </div>
 
+          {/* เมทาดาตาคุณภาพภาพดาวเทียมและความละเอียดแบนด์ */}
+          <div className="rounded-3xl border border-stone-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-xs font-bold text-stone-800 dark:text-stone-200">
+                แหล่งข้อมูลภาพดาวเทียมและรายละเอียดแบนด์ (Provenance & Band Resolution)
+              </h4>
+              <span
+                className={[
+                  'rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+                  isSufficientPixels
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+                ].join(' ')}
+              >
+                {isSufficientPixels
+                  ? 'ข้อมูลเพียงพอต่อการแปลผล (≥ 40%)'
+                  : 'พิกเซลชัด < 40% — งดสรุปความผิดปกติ'}
+              </span>
+            </div>
+
+            <div className="mt-2.5 grid grid-cols-1 gap-2 text-[11px] text-stone-600 sm:grid-cols-2 lg:grid-cols-4 dark:text-stone-300">
+              <div className="rounded-xl bg-stone-50 p-2.5 dark:bg-stone-950">
+                <span className="text-stone-400">Scene ID / รุ่นประมวลผล</span>
+                <p className="mt-0.5 truncate font-mono font-semibold text-stone-800 dark:text-stone-100">
+                  {latestScene?.scene_id ?? `DEMO-${latestIndex.observed_date}`}
+                </p>
+                <p className="text-[10px] text-stone-500">เวอร์ชัน: {processingVersion}</p>
+              </div>
+              <div className="rounded-xl bg-stone-50 p-2.5 dark:bg-stone-950">
+                <span className="text-stone-400">แบนด์ NDVI</span>
+                <p className="mt-0.5 font-medium text-stone-800 dark:text-stone-100">
+                  {ndviBandsLabel}
+                </p>
+                <p className="text-[10px] text-stone-500">กริดละเอียด ~10 เมตร</p>
+              </div>
+              <div className="rounded-xl bg-stone-50 p-2.5 dark:bg-stone-950">
+                <span className="text-stone-400">แบนด์ NDMI</span>
+                <p className="mt-0.5 font-medium text-stone-800 dark:text-stone-100">
+                  {ndmiBandsLabel}
+                </p>
+                <p className="text-[10px] text-stone-500">
+                  B11 (20 ม.) ถูก Resample เป็นกริด 10 ม.
+                </p>
+              </div>
+              <div className="rounded-xl bg-stone-50 p-2.5 dark:bg-stone-950">
+                <span className="text-stone-400">Cloud Mask (SCL)</span>
+                <p className="mt-0.5 font-mono font-medium text-stone-800 dark:text-stone-100">
+                  ตัดคลาส [{sclClasses}]
+                </p>
+                <p className="text-[10px] text-stone-500">
+                  อ้างอิงเฉพาะพิกเซลไม่ติดเมฆ/เงาเมฆ
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* กราฟ Time-Series NDVI / NDMI + ปริมาณฝน */}
           <div className="rounded-3xl border border-stone-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -566,46 +687,85 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
                     {latestAnomaly.confidence != null
                       ? `${Math.round(Number(latestAnomaly.confidence) * 100)}%`
                       : '-'}
+                    {latestAnomaly.multi_pass_confirmed ? ' • ยืนยันต่อเนื่อง ≥ 2 รอบ' : ''}
                   </span>
                 </div>
 
-                {/* ตัวเลขสถิติตรวจสอบย้อนกลับได้ */}
-                <div className="grid grid-cols-2 gap-2 rounded-xl bg-stone-50 p-2.5 text-[11px] sm:grid-cols-4 dark:bg-stone-950">
-                  <div>
-                    <span className="text-stone-500">Z-score (NDVI)</span>
-                    <p className="font-mono font-bold text-stone-900 dark:text-stone-100">
-                      {latestAnomaly.z_score_ndvi ?? '-'}
-                    </p>
+                {/* ข้อกำหนดการใช้งาน GeoAI อย่างรับผิดชอบ */}
+                <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] font-medium text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                  ⚠️ {GEOAI_PRIORITY_DISCLAIMER}
+                </div>
+
+                {/* ชั้นที่ 1: หลักฐานเชิงสถิติ (Deterministic Baseline & Variance Evidence) */}
+                <div className="space-y-1.5 rounded-xl bg-stone-50 p-3 dark:bg-stone-950">
+                  <p className="text-[11px] font-bold text-stone-700 dark:text-stone-200">
+                    1) หลักฐานเชิงสถิติและการเปรียบเทียบฐานแปลง (Geospatial Statistical Evidence)
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-3 lg:grid-cols-6">
+                    <div>
+                      <span className="text-stone-500">NDVI ล่าสุด / ฐานแปลง</span>
+                      <p className="font-mono font-bold text-stone-900 dark:text-stone-100">
+                        {latestAnomaly.ndvi_mean != null ? Number(latestAnomaly.ndvi_mean).toFixed(2) : '-'} /{' '}
+                        {latestAnomaly.baseline_ndvi != null
+                          ? Number(latestAnomaly.baseline_ndvi).toFixed(2)
+                          : '-'}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-stone-500">Z-score (NDVI)</span>
+                      <p className="font-mono font-bold text-stone-900 dark:text-stone-100">
+                        {latestAnomaly.z_score_ndvi ?? '-'}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-stone-500">Δ NDVI รอบก่อน</span>
+                      <p className="font-mono font-bold text-stone-900 dark:text-stone-100">
+                        {latestAnomaly.delta_ndvi ?? '-'}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-stone-500">Δ NDMI ความชื้น</span>
+                      <p className="font-mono font-bold text-stone-900 dark:text-stone-100">
+                        {latestAnomaly.delta_ndmi ?? '-'}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-stone-500">ความต่างในแปลง (SD)</span>
+                      <p className="font-mono font-bold text-stone-900 dark:text-stone-100">
+                        {latestAnomaly.spatial_std_ndvi ?? '-'}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-stone-500">ขนาดแปลง / วันที่ภาพ</span>
+                      <p className="font-mono font-bold text-stone-900 dark:text-stone-100">
+                        {plot.calculated_area_rai != null
+                          ? `${Number(plot.calculated_area_rai).toFixed(1)} ไร่`
+                          : '-'}{' '}
+                        • {latestAnomaly.detected_date.slice(5)}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-stone-500">Δ NDVI</span>
-                    <p className="font-mono font-bold text-stone-900 dark:text-stone-100">
-                      {latestAnomaly.delta_ndvi ?? '-'}
+                  {latestAnomaly.baseline_source && (
+                    <p className="text-[11px] text-stone-500">
+                      แหล่งค่าฐานเปรียบเทียบ:{' '}
+                      {BASELINE_SOURCE_LABELS[latestAnomaly.baseline_source] ??
+                        latestAnomaly.baseline_source}
                     </p>
-                  </div>
-                  <div>
-                    <span className="text-stone-500">Δ NDMI</span>
-                    <p className="font-mono font-bold text-stone-900 dark:text-stone-100">
-                      {latestAnomaly.delta_ndmi ?? '-'}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-stone-500">ความต่างในแปลง (SD)</span>
-                    <p className="font-mono font-bold text-stone-900 dark:text-stone-100">
-                      {latestAnomaly.spatial_std_ndvi ?? '-'}
-                    </p>
-                  </div>
+                  )}
                 </div>
 
                 {latestAnomaly.seasonal_note && (
                   <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300">
-                    บริบทฤดูกาล: {latestAnomaly.seasonal_note}
+                    บริบทฤดูกาลภาคใต้: {latestAnomaly.seasonal_note}
                   </p>
                 )}
 
                 {latestAnomaly.ai_explanation && (
-                  <div className="whitespace-pre-wrap rounded-xl bg-white/80 p-3 text-xs leading-relaxed text-stone-800 dark:bg-stone-900 dark:text-stone-200">
-                    {latestAnomaly.ai_explanation}
+                  <div className="space-y-1 rounded-xl bg-white/80 p-3 text-xs leading-relaxed text-stone-800 dark:bg-stone-900 dark:text-stone-200">
+                    <p className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                      2) คำอธิบายและข้อแนะนำการเดินสำรวจ (AI Explanation)
+                    </p>
+                    <p className="whitespace-pre-wrap">{latestAnomaly.ai_explanation}</p>
                   </div>
                 )}
 
@@ -680,6 +840,37 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
                   </div>
 
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <label className="block space-y-1">
+                      <span className="text-[11px] font-medium text-stone-600 dark:text-stone-300">
+                        หมวดหมู่สิ่งที่พบจริงในแปลง
+                      </span>
+                      <select
+                        value={obsCategory}
+                        onChange={(e) => setObsCategory(e.target.value as ObservationCategory)}
+                        className="min-h-[40px] w-full rounded-xl border border-stone-300 bg-white px-3 text-xs dark:border-stone-700 dark:bg-stone-950"
+                      >
+                        {CATEGORY_OPTIONS.map((c) => (
+                          <option key={c.value} value={c.value}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-[11px] font-medium text-stone-600 dark:text-stone-300">
+                        จุดย่อย/โซนที่เดินตรวจ
+                      </span>
+                      <input
+                        type="text"
+                        value={subLocationNote}
+                        onChange={(e) => setSubLocationNote(e.target.value)}
+                        placeholder="เช่น มุมทิศตะวันออก, แนวร่องน้ำด้านล่าง"
+                        className="min-h-[40px] w-full rounded-xl border border-stone-300 bg-white px-3 text-xs dark:border-stone-700 dark:bg-stone-950"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <input
                       type="text"
                       value={symptomsInput}
@@ -696,19 +887,66 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
                     />
                   </div>
 
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 text-[11px] font-medium text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300">
+                      <span>{obsPhotoFile ? `แนบรูป: ${obsPhotoFile.name}` : 'แนบภาพถ่ายจุดตรวจ (ไม่บังคับ)'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => setObsPhotoFile(e.target.files?.[0] ?? null)}
+                      />
+                    </label>
+
+                    <button
+                      type="submit"
+                      disabled={obsMutation.isPending}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-stone-800 px-4 text-xs font-semibold text-white hover:bg-stone-900 disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                    >
+                      {obsMutation.isPending ? 'กำลังบันทึก...' : 'ส่งผลตรวจภาคสนาม'}
+                    </button>
+                  </div>
+
                   {obsSavedMsg && (
                     <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
                       {obsSavedMsg}
                     </p>
                   )}
 
-                  <button
-                    type="submit"
-                    disabled={obsMutation.isPending}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-stone-800 px-4 text-xs font-semibold text-white hover:bg-stone-900 disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-800"
-                  >
-                    {obsMutation.isPending ? 'กำลังบันทึก...' : 'ส่งผลตรวจภาคสนาม'}
-                  </button>
+                  {recentObservations.length > 0 && (
+                    <div className="mt-2 space-y-1.5 border-t border-stone-100 pt-2 dark:border-stone-800">
+                      <p className="text-[11px] font-semibold text-stone-500">
+                        ประวัติผลตรวจภาคสนามของแปลงนี้ล่าสุด:
+                      </p>
+                      {recentObservations.slice(0, 3).map((obs) => {
+                        const reviewMeta =
+                          REVIEW_BADGE_META[obs.review_status ?? 'pending_review'] ??
+                          REVIEW_BADGE_META.pending_review
+                        return (
+                          <div
+                            key={obs.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-stone-50 px-3 py-2 text-[11px] dark:bg-stone-950"
+                          >
+                            <div>
+                              <span className="font-semibold text-stone-800 dark:text-stone-200">
+                                {OBSERVATION_CATEGORY_LABELS[obs.observation_category ?? 'uncertain'] ??
+                                  obs.verdict}
+                              </span>
+                              {obs.sub_location_note && (
+                                <span className="text-stone-500"> • จุด: {obs.sub_location_note}</span>
+                              )}
+                              {obs.observed_symptoms && (
+                                <p className="text-stone-500">{obs.observed_symptoms}</p>
+                              )}
+                            </div>
+                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${reviewMeta.cls}`}>
+                              {reviewMeta.label}
+                            </span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
                 </form>
               </div>
             )}

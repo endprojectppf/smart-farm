@@ -410,6 +410,12 @@ export async function runGeoAiAnalysis(params: {
     source_mode: latest?.source_mode ?? 'demo_synthetic',
     is_demo: Boolean(latest?.is_demo ?? true),
     status: 'open',
+    baseline_ndvi: stats.baselineNdvi,
+    baseline_ndmi: stats.baselineNdmi,
+    baseline_source: stats.baselineSource,
+    processing_version: stats.processingVersion,
+    multi_pass_confirmed: stats.multiPassConfirmed,
+    sufficient_data: stats.sufficientData,
     created_at: new Date().toISOString(),
   }
 
@@ -425,19 +431,51 @@ export async function submitFieldObservation(params: {
   plotId: string
   userId: string
   verdict: FieldVerdict
+  observationCategory?: 'no_issue' | 'wintering' | 'yellow_leaf' | 'localized_damage' | 'uncertain'
   observedSymptoms: string
+  subLocationNote?: string
+  photoFile?: File | null
   notes: string
 }): Promise<void> {
   if (!isSupabaseConfigured || params.anomalyId.startsWith('local-')) {
     return
   }
-  const { error } = await supabase.from('field_observations').insert({
+
+  let photoPath: string | null = null
+  if (params.photoFile) {
+    const ext = params.photoFile.name.split('.').pop()?.toLowerCase() || 'jpg'
+    const filePath = `${params.userId}/observations/${params.plotId}/${Date.now()}.${ext}`
+    const { error: upErr } = await supabase.storage
+      .from('satellite-previews')
+      .upload(filePath, params.photoFile, {
+        contentType: params.photoFile.type || 'image/jpeg',
+        upsert: false,
+      })
+    if (!upErr) {
+      photoPath = filePath
+    }
+  }
+
+  const baseObs = {
     anomaly_id: params.anomalyId,
     plot_id: params.plotId,
     user_id: params.userId,
     verdict: params.verdict,
     observed_symptoms: params.observedSymptoms.trim() || null,
     notes: params.notes.trim() || null,
+  }
+
+  let { error } = await supabase.from('field_observations').insert({
+    ...baseObs,
+    observation_category: params.observationCategory ?? 'uncertain',
+    sub_location_note: params.subLocationNote?.trim() || null,
+    photo_path: photoPath,
+    review_status: 'pending_review',
   })
+
+  if (error && error.message.toLowerCase().includes('column')) {
+    const fallback = await supabase.from('field_observations').insert(baseObs)
+    error = fallback.error
+  }
   if (error) throw error
 }

@@ -38,7 +38,12 @@
 | 3 | `008_phase2_gis_postgis.sql` | รันใน Supabase แล้ว |
 | 4 | `009_phase3_4_5_satellite_geoai.sql` | รันใน Supabase แล้ว |
 | 5 | `010_phase6_rubber_kb.sql` | รันใน Supabase แล้ว |
-| 6 | `011_phase8_trim_library_4_plants.sql` | **ตรวจสอบว่าได้รันแล้ว** (ถ้ายังไม่ได้รัน ให้นำไป Run ใน SQL Editor) |
+| 6 | `011_phase8_trim_library_4_plants.sql` | รันใน Supabase แล้ว (4 พืช: ยางพารา, ปาล์มน้ำมัน, ทุเรียน, มะม่วง — ไม่มีมังคุดใน DB) |
+| 7 | `012_technical_review_geoai_quality.sql` | **ต้องนำไป Run ใน SQL Editor** (Security Private Buckets `case-photos`/`garden-photos`, REVOKE/GRANT RPC, Baseline columns & Field Observation QC + `get_admin_satellite_overview`) |
+
+### Edge Functions ที่ต้อง Deploy ซ้ำหลังอัปเกรดรอบ Technical Review (`012`)
+- `satellite-sync` (บันทึก Band resolution `NDVI 10m / NDMI B11 20m resampled`, SCL classes, `processing_version`)
+- `geoai-analyze` (Context-aware Plot Baseline, Multi-pass confirmation, ส่งค่าเข้า `anomaly_events`)
 
 ---
 

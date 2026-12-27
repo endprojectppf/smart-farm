@@ -1,3 +1,4 @@
+import { resolvePrivateStorageUrl } from '../../lib/storageUrl'
 import { isSupabaseConfigured, supabase, supabaseAnonKey, supabaseUrl } from '../../lib/supabase'
 import type { SeverityLevel, TreatmentPlanStep } from '../../types/db'
 import type {
@@ -121,7 +122,13 @@ export async function fetchDiagnosisCases(userId: string): Promise<DiagnosisCase
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
   if (error) throw error
-  return (data ?? []) as unknown as DiagnosisCaseItem[]
+  const items = (data ?? []) as unknown as DiagnosisCaseItem[]
+  return await Promise.all(
+    items.map(async (item) => ({
+      ...item,
+      image_url: (await resolvePrivateStorageUrl(item.image_url, 'case-photos')) ?? item.image_url,
+    })),
+  )
 }
 
 // ส่งรูปและข้อความบรรยายอาการไปวินิจฉัยผ่าน Edge Function 'diagnose'
@@ -140,7 +147,8 @@ export async function submitDiagnosisCase(params: {
   const filePath = `${params.userId}/${Date.now()}.jpg`
   const cleanSymptoms = params.symptoms.trim()
 
-  let imageUrl = ''
+  let storedImageRef = ''
+  let signedImageUrl: string | null = null
   let historyWarning: string | null = null
   const { error: uploadError } = await supabase.storage
     .from('case-photos')
@@ -149,7 +157,8 @@ export async function submitDiagnosisCase(params: {
   if (uploadError) {
     historyWarning = 'ไม่สามารถบันทึกรูปลงประวัติได้ (กรุณาตรวจ bucket case-photos ใน Supabase)'
   } else {
-    imageUrl = supabase.storage.from('case-photos').getPublicUrl(filePath).data.publicUrl
+    storedImageRef = `storage://case-photos/${filePath}`
+    signedImageUrl = await resolvePrivateStorageUrl(storedImageRef, 'case-photos')
   }
 
   let parsedResult: DiagnoseResponse | null = null
@@ -218,11 +227,11 @@ export async function submitDiagnosisCase(params: {
       ? parsedResult.severity
       : 'medium'
 
-  if (imageUrl) {
+  if (storedImageRef) {
     const { error: insertError } = await supabase.from('diagnosis_cases').insert({
       user_id: params.userId,
       plant_id: params.plantId || null,
-      image_url: imageUrl,
+      image_url: storedImageRef,
       ai_disease_name: parsedResult.disease_name ?? 'รอตรวจสอบเพิ่มเติม',
       severity,
       ai_confidence: parsedResult.confidence ?? null,
@@ -245,7 +254,7 @@ export async function submitDiagnosisCase(params: {
     steps: parsedResult.steps ?? [],
     plantName: params.plantName,
     symptoms: cleanSymptoms || null,
-    imageUrl: imageUrl || null,
+    imageUrl: signedImageUrl,
   }
 
   return {

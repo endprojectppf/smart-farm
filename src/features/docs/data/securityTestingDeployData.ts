@@ -41,7 +41,7 @@ export const SECURITY_MEASURES = [
     title: '3. ความปลอดภัยของ Edge Functions, ไฟล์เสียง และรูปภาพ',
     points: [
       'parse-ledger ตรวจสอบ JWT ผ่าน supabase.auth.getUser(), จำกัด Rate Limit 10 ครั้ง/นาที, ข้อความ <= 1,000 ตัวอักษร, เสียง <= 2 MB และไม่เก็บไฟล์เสียงถาวร',
-      'Storage Policies (garden-photos, case-photos) บังคับให้อัปโหลด/ลบได้เฉพาะในโฟลเดอร์ auth.uid()::text ของตนเอง',
+      'Storage Policies (garden-photos, case-photos, satellite-previews) ปรับเป็น Private Bucket ทั้งหมด (ตั้งแต่ 012) อนุญาตเฉพาะโฟลเดอร์ auth.uid()::text หรือ is_admin() และเปิดผ่าน Signed URL',
       'หน้า PlantDoctorPage แสดงคำเตือนเสมอว่าเป็นคำแนะนำเบื้องต้น ไม่ใช่การวินิจฉัยโดยผู้เชี่ยวชาญ พร้อมคำเตือนความปลอดภัยเมื่อใช้สารเคมี',
       'การขอสิทธิ์ไมโครโฟน (Web Speech / MediaRecorder) และ GPS บนมือถือต้องทำงานภายใต้ HTTPS (หรือ localhost) เท่านั้น',
     ],
@@ -64,8 +64,8 @@ export const SETUP_DEPLOY_STEPS = [
   {
     step: 'ขั้นที่ 2: ตั้งค่าฐานข้อมูลและ Storage บน Supabase',
     commands: [
-      'รัน SQL ตามลำดับใน SQL Editor: 001 -> 002 -> 003 -> seed/plants.sql -> 004 -> 005 -> 006 -> 007 -> 008 (PostGIS) -> 009 (Satellite/GeoAI) -> 010 (Rubber KB) -> 011 (Keep 4 core plants)',
-      'ตรวจ Storage Buckets: garden-photos (Public), case-photos (Public) และ satellite-previews (Private สร้างโดย 009)',
+      'รัน SQL ตามลำดับใน SQL Editor: 001 -> 002 -> 003 -> seed/plants.sql -> 004 -> 005 -> 006 -> 007 -> 008 (PostGIS) -> 009 (Satellite/GeoAI) -> 010 (Rubber KB) -> 011 (Keep 4 core plants) -> 012 (Private Storage, Baseline & Ground-Truth QC)',
+      'ตรวจ Storage Buckets: garden-photos, case-photos, และ satellite-previews เป็น Private ทั้งหมดใน 012 (เข้าถึงผ่าน Signed URL เท่านั้น)',
       'สมัครสมาชิกผ่าน /auth แล้วตั้งแอดมินคนแรกด้วย SQL: update profiles set role = \'admin\' where id = (select id from auth.users where email = \'อีเมลของคุณ\');',
     ],
   },
@@ -131,6 +131,7 @@ export const CHANGELOG_ITEMS = [
   '7. ยกระดับระบบอนุมัติแอดมิน (/admin): approval_logs, RPC Transaction เดียว, Modal ดูรายละเอียดครบ/ก่อน-หลัง/ประวัติ, บังคับเหตุผลปฏิเสธ',
   '8. อัปเกรดประสิทธิภาพแชตและหมอพืช AI: thinkingConfig ต่ำสุด, Chat SSE Streaming + ประวัติ 8 ข้อความ + ล้างแชต, Diagnose Textarea อาการ + ย่อ JPEG 1024px',
   '9. เปิดใช้งานหน้าแรกจริง (HomePage.tsx) บน Route / และอัปเกรดหน้าเอกสาร (/docs) เป็นศูนย์เอกสารรายงานครบ 9 หมวดพร้อมโหมดพิมพ์ PDF',
+  '10. อัปเกรดตาม Technical Review (012): Private Storage Signed URLs, REVOKE/GRANT RPC, Band Resolution Metadata (NDVI 10m / NDMI B11 20m resampled), Context-aware Plot Baseline + Multi-pass Check, Field Observation QC, Admin Quality Analytics, และชุดทดสอบอัตโนมัติ node --test',
 ]
 
 export const GLOSSARY_AND_FAQ = {

@@ -92,9 +92,9 @@ erDiagram
 ---
 
 ## 4.4 Storage Buckets และ Policies
-- `garden-photos` (Public): ดูรูปได้ทุกคน, อัปโหลด/แก้ไข/ลบได้เฉพาะโฟลเดอร์ `auth.uid()/*` (`003_garden.sql`)
-- `case-photos` (Public): ดูรูปได้ทุกคน, อัปโหลด/ลบได้เฉพาะโฟลเดอร์ `auth.uid()/*` (`004_storage_case_photos.sql`)
-- `satellite-previews` (Private): เก็บภาพพรีวิว NDVI ขนาดเล็กของแปลง — ดูและอัปโหลดได้เฉพาะเจ้าของโฟลเดอร์ `auth.uid()/*` และ `is_admin()` (`009_phase3_4_5_satellite_geoai.sql`)
+- `garden-photos` (Private ตั้งแต่ `012`, เดิม Public ใน `003`): อัปโหลด/แก้ไข/ลบ/อ่านเฉพาะเจ้าของโฟลเดอร์ `auth.uid()/*` และ `is_admin()` (`012_technical_review_geoai_quality.sql`) — หน้าเว็บแปลงเป็น Signed URL ผ่าน `resolvePrivateStorageUrl()`
+- `case-photos` (Private ตั้งแต่ `012`, เดิม Public ใน `004`): อัปโหลด/ลบ/อ่านเฉพาะเจ้าของโฟลเดอร์ `auth.uid()/*` และ `is_admin()` (`012_technical_review_geoai_quality.sql`)
+- `satellite-previews` (Private): เก็บภาพพรีวิว NDVI ขนาดเล็กและภาพถ่ายจุดตรวจภาคสนาม — ดูและอัปโหลดได้เฉพาะเจ้าของโฟลเดอร์ `auth.uid()/*` และ `is_admin()` (`009_phase3_4_5_satellite_geoai.sql`)
 
 ---
 
@@ -113,4 +113,10 @@ erDiagram
 - **`010_phase6_rubber_kb.sql`**:
   - Seed พืชนำร่องภาคใต้ (`ยางพารา`, `ปาล์มน้ำมัน`), สายพันธุ์ (`RRIM 600`, `RRIT 251`, `PB 235`, `สุราษฎร์ธานี 2`), `growth_stages`, `growth_metrics`, โรคยางพาราภาคใต้ 3 โรค และเพิ่มใน `crops`
 - **`011_phase8_trim_library_4_plants.sql`**:
-  - คงพืชในคลังความรู้ `/library` (`plants`) ไว้เฉพาะ 4 ชนิด (`ยางพารา`, `ปาล์มน้ำมัน`, `ทุเรียน`, `มะม่วง`) โดยปลดการอ้างอิง FK ก่อนลบอย่างปลอดภัย
+  - คงพืชในคลังความรู้ `/library` (`plants`) ไว้เฉพาะ 4 ชนิด (`ยางพารา`, `ปาล์มน้ำมัน`, `ทุเรียน`, `มะม่วง`) โดยปลดการอ้างอิง FK ก่อนลบอย่างปลอดภัย *(ตรวจสอบแล้วว่าสอดคล้องกับ `supabase/seed/plants.sql` และ `005` ที่มี `มะม่วง` และไม่มี `มังคุด` ในฐานข้อมูล)*
+- **`012_technical_review_geoai_quality.sql`**:
+  - กำหนด `REVOKE ALL ... FROM PUBLIC` / `GRANT EXECUTE ... TO authenticated` ให้ RPC ระบบอนุมัติ (`006`)
+  - ปรับ `case-photos` และ `garden-photos` เป็น Private (`public = false`) + Policy เจ้าของหรือ `is_admin()` เท่านั้น
+  - เพิ่มคอลัมน์ `baseline_ndvi`, `baseline_ndmi`, `baseline_source`, `processing_version`, `multi_pass_confirmed`, `sufficient_data` ใน `anomaly_events`
+  - เพิ่มระบบ QC ภาคสนาม (`observation_category`, `sub_location_note`, `photo_path`, `review_status`, `reviewed_by`, `reviewed_at`, `review_note`) ใน `field_observations` + ปรับ Trigger ไม่นับรายการรอตรวจเข้า Precision จนกว่า Admin จะตรวจผ่านด้วย `review_field_observation()`
+  - อัปเกรด `get_admin_satellite_overview()` แยก Platform Analytics vs GeoAI Quality Analytics โดยไม่เปิดเผย PII

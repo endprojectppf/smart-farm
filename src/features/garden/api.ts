@@ -1,3 +1,4 @@
+import { normalizeStorageRefForSave, resolvePrivateStorageUrl } from '../../lib/storageUrl'
 import { isSupabaseConfigured, supabase } from '../../lib/supabase'
 import type { FarmPlot, GardenLog } from '../../types/db'
 import type {
@@ -120,8 +121,7 @@ async function uploadGardenPhoto(userId: string, file: File): Promise<string> {
 
   if (uploadError) throw uploadError
 
-  const { data } = supabase.storage.from('garden-photos').getPublicUrl(filePath)
-  return data.publicUrl
+  return `storage://garden-photos/${filePath}`
 }
 
 // ดึงรายการพืชและสายพันธุ์จากคลังเพื่อใช้ในตัวเลือกฟอร์ม
@@ -147,23 +147,31 @@ export async function fetchMyGardens(userId: string): Promise<GardenListItem[]> 
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
 
+  let rawItems: GardenListItem[] = []
   if (!withPlots.error) {
-    return (withPlots.data ?? []) as GardenListItem[]
+    rawItems = (withPlots.data ?? []) as GardenListItem[]
+  } else {
+    if (!isMissingFarmPlotsRelation(withPlots.error)) {
+      throw withPlots.error
+    }
+
+    // Fallback หากผู้ดูแลระบบยังไม่ได้รัน 008_phase2_gis_postgis.sql
+    const fallback = await supabase
+      .from('gardens')
+      .select('*, plants(id, name, category, image_url), garden_logs(id, log_type, logged_at)')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+
+    if (fallback.error) throw fallback.error
+    rawItems = (fallback.data ?? []) as GardenListItem[]
   }
 
-  if (!isMissingFarmPlotsRelation(withPlots.error)) {
-    throw withPlots.error
-  }
-
-  // Fallback หากผู้ดูแลระบบยังไม่ได้รัน 008_phase2_gis_postgis.sql
-  const fallback = await supabase
-    .from('gardens')
-    .select('*, plants(id, name, category, image_url), garden_logs(id, log_type, logged_at)')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-
-  if (fallback.error) throw fallback.error
-  return (fallback.data ?? []) as GardenListItem[]
+  return await Promise.all(
+    rawItems.map(async (item) => ({
+      ...item,
+      photo_url: await resolvePrivateStorageUrl(item.photo_url, 'garden-photos'),
+    })),
+  )
 }
 
 // ดึงรายละเอียดแปลง 1 รายการพร้อมขอบเขต GIS และประวัติกิจกรรม
@@ -195,6 +203,7 @@ export async function fetchGardenById(id: string, userId: string): Promise<Garde
   if (!rawData) return null
 
   const detail = rawData as GardenDetail
+  detail.photo_url = await resolvePrivateStorageUrl(detail.photo_url, 'garden-photos')
   detail.garden_logs = [...(detail.garden_logs ?? [])].sort(
     (a, b) => new Date(b.logged_at).getTime() - new Date(a.logged_at).getTime(),
   )
@@ -276,7 +285,7 @@ export async function createGarden(
 ): Promise<SaveGardenResult> {
   const photoUrl = input.photoFile
     ? await uploadGardenPhoto(input.userId, input.photoFile)
-    : input.existingPhotoUrl ?? null
+    : normalizeStorageRefForSave(input.existingPhotoUrl, 'garden-photos')
 
   const displayName = input.nickname.trim() || plantName
 
@@ -312,7 +321,7 @@ export async function updateGarden(
 ): Promise<SaveGardenResult> {
   const photoUrl = input.photoFile
     ? await uploadGardenPhoto(input.userId, input.photoFile)
-    : input.existingPhotoUrl ?? null
+    : normalizeStorageRefForSave(input.existingPhotoUrl, 'garden-photos')
 
   const displayName = input.nickname.trim() || plantName
 

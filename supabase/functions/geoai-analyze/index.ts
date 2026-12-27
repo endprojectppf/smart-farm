@@ -10,6 +10,7 @@ const FALLBACK_MODELS = [
   'gemini-flash-latest',
 ]
 const MAX_OUTPUT_TOKENS = 1024
+const GEOAI_PROCESSING_VERSION = 's2-geoai-v3.2'
 const RATE_LIMIT_WINDOW_MS = 60_000
 const RATE_LIMIT_MAX_REQUESTS = 10
 
@@ -42,24 +43,55 @@ function roundNum(v: number, digits: number): number {
   return Math.round(v * f) / f
 }
 
+function medianNum(vals: number[]): number | null {
+  if (vals.length === 0) return null
+  const sorted = [...vals].sort((a, b) => a - b)
+  const mid = Math.floor(sorted.length / 2)
+  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid]
+}
+
+function getDefaultBaseline(cropType: string, rubberPhase: string) {
+  if (cropType === 'rubber') {
+    if (rubberPhase === 'immature') return { ndvi: 0.48, ndmi: 0.1 }
+    if (rubberPhase === 'old') return { ndvi: 0.63, ndmi: 0.12 }
+    return { ndvi: 0.66, ndmi: 0.13 }
+  }
+  if (cropType === 'oil_palm') return { ndvi: 0.68, ndmi: 0.16 }
+  if (cropType === 'durian' || cropType === 'fruit') return { ndvi: 0.62, ndmi: 0.12 }
+  return { ndvi: 0.58, ndmi: 0.11 }
+}
+
+function isClearRow(row: IndexRow): boolean {
+  const validRatio = Number(row.valid_pixel_ratio ?? 1)
+  const cloudPct = Number(row.cloud_cover_pct ?? 0)
+  return validRatio >= 0.4 && cloudPct <= 65
+}
+
 function analyzeDeterministic(
   seriesAsc: IndexRow[],
   cropType: string,
   rubberPhase: string,
 ) {
-  const valid = seriesAsc.filter((s) => s.ndvi_mean != null)
+  const valid = seriesAsc.filter((s) => s.ndvi_mean != null && Number.isFinite(Number(s.ndvi_mean)))
   const latest = valid[valid.length - 1]
+  const fallbackBase = getDefaultBaseline(cropType, rubberPhase)
+
   if (!latest || latest.ndvi_mean == null) {
     return {
       anomalyType: 'cloudy_uncertain',
       severity: 'watch',
       confidence: 0.2,
-      zScoreNdvi: null,
-      deltaNdvi: null,
-      deltaNdmi: null,
-      ndviMean: null,
-      ndmiMean: null,
-      spatialStdNdvi: null,
+      zScoreNdvi: null as number | null,
+      deltaNdvi: null as number | null,
+      deltaNdmi: null as number | null,
+      ndviMean: null as number | null,
+      ndmiMean: null as number | null,
+      spatialStdNdvi: null as number | null,
+      baselineNdvi: fallbackBase.ndvi,
+      baselineNdmi: fallbackBase.ndmi,
+      baselineSource: 'crop_phase_default',
+      multiPassConfirmed: false,
+      sufficientData: false,
       seasonalNote: 'ยังไม่มีข้อมูลดาวเทียมสำหรับวิเคราะห์',
       ruleSummary: 'ไม่มีข้อมูล NDVI ที่ใช้งานได้',
       recommendedActions: ['กดซิงค์ข้อมูลดาวเทียมก่อนเริ่มวิเคราะห์ GeoAI'],
@@ -67,18 +99,53 @@ function analyzeDeterministic(
     }
   }
 
-  const prev = valid.length >= 2 ? valid[valid.length - 2] : null
-  const baseline = valid.slice(0, -1)
+  const priorClear = valid.slice(0, -1).filter(isClearRow)
+  const latestMonth = Number.parseInt(latest.observed_date.slice(5, 7), 10)
+  const latestYear = Number.parseInt(latest.observed_date.slice(0, 4), 10)
+
+  const sameSeasonPrior = priorClear.filter((b) => {
+    const bMonth = Number.parseInt(b.observed_date.slice(5, 7), 10)
+    const bYear = Number.parseInt(b.observed_date.slice(0, 4), 10)
+    const monthDiff = Math.min(Math.abs(bMonth - latestMonth), 12 - Math.abs(bMonth - latestMonth))
+    return bYear !== latestYear && monthDiff <= 1
+  })
+
+  const baselinePool =
+    sameSeasonPrior.length >= 2 ? sameSeasonPrior : priorClear.length >= 2 ? priorClear : []
+  const baselineSource =
+    sameSeasonPrior.length >= 2
+      ? 'same_plot_same_season'
+      : priorClear.length >= 2
+        ? 'same_plot_history'
+        : 'crop_phase_default'
+
+  const baselineNdvi = roundNum(
+    baselinePool.length >= 2
+      ? (medianNum(baselinePool.map((b) => Number(b.ndvi_mean))) ?? fallbackBase.ndvi)
+      : fallbackBase.ndvi,
+    4,
+  )
+  const clearNdmi = baselinePool.map((b) => b.ndmi_mean).filter((v): v is number => v != null)
+  const baselineNdmi = roundNum(
+    clearNdmi.length >= 2 ? (medianNum(clearNdmi.map(Number)) ?? fallbackBase.ndmi) : fallbackBase.ndmi,
+    4,
+  )
+
+  const prevClear = priorClear.length >= 1 ? priorClear[priorClear.length - 1] : null
   const ndviMean = roundNum(Number(latest.ndvi_mean), 4)
   const ndmiMean = latest.ndmi_mean != null ? roundNum(Number(latest.ndmi_mean), 4) : null
   const spatialStd = latest.ndvi_std != null ? roundNum(Number(latest.ndvi_std), 4) : null
-  const deltaNdvi = prev?.ndvi_mean != null ? roundNum(ndviMean - Number(prev.ndvi_mean), 4) : null
+  const deltaNdvi = prevClear?.ndvi_mean != null ? roundNum(ndviMean - Number(prevClear.ndvi_mean), 4) : null
   const deltaNdmi =
-    prev?.ndmi_mean != null && ndmiMean != null ? roundNum(ndmiMean - Number(prev.ndmi_mean), 4) : null
+    prevClear?.ndmi_mean != null && ndmiMean != null
+      ? roundNum(ndmiMean - Number(prevClear.ndmi_mean), 4)
+      : null
+  const baselinePctDiff =
+    baselineNdvi > 0 ? roundNum(((ndviMean - baselineNdvi) / baselineNdvi) * 100, 1) : null
 
   let zScore: number | null = null
-  if (baseline.length >= 3) {
-    const vals = baseline.map((b) => Number(b.ndvi_mean))
+  if (baselinePool.length >= 3) {
+    const vals = baselinePool.map((b) => Number(b.ndvi_mean))
     const avg = vals.reduce((a, b) => a + b, 0) / vals.length
     const variance = vals.reduce((acc, v) => acc + (v - avg) ** 2, 0) / vals.length
     const sd = Math.max(0.03, Math.sqrt(variance))
@@ -87,15 +154,22 @@ function analyzeDeterministic(
 
   const validRatio = Number(latest.valid_pixel_ratio ?? 1)
   const cloudPct = Number(latest.cloud_cover_pct ?? 0)
+  const sufficientData = isClearRow(latest)
   const rain7d = latest.rainfall_mm_7d != null ? Number(latest.rainfall_mm_7d) : null
-  const month = Number.parseInt(latest.observed_date.slice(5, 7), 10)
-  const isWintering = cropType === 'rubber' && rubberPhase !== 'immature' && month >= 1 && month <= 3
+  const isWintering = cropType === 'rubber' && rubberPhase !== 'immature' && latestMonth >= 1 && latestMonth <= 3
+
+  const multiPassConfirmed = Boolean(
+    sufficientData &&
+      prevClear &&
+      ((baselineNdvi - ndviMean >= 0.06 && baselineNdvi - Number(prevClear.ndvi_mean) >= 0.05) ||
+        (deltaNdvi != null && deltaNdvi <= -0.05 && baselinePctDiff != null && baselinePctDiff <= -10)),
+  )
 
   const seasonalNote = isWintering
-    ? 'ช่วงเดือน ม.ค.–มี.ค. เป็นฤดูผลัดใบตามธรรมชาติของยางพาราภาคใต้'
-    : 'อยู่นอกฤดูผลัดใบตามปกติของภาคใต้'
+    ? 'ช่วง ม.ค.–มี.ค. เป็นฤดูผลัดใบยางพาราภาคใต้ (ตรวจแยกจากปัญหาเฉพาะหย่อมด้วย SD และค่าฐานแปลง)'
+    : `อยู่นอกฤดูผลัดใบปกติ • ใช้ค่าฐานแปลง NDVI ${baselineNdvi.toFixed(2)} (${baselineSource})`
 
-  if (validRatio < 0.4 || cloudPct > 65) {
+  if (!sufficientData) {
     return {
       anomalyType: 'cloudy_uncertain',
       severity: 'watch',
@@ -106,15 +180,21 @@ function analyzeDeterministic(
       ndviMean,
       ndmiMean,
       spatialStdNdvi: spatialStd,
+      baselineNdvi,
+      baselineNdmi,
+      baselineSource,
+      multiPassConfirmed: false,
+      sufficientData: false,
       seasonalNote,
-      ruleSummary: `ภาพรอบวันที่ ${latest.observed_date} มีเมฆรบกวน ${cloudPct.toFixed(0)}% (พิกเซลชัด ${(validRatio * 100).toFixed(0)}%)`,
+      ruleSummary: `ภาพรอบวันที่ ${latest.observed_date} มีเมฆรบกวน ${cloudPct.toFixed(0)}% (พิกเซลใช้ได้ ${(validRatio * 100).toFixed(0)}% ต่ำกว่า 40%)`,
       recommendedActions: ['รอภาพรอบถัดไปที่เมฆน้อยกว่า 40% ก่อนตัดสินใจจัดการแปลง'],
       detectedDate: latest.observed_date,
     }
   }
 
   const highPatch = spatialStd != null && spatialStd >= 0.14
-  if (isWintering && !highPatch && ndviMean >= 0.38) {
+  const severeDropVsBaseline = baselineNdvi - ndviMean > 0.24
+  if (isWintering && !highPatch && ndviMean >= 0.38 && !severeDropVsBaseline) {
     return {
       anomalyType: 'seasonal_wintering',
       severity: 'normal',
@@ -125,68 +205,111 @@ function analyzeDeterministic(
       ndviMean,
       ndmiMean,
       spatialStdNdvi: spatialStd,
+      baselineNdvi,
+      baselineNdmi,
+      baselineSource,
+      multiPassConfirmed: false,
+      sufficientData: true,
       seasonalNote,
-      ruleSummary: `NDVI เฉลี่ย ${ndviMean.toFixed(2)} สอดคล้องกับการผลัดใบสม่ำเสมอทั้งแปลงในช่วง ม.ค.–มี.ค.`,
+      ruleSummary: `NDVI เฉลี่ย ${ndviMean.toFixed(2)} (ค่าฐาน ${baselineNdvi.toFixed(2)}) สอดคล้องกับการผลัดใบสม่ำเสมอทั้งแปลงในช่วง ม.ค.–มี.ค.`,
       recommendedActions: ['เป็นภาวะผลัดใบตามฤดูกาล เตรียมบำรุงปุ๋ยเมื่อเริ่มแตกใบใหม่ต้นฤดูฝน'],
       detectedDate: latest.observed_date,
     }
   }
 
-  if (highPatch && ((deltaNdvi != null && deltaNdvi <= -0.07) || (zScore != null && zScore <= -1.5))) {
-    const severity = (zScore != null && zScore <= -2.2) || (deltaNdvi != null && deltaNdvi <= -0.14) ? 'critical' : 'alert'
+  if (
+    highPatch &&
+    ((deltaNdvi != null && deltaNdvi <= -0.06) ||
+      (zScore != null && zScore <= -1.5) ||
+      (baselinePctDiff != null && baselinePctDiff <= -12))
+  ) {
+    const severe =
+      (zScore != null && zScore <= -2.2) ||
+      (deltaNdvi != null && deltaNdvi <= -0.14) ||
+      (baselinePctDiff != null && baselinePctDiff <= -20)
+    const severity = severe && multiPassConfirmed ? 'critical' : multiPassConfirmed || severe ? 'alert' : 'watch'
     return {
       anomalyType: 'patch_stress',
       severity,
-      confidence: 0.86,
+      confidence: multiPassConfirmed ? 0.88 : 0.74,
       zScoreNdvi: zScore,
       deltaNdvi,
       deltaNdmi,
       ndviMean,
       ndmiMean,
       spatialStdNdvi: spatialStd,
+      baselineNdvi,
+      baselineNdmi,
+      baselineSource,
+      multiPassConfirmed,
+      sufficientData: true,
       seasonalNote,
-      ruleSummary: `พบความแปรปรวนเชิงพื้นที่สูง (SD ${spatialStd?.toFixed(2)}) ร่วมกับ NDVI ลดลง ${deltaNdvi?.toFixed(2) ?? '-'} (Z=${zScore ?? '-'})`,
+      ruleSummary: `พบความแปรปรวนเชิงพื้นที่สูง (SD ${spatialStd?.toFixed(2)}) ร่วมกับ NDVI ${ndviMean.toFixed(2)} เทียบฐาน ${baselineNdvi.toFixed(2)} (${baselinePctDiff ?? '-'}%, Z=${zScore ?? '-'})`,
       recommendedActions: [
-        'เดินสำรวจแปลงในจุดที่ทรงพุ่มโปร่งหรือใบเหลืองเป็นกลุ่ม',
-        'ตรวจโรครากขาว โรคใบร่วง หรือจุดน้ำขังเฉพาะหย่อม แล้วบันทึกผลยืนยันภาคสนาม',
+        'เดินสำรวจแปลงเฉพาะโซนที่ทรงพุ่มโปร่งหรือใบเหลือง (ไม่ใช่คำวินิจฉัยโรคจนกว่าจะเดินตรวจจริง)',
+        'บันทึกระบุตำแหน่งย่อยและแนบภาพผลตรวจภาคสนาม',
       ],
       detectedDate: latest.observed_date,
     }
   }
 
-  if (ndmiMean != null && (ndmiMean < 0.02 || (deltaNdmi != null && deltaNdmi <= -0.08)) && (rain7d == null || rain7d < 25)) {
+  const prevDry = prevClear?.ndmi_mean != null && Number(prevClear.ndmi_mean) < 0.03
+  if (
+    ndmiMean != null &&
+    (ndmiMean < 0.02 || (deltaNdmi != null && deltaNdmi <= -0.08) || ndmiMean <= baselineNdmi - 0.12) &&
+    (rain7d == null || rain7d < 25)
+  ) {
+    const confirmedDry = multiPassConfirmed || (prevDry && ndmiMean < 0.02)
     return {
       anomalyType: 'water_stress',
-      severity: ndmiMean < -0.03 ? 'alert' : 'watch',
-      confidence: 0.78,
+      severity: ndmiMean < -0.03 && confirmedDry ? 'alert' : 'watch',
+      confidence: confirmedDry ? 0.8 : 0.68,
       zScoreNdvi: zScore,
       deltaNdvi,
       deltaNdmi,
       ndviMean,
       ndmiMean,
       spatialStdNdvi: spatialStd,
+      baselineNdvi,
+      baselineNdmi,
+      baselineSource,
+      multiPassConfirmed: confirmedDry,
+      sufficientData: true,
       seasonalNote,
-      ruleSummary: `ความชื้นทรงพุ่ม NDMI อยู่ที่ ${ndmiMean.toFixed(2)} ร่วมกับปริมาณฝน 7 วัน ${rain7d != null ? `${rain7d} มม.` : 'ต่ำ'}`,
+      ruleSummary: `ความชื้นทรงพุ่ม NDMI อยู่ที่ ${ndmiMean.toFixed(2)} (ฐาน ${baselineNdmi.toFixed(2)}) ร่วมกับฝน 7 วัน ${rain7d != null ? `${rain7d} มม.` : 'ต่ำ'}`,
       recommendedActions: ['คลุมโคนรักษาความชื้นและหลีกเลี่ยงการใส่ปุ๋ยเคมีขณะดินแห้งจัด'],
       detectedDate: latest.observed_date,
     }
   }
 
-  if ((zScore != null && zScore <= -1.5) || (deltaNdvi != null && deltaNdvi <= -0.09)) {
-    const severity = (zScore != null && zScore <= -2.2) || (deltaNdvi != null && deltaNdvi <= -0.15) ? 'alert' : 'watch'
+  if (
+    (zScore != null && zScore <= -1.5) ||
+    (deltaNdvi != null && deltaNdvi <= -0.09) ||
+    (baselinePctDiff != null && baselinePctDiff <= -14)
+  ) {
+    const strongDrop =
+      (zScore != null && zScore <= -2.2) ||
+      (deltaNdvi != null && deltaNdvi <= -0.15) ||
+      (baselinePctDiff != null && baselinePctDiff <= -22)
+    const severity = strongDrop && multiPassConfirmed ? 'alert' : 'watch'
     return {
       anomalyType: 'canopy_decline',
       severity,
-      confidence: 0.8,
+      confidence: multiPassConfirmed ? 0.84 : 0.68,
       zScoreNdvi: zScore,
       deltaNdvi,
       deltaNdmi,
       ndviMean,
       ndmiMean,
       spatialStdNdvi: spatialStd,
+      baselineNdvi,
+      baselineNdmi,
+      baselineSource,
+      multiPassConfirmed,
+      sufficientData: true,
       seasonalNote,
-      ruleSummary: `ค่า NDVI เฉลี่ยลดลงเหลือ ${ndviMean.toFixed(2)} (เปลี่ยนแปลง ${deltaNdvi?.toFixed(2) ?? '-'}, Z=${zScore ?? '-'})`,
-      recommendedActions: ['ตรวจอาการใบร่วงหรือใบเหลืองในแปลง และทบทวนรอบการใส่ปุ๋ยล่าสุด'],
+      ruleSummary: `ค่า NDVI เฉลี่ยลดลงเหลือ ${ndviMean.toFixed(2)} (เทียบค่าฐาน ${baselineNdvi.toFixed(2)}: ${baselinePctDiff ?? '-'}%, Z=${zScore ?? '-'})`,
+      recommendedActions: ['ตรวจอาการใบร่วงหรือใบเหลืองในแปลง (ไม่ใช่คำวินิจฉัยโรคจนกว่าจะเดินตรวจจริง) และทบทวนรอบการใส่ปุ๋ยล่าสุด'],
       detectedDate: latest.observed_date,
     }
   }
@@ -201,8 +324,13 @@ function analyzeDeterministic(
     ndviMean,
     ndmiMean,
     spatialStdNdvi: spatialStd,
+    baselineNdvi,
+    baselineNdmi,
+    baselineSource,
+    multiPassConfirmed: false,
+    sufficientData: true,
     seasonalNote,
-    ruleSummary: `ค่า NDVI ${ndviMean.toFixed(2)} และ NDMI ${ndmiMean?.toFixed(2) ?? '-'} อยู่ในเกณฑ์ปกติ`,
+    ruleSummary: `ค่า NDVI ${ndviMean.toFixed(2)} (ฐานแปลง ${baselineNdvi.toFixed(2)}) และ NDMI ${ndmiMean?.toFixed(2) ?? '-'} อยู่ในเกณฑ์ปกติ`,
     recommendedActions: ['ดูแลแปลงตามปกติและติดตามรอบดาวเทียมถัดไป'],
     detectedDate: latest.observed_date,
   }
@@ -389,32 +517,51 @@ ${logsSummary ? `กิจกรรมล่าสุดในสวน:\n${logs
 
     const fallbackExplanation = `${stats.ruleSummary}\n• ปัจจัยฤดูกาล: ${stats.seasonalNote}\n• คำแนะนำ: ${stats.recommendedActions[0] ?? 'ติดตามแปลงตามรอบปกติ'}`
 
-    const { data: savedEvent, error: saveErr } = await authClient
+    const basePayload = {
+      plot_id: plotId,
+      user_id: userId,
+      detected_date: stats.detectedDate,
+      anomaly_type: stats.anomalyType,
+      severity: stats.severity,
+      confidence: stats.confidence,
+      z_score_ndvi: stats.zScoreNdvi,
+      delta_ndvi: stats.deltaNdvi,
+      delta_ndmi: stats.deltaNdmi,
+      ndvi_mean: stats.ndviMean,
+      ndmi_mean: stats.ndmiMean,
+      spatial_std_ndvi: stats.spatialStdNdvi,
+      seasonal_note: stats.seasonalNote,
+      rule_summary: stats.ruleSummary,
+      ai_explanation: aiExplanation ?? fallbackExplanation,
+      recommended_actions: stats.recommendedActions,
+      source_mode: latestRow.source_mode,
+      is_demo: latestRow.is_demo,
+    }
+
+    let insertRes = await authClient
       .from('anomaly_events')
       .insert({
-        plot_id: plotId,
-        user_id: userId,
-        detected_date: stats.detectedDate,
-        anomaly_type: stats.anomalyType,
-        severity: stats.severity,
-        confidence: stats.confidence,
-        z_score_ndvi: stats.zScoreNdvi,
-        delta_ndvi: stats.deltaNdvi,
-        delta_ndmi: stats.deltaNdmi,
-        ndvi_mean: stats.ndviMean,
-        ndmi_mean: stats.ndmiMean,
-        spatial_std_ndvi: stats.spatialStdNdvi,
-        seasonal_note: stats.seasonalNote,
-        rule_summary: stats.ruleSummary,
-        ai_explanation: aiExplanation ?? fallbackExplanation,
-        recommended_actions: stats.recommendedActions,
-        source_mode: latestRow.source_mode,
-        is_demo: latestRow.is_demo,
+        ...basePayload,
+        baseline_ndvi: stats.baselineNdvi,
+        baseline_ndmi: stats.baselineNdmi,
+        baseline_source: stats.baselineSource,
+        processing_version: GEOAI_PROCESSING_VERSION,
+        multi_pass_confirmed: stats.multiPassConfirmed,
+        sufficient_data: stats.sufficientData,
       })
       .select('*')
       .single()
 
-    if (saveErr) throw saveErr
+    if (insertRes.error && insertRes.error.message.toLowerCase().includes('column')) {
+      insertRes = await authClient
+        .from('anomaly_events')
+        .insert(basePayload)
+        .select('*')
+        .single()
+    }
+
+    if (insertRes.error) throw insertRes.error
+    const savedEvent = insertRes.data
 
     await recordLog(authClient, { userId, status: 'ok', latencyMs: Date.now() - reqStart, modelUsed })
 

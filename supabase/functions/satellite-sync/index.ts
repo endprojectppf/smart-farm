@@ -279,11 +279,11 @@ serve(async (req) => {
           const obsDate = new Date(Date.now() - i * 10 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
           const month = Number.parseInt(obsDate.slice(5, 7), 10)
           const winterDip = plot.crop_type === 'rubber' && plot.rubber_phase !== 'immature' && month >= 1 && month <= 3 ? -0.14 : 0
-          const anomalyDip = i === 0 && injectDip ? -0.12 : 0
+          const anomalyDip = i <= 1 && injectDip ? -0.12 : 0
           const wave = Math.sin((seed + i) * 0.9) * 0.025
           const ndviMean = roundNum(Math.max(0.2, Math.min(0.9, baseNdvi + wave + winterDip + anomalyDip)), 4) ?? 0.65
-          const ndviStd = roundNum(i === 0 && injectDip ? 0.155 : 0.055 + (i % 3) * 0.01, 4) ?? 0.06
-          const ndmiMean = roundNum(Math.max(-0.1, Math.min(0.5, baseNdmi + wave * 0.8 + (i === 0 && injectDip ? -0.09 : 0))), 4) ?? 0.12
+          const ndviStd = roundNum(i === 0 && injectDip ? 0.155 : i === 1 && injectDip ? 0.12 : 0.055 + (i % 3) * 0.01, 4) ?? 0.06
+          const ndmiMean = roundNum(Math.max(-0.1, Math.min(0.5, baseNdmi + wave * 0.8 + (i <= 1 && injectDip ? -0.09 : 0))), 4) ?? 0.12
           const cloudPct = roundNum(10 + ((seed + i * 7) % 24), 2) ?? 15
           const validRatio = roundNum(1 - cloudPct / 100, 4) ?? 0.85
 
@@ -298,7 +298,16 @@ serve(async (req) => {
                 cloud_cover_pct: cloudPct,
                 valid_pixel_ratio: validRatio,
                 source_mode: 'demo_synthetic',
-                metadata: { demo: true, note: 'Synthetic demo scene (CDSE secret not configured)' },
+                metadata: {
+                  demo: true,
+                  processing_version: 's2-l2a-v3.2-demo',
+                  ndvi_bands: 'B08 (10m NIR), B04 (10m Red) [จำลอง]',
+                  ndmi_bands: 'B08 (10m NIR), B11 (20m SWIR -> 10m resampled) [จำลอง]',
+                  scl_masked_classes: [1, 3, 8, 9, 10],
+                  resampling_note: 'NDMI ใช้อ้างอิง B11 (20m) ปรับเป็นกริด ~10m',
+                  quality_status: validRatio >= 0.4 ? 'sufficient' : 'insufficient_valid_pixels',
+                  note: 'Synthetic demo scene (CDSE secret not configured)',
+                },
               },
               { onConflict: 'plot_id,acquired_date,source_mode' },
             )
@@ -457,7 +466,8 @@ serve(async (req) => {
 
         const totalPx = Number(ndviStats.sampleCount ?? item.outputs?.dataMask?.bands?.B0?.stats?.totalCount ?? 1)
         const noDataPx = Number(ndviStats.noDataCount ?? 0)
-        const validRatio = totalPx > 0 ? Math.max(0, Math.min(1, (totalPx - noDataPx) / totalPx)) : 0
+        const validPx = Math.max(0, totalPx - noDataPx)
+        const validRatio = totalPx > 0 ? Math.max(0, Math.min(1, validPx / totalPx)) : 0
         const cloudPct = roundNum((1 - validRatio) * 100, 2) ?? 0
 
         const { data: scene } = await authClient
@@ -473,7 +483,17 @@ serve(async (req) => {
               source_mode: 'cdse',
               preview_storage_path: previewStoragePath,
               bbox,
-              metadata: { interval: item.interval },
+              metadata: {
+                interval: item.interval,
+                processing_version: 's2-l2a-v3.2',
+                ndvi_bands: 'B08 (10m NIR), B04 (10m Red)',
+                ndmi_bands: 'B08 (10m NIR), B11 (20m SWIR -> ~10m resampled)',
+                scl_masked_classes: [1, 3, 8, 9, 10],
+                resampling_note: 'B11 (20m) ถูก resample โดย CDSE Statistical API ที่กริด 0.0001° (~10 ม.)',
+                sample_count: totalPx,
+                valid_pixel_count: validPx,
+                quality_status: validRatio >= 0.4 ? 'sufficient' : 'insufficient_valid_pixels',
+              },
             },
             { onConflict: 'plot_id,acquired_date,source_mode' },
           )

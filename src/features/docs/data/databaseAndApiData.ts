@@ -8,6 +8,12 @@ export const MIGRATIONS_LIST = [
   { order: 5, file: 'supabase/migrations/004_storage_case_photos.sql', desc: 'ตั้งนโยบาย RLS บน storage.objects สำหรับ bucket case-photos (ดูได้ทุกคน, อัปโหลด/ลบเฉพาะโฟลเดอร์เจ้าของ)' },
   { order: 6, file: 'supabase/migrations/005_crops_calculator.sql', desc: 'สร้างตาราง crops พร้อม RLS (ทุกคนอ่านได้, แอดมินแก้ไข) และ Seed ข้อมูลพืชไทย 22 ชนิดพร้อมค่าแนะนำเครื่องคำนวณ' },
   { order: 7, file: 'supabase/migrations/006_admin_approvals.sql', desc: 'เพิ่มฟิลด์ approval_status, rejection_reason, submitted_by, previous_snapshot, สร้างตาราง approval_logs และ RPC 3 ตัวของแอดมิน' },
+  { order: 8, file: 'supabase/migrations/007_phase1_security_telemetry.sql', desc: 'จำกัด usage_stats เฉพาะสมาชิก, สร้าง telemetry_events (PII stripped), ai_request_logs, RPC get_admin_analytics_summary / get_admin_system_health' },
+  { order: 9, file: 'supabase/migrations/008_phase2_gis_postgis.sql', desc: 'เปิด PostGIS, สร้างตาราง farm_plots (polygon, centroid, calculated_area_rai), GIST index และ Trigger ซิงค์ gardens' },
+  { order: 10, file: 'supabase/migrations/009_phase3_4_5_satellite_geoai.sql', desc: 'สร้าง 5 ตารางดาวเทียม+GeoAI, Private Bucket satellite-previews และ get_admin_satellite_overview()' },
+  { order: 11, file: 'supabase/migrations/010_phase6_rubber_kb.sql', desc: 'Seed พืชนำร่องภาคใต้ (ยางพารา RRIM 600/RRIT 251/PB 235, ปาล์มน้ำมัน), โรคยางภาคใต้ 3 โรค และ growth_metrics' },
+  { order: 12, file: 'supabase/migrations/011_phase8_trim_library_4_plants.sql', desc: 'คงพืชในคลังความรู้ /library ไว้ 4 ชนิดหลัก (ยางพารา, ปาล์มน้ำมัน, ทุเรียน, มะม่วง — สอดคล้อง seed/plants.sql และ 005)' },
+  { order: 13, file: 'supabase/migrations/012_technical_review_geoai_quality.sql', desc: 'REVOKE/GRANT RPC อนุมัติ, ปรับ case-photos และ garden-photos เป็น Private Buckets, เพิ่ม Baseline metadata และระบบตรวจคุณภาพ Ground Truth ภาคสนาม' },
 ]
 
 export const DB_TABLES: DbTableDoc[] = [
@@ -185,8 +191,9 @@ export const SQL_FUNCTIONS_AND_BUCKETS = {
     { name: 'process_approval(p_item_type, p_item_id, p_action, p_reason)', file: '006', role: 'RPC Transaction เดียว: ตรวจ is_admin(), บังคับเหตุผลเมื่อ rejected, อัปเดตตารางเป้าหมาย, อัปเดต kb_approved, Insert approval_logs และแจ้งเตือนเข้า mock_notifications' },
   ],
   buckets: [
-    { name: 'garden-photos', access: 'Public Bucket (003_garden.sql)', policy: 'ทุกคนดูรูปได้ (SELECT); เฉพาะ auth.uid()::text = folder แรก เท่านั้นที่อัปโหลด/แก้ไข/ลบได้' },
-    { name: 'case-photos', access: 'Public Bucket (004_storage_case_photos.sql)', policy: 'ทุกคนดูรูปได้ (SELECT); เฉพาะ auth.uid()::text = folder แรก เท่านั้นที่อัปโหลด/ลบได้' },
+    { name: 'garden-photos', access: 'Private Bucket (012 ปรับจาก Public ใน 003)', policy: 'อ่าน/อัปโหลด/แก้ไข/ลบ เฉพาะ auth.uid()::text = folder แรก หรือ is_admin() (ใช้ Signed URL)' },
+    { name: 'case-photos', access: 'Private Bucket (012 ปรับจาก Public ใน 004)', policy: 'อ่าน/อัปโหลด/ลบ เฉพาะ auth.uid()::text = folder แรก หรือ is_admin() (ใช้ Signed URL)' },
+    { name: 'satellite-previews', access: 'Private Bucket (009)', policy: 'เก็บภาพพรีวิว NDVI และภาพตรวจภาคสนาม — อ่าน/อัปโหลดเฉพาะเจ้าของหรือ is_admin()' },
   ],
 }
 

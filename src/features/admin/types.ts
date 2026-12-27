@@ -70,17 +70,39 @@ export interface AdminSatelliteJobRow {
   finished_at: string | null
 }
 
+export interface AdminObservationRow {
+  id: string
+  plot_name: string
+  anomaly_type: string | null
+  severity: string | null
+  verdict: 'confirmed_issue' | 'false_alarm_normal' | 'uncertain'
+  observation_category?: string | null
+  review_status?: 'pending_review' | 'validated_ground_truth' | 'rejected_noisy'
+  observed_symptoms: string
+  sub_location_note?: string
+  observed_at: string
+  created_at: string
+  review_note?: string | null
+}
+
 export interface AdminSatelliteOverview {
   total_plots: number
   polygon_plots: number
   scenes_real: number
   scenes_demo: number
+  total_scenes_30d?: number
+  sufficient_scenes_30d?: number
   jobs_completed_30d: number
   jobs_failed_30d: number
   open_alerts: number
+  anomalies_30d?: number
   observations_confirmed: number
   observations_false_alarm: number
+  observations_pending_review?: number
+  observations_validated_total?: number
+  observations_rejected_noisy?: number
   recent_jobs: AdminSatelliteJobRow[]
+  recent_observations?: AdminObservationRow[]
 }
 
 export type ApprovalItemType = 'variety' | 'disease' | 'diagnosis_case'

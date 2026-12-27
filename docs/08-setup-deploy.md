@@ -23,7 +23,7 @@
    - `VITE_SUPABASE_URL` (ใส่เฉพาะ Project URL เช่น `https://<project-ref>.supabase.co` **ห้ามมี `/rest/v1/` ต่อท้าย**)
    - `VITE_SUPABASE_ANON_KEY` (Anon/Publishable key)
 3. รันโหมดพัฒนา: `npm run dev` (เปิด `http://localhost:5173`)
-4. ตรวจโค้ดก่อน Deploy: `npm run lint` → `npx tsc --noEmit` → `npm run build`
+4. ตรวจโค้ดและทดสอบอัตโนมัติก่อน Deploy: `npm test` → `npm run lint` → `npx tsc --noEmit` → `npm run build`
 
 ---
 
@@ -41,7 +41,8 @@
    10. `supabase/migrations/009_phase3_4_5_satellite_geoai.sql` (ดาวเทียม, NDVI/NDMI, GeoAI, Field Observations, Private Bucket `satellite-previews`)
    11. `supabase/migrations/010_phase6_rubber_kb.sql` (คลังความรู้พืชนำร่องยางพาราภาคใต้, ปาล์มน้ำมัน, โรคยาง และ `growth_metrics`)
    12. `supabase/migrations/011_phase8_trim_library_4_plants.sql` (คงพืชในคลังความรู้ไว้ 4 ชนิด: ยางพารา, ปาล์มน้ำมัน, ทุเรียน, มะม่วง)
-2. เปิด **Storage** ตรวจสอบ Buckets: `garden-photos` (Public), `case-photos` (Public), และ `satellite-previews` (Private — สร้างอัตโนมัติใน `009`)
+   13. `supabase/migrations/012_technical_review_geoai_quality.sql` (ปิด Private Buckets `case-photos`/`garden-photos`, สิทธิ์ RPC, Baseline metadata, และคิวตรวจสอบคุณภาพ Ground Truth)
+2. เปิด **Storage** ตรวจสอบ Buckets: `garden-photos` (Private ตั้งแต่ `012`), `case-photos` (Private ตั้งแต่ `012`), และ `satellite-previews` (Private — สร้างอัตโนมัติใน `009`)
 3. เปิด **Authentication > Providers > Email** ปิด **Confirm email** (หากต้องการให้สมัครแล้วใช้งานได้ทันทีโดยไม่ต้องกดลิงก์ในอีเมล)
 4. ตั้งแอดมินคนแรก (หลังสมัครสมาชิกผ่าน `/auth` แล้ว):
    ```sql

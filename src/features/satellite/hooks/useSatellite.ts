@@ -7,7 +7,13 @@ import {
   submitFieldObservation,
   syncSatelliteForPlot,
 } from '../api'
-import type { FarmCropType, FieldVerdict, RubberPhase, VegetationIndex } from '../../../types/db'
+import type {
+  FarmCropType,
+  FieldVerdict,
+  ObservationCategory,
+  RubberPhase,
+  VegetationIndex,
+} from '../../../types/db'
 
 const SATELLITE_KEY = ['satellite'] as const
 
@@ -70,7 +76,10 @@ export function useFieldObservationMutation() {
       plotId: string
       userId: string
       verdict: FieldVerdict
+      observationCategory?: ObservationCategory
       observedSymptoms: string
+      subLocationNote?: string
+      photoFile?: File | null
       notes: string
     }) => submitFieldObservation(params),
     onSuccess: () => {

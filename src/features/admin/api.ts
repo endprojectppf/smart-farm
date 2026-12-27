@@ -1,3 +1,4 @@
+import { resolvePrivateStorageUrl } from '../../lib/storageUrl'
 import { isSupabaseConfigured, supabase } from '../../lib/supabase'
 import type { Disease, Plant } from '../../types/db'
 import type {
@@ -88,12 +89,19 @@ export async function fetchAdminSatelliteOverview(): Promise<AdminSatelliteOverv
       polygon_plots: 0,
       scenes_real: 0,
       scenes_demo: 0,
+      total_scenes_30d: 0,
+      sufficient_scenes_30d: 0,
       jobs_completed_30d: 0,
       jobs_failed_30d: 0,
       open_alerts: 0,
+      anomalies_30d: 0,
       observations_confirmed: 0,
       observations_false_alarm: 0,
+      observations_pending_review: 0,
+      observations_validated_total: 0,
+      observations_rejected_noisy: 0,
       recent_jobs: [],
+      recent_observations: [],
     }
   }
   const { data, error } = await supabase.rpc('get_admin_satellite_overview')
@@ -101,10 +109,31 @@ export async function fetchAdminSatelliteOverview(): Promise<AdminSatelliteOverv
   return data as AdminSatelliteOverview
 }
 
+export async function reviewFieldObservation(params: {
+  obsId: string
+  reviewStatus: 'validated_ground_truth' | 'rejected_noisy' | 'pending_review'
+  reviewNote?: string
+}): Promise<void> {
+  const { error } = await supabase.rpc('review_field_observation', {
+    p_obs_id: params.obsId,
+    p_review_status: params.reviewStatus,
+    p_review_note: params.reviewNote?.trim() || null,
+  })
+  if (error) throw error
+}
+
 export async function fetchApprovalQueue(): Promise<ApprovalQueueItem[]> {
   const { data, error } = await supabase.rpc('get_admin_approval_queue')
   if (error) throw error
-  return (data ?? []) as ApprovalQueueItem[]
+  const items = (data ?? []) as ApprovalQueueItem[]
+  return await Promise.all(
+    items.map(async (item) => ({
+      ...item,
+      image_url: item.image_url
+        ? await resolvePrivateStorageUrl(item.image_url, 'case-photos')
+        : null,
+    })),
+  )
 }
 
 export async function fetchApprovalLogs(

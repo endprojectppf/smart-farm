@@ -327,8 +327,15 @@ export type AnomalyType =
   | 'patch_stress'
   | 'cloudy_uncertain'
 export type AnomalySeverity = 'normal' | 'watch' | 'alert' | 'critical'
-export type AnomalyStatus = 'open' | 'verified_issue' | 'verified_normal' | 'dismissed'
+export type AnomalyStatus = 'open' | 'acknowledged' | 'verified_issue' | 'verified_normal' | 'dismissed'
 export type FieldVerdict = 'confirmed_issue' | 'false_alarm_normal' | 'uncertain'
+export type ObservationCategory =
+  | 'no_issue'
+  | 'wintering'
+  | 'yellow_leaf'
+  | 'localized_damage'
+  | 'uncertain'
+export type ObservationReviewStatus = 'pending_review' | 'validated_ground_truth' | 'rejected_noisy'
 
 export interface SatelliteScene {
   id: string
@@ -403,6 +410,12 @@ export interface AnomalyEvent {
   source_mode: SatelliteSourceMode
   is_demo: boolean
   status: AnomalyStatus
+  baseline_ndvi?: number | null
+  baseline_ndmi?: number | null
+  baseline_source?: string | null
+  processing_version?: string | null
+  multi_pass_confirmed?: boolean
+  sufficient_data?: boolean
   created_at: string
 }
 
@@ -412,8 +425,15 @@ export interface FieldObservation {
   plot_id: string
   user_id: string
   verdict: FieldVerdict
+  observation_category?: ObservationCategory
   observed_symptoms: string | null
+  sub_location_note?: string | null
+  photo_path?: string | null
   notes: string | null
+  review_status?: ObservationReviewStatus
+  reviewed_by?: string | null
+  reviewed_at?: string | null
+  review_note?: string | null
   observed_at: string
   created_at: string
 }

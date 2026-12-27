@@ -51,3 +51,21 @@
    - `LedgerPage` รองรับการผูก/กรองรายรับ-รายจ่ายรายแปลง (`garden_id`) ทั้งแบบกรอกเองและผ่านระบบเสียง พร้อมทางลัดจาก `GardenDetailPage`
    - `PlotAnalysisSection` เพิ่มปุ่มส่งบริบทแปลงไปยัง `/chat`, คัดลอกรายงาน, และพิมพ์รายงาน
 4. **Code Splitting (`src/App.tsx`)**: แยก lazy-load หน้าย่อยทั้งหมดเพื่อลดขนาด Bundle เริ่มต้นบนมือถือ
+
+---
+
+## 12.5 การปรับปรุงตาม Technical Review: GeoAI Quality, Baseline & Security (`012`)
+1. **Security & Private Storage (`012_technical_review_geoai_quality.sql`, `src/lib/storageUrl.ts`)**:
+   - กำหนด `REVOKE ALL ... FROM PUBLIC; GRANT EXECUTE ... TO authenticated` ให้ RPC อนุมัติทั้งหมดใน `006`
+   - ปรับ `case-photos` และ `garden-photos` เป็น Private Buckets (`public = false`) พร้อม Policy อ่าน/เขียนเฉพาะเจ้าของหรือ Admin และใช้ Signed URL + `storage://` reference ฝั่ง Frontend
+2. **Satellite Provenance & Band Resolution (`satellite-sync`, `PlotAnalysisSection`)**:
+   - บันทึกและแสดง Scene ID, `processing_version`, ความละเอียดแบนด์ (`NDVI: B08/B04 10m`, `NDMI: B08 10m + B11 20m resampled -> ~10m`), SCL masked classes (`[1,3,8,9,10]`), และตัวบ่งชี้ความเพียงพอของพิกเซล (`>= 40%`)
+3. **Context-Aware Plot Baseline & Multi-Pass Confirmation (`src/lib/geoai.ts`, `geoai-analyze`)**:
+   - ใช้ Median จากรอบปลอดเมฆของแปลงเดียวกัน (แยก `same_plot_same_season`, `same_plot_history`, `crop_phase_default`) + Multi-pass persistence (`>= 2` รอบ) ลด False Alarm
+   - ไม่เหมารวมช่วงผลัดใบ (ม.ค.–มี.ค.) เป็นปกติหาก `SD >= 0.14` และค่าลดลงแรง พร้อมข้อความกำกับชัดว่า GeoAI ใช้จัดลำดับความสำคัญที่ควรติดตาม ไม่ใช่คำวินิจฉัยโรค
+4. **Structured Field Observation QC & Admin Quality Analytics (`PlotAnalysisSection`, `AdminSatelliteMonitorPanel`)**:
+   - ฟอร์มภาคสนามรองรับหมวดหมู่มาตรฐาน 5 แบบ, ระบุจุดย่อย, แนบภาพจุดตรวจ, และแสดงสถานะ `review_status`
+   - Admin แยกแดชบอร์ด **Platform Analytics** ออกจาก **GeoAI Quality Analytics** และมีคิวตรวจอนุมัติ Ground Truth (`review_field_observation()`) ก่อนนำไปคำนวณ Precision จริง
+5. **Automated Test Suite (`tests/*.test.ts`, `npm test`)**:
+   - เพิ่มการทดสอบอัตโนมัติด้วย `node --test` ครอบคลุม `calc`, `geo`, `geolocation`, `storageUrl`, `geoai`, และ Security/RLS Contract (14 กรณี)
+6. **Doc-Code Consistency (`plants`)**: ยืนยันตามโค้ดและ SQL จริงว่าฐานข้อมูลคลังความรู้ใช้พืช 4 ชนิด (`ยางพารา`, `ปาล์มน้ำมัน`, `ทุเรียน`, `มะม่วง`) และอัปเดตสถานะ `011` กับ `012` ให้ตรงกัน

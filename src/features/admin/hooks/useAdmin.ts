@@ -16,6 +16,7 @@ import {
   fetchApprovalLogs,
   fetchApprovalQueue,
   processApprovalAction,
+  reviewFieldObservation,
 } from '../api'
 import type { ApprovalItemType } from '../types'
 
@@ -91,6 +92,21 @@ export function useAdminSatelliteOverviewQuery() {
   return useQuery({
     queryKey: [...ADMIN_KEY, 'satellite-overview'],
     queryFn: fetchAdminSatelliteOverview,
+  })
+}
+
+export function useReviewFieldObservationMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (params: {
+      obsId: string
+      reviewStatus: 'validated_ground_truth' | 'rejected_noisy' | 'pending_review'
+      reviewNote?: string
+    }) => reviewFieldObservation(params),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...ADMIN_KEY, 'satellite-overview'] })
+      void queryClient.invalidateQueries({ queryKey: ['satellite'] })
+    },
   })
 }
 
