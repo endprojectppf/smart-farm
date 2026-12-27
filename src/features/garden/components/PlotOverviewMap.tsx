@@ -24,6 +24,8 @@ export interface OverviewPlotFeature {
 interface PlotOverviewMapProps {
   plots: OverviewPlotFeature[]
   heightClassName?: string
+  rasterOverlayUrl?: string | null
+  rasterOverlayBounds?: [[number, number], [number, number]] | null
   onSelectGarden?: (gardenId: string) => void
 }
 
@@ -81,6 +83,8 @@ function createSafePopupNode(
 export function PlotOverviewMap({
   plots,
   heightClassName = 'h-[260px] sm:h-[320px]',
+  rasterOverlayUrl = null,
+  rasterOverlayBounds = null,
   onSelectGarden,
 }: PlotOverviewMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -158,13 +162,20 @@ export function PlotOverviewMap({
       }
     })
 
+    if (rasterOverlayUrl && rasterOverlayBounds) {
+      L.imageOverlay(rasterOverlayUrl, rasterOverlayBounds, {
+        opacity: 0.78,
+        interactive: false,
+      }).addTo(group)
+    }
+
     if (allCoords.length > 0) {
       const bounds = L.latLngBounds(allCoords)
       map.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 })
     } else {
       map.setView(SOUTH_THAILAND_CENTER, 7)
     }
-  }, [plots])
+  }, [plots, rasterOverlayUrl, rasterOverlayBounds])
 
   return (
     <div className="space-y-2">

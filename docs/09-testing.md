@@ -31,3 +31,17 @@
 
 ## 9.2 ชุดทดสอบเฉพาะฟีเจอร์ใหม่
 ดูรายการทดสอบละเอียด 12 กรณีของ **ปุ่มพูดในบัญชีครัวเรือน** ได้ที่ [03-features/ledger-voice.md](./03-features/ledger-voice.md)
+
+---
+
+## 9.3 ชุดทดสอบ Smart Farm Intelligence Platform (Phase 1–7)
+
+| รหัส | ฟีเจอร์ / เฟส | ขั้นตอนการทดสอบ | ผลลัพธ์ที่คาดหวัง | สถานะ |
+|---|---|---|---|---|
+| T-15 | Dual Workspace & Telemetry (Phase 1) | รีเฟรช `/` หลายครั้งแล้วเปิด `/admin?section=analytics` | แสดง `AdminLayout` เต็มจอพร้อม Sidebar (ไม่มี `BottomNav`), ค่า `DAU` นับ 1 ครั้ง/วัน/session และไม่แสดงอีเมลผู้ใช้ | ☐ |
+| T-16 | Security Guard Edge Functions (Phase 1) | เรียก `/functions/v1/chat` หรือ `satellite-sync` โดยใช้เพียง `anon_key` ไม่มี User JWT | ปฏิเสธ `401 Unauthorized` พร้อมข้อความภาษาไทย | ☐ |
+| T-17 | GIS Plot Polygon & PostGIS (Phase 2) | เข้า `/garden/new` วาด 4 จุดบนแผนที่ดาวเทียมและกด `"ดึงชื่อตำบล/อำเภอ/จังหวัด"` | คำนวณ `calculated_area_rai` และ `centroid` อัตโนมัติ, บันทึก `farm_plots` และซิงค์ `gardens` | ☐ |
+| T-18 | Satellite Sync (Demo vs Live CDSE) (Phase 3–4) | เข้า `/analysis` กด `"ดึงข้อมูลดาวเทียม"` ตอนยังไม่ตั้ง CDSE Secret และกด `"ทดลองโหมดสาธิต"` | แจ้งชัดเจนว่ายังไม่ตั้งค่า `CDSE_CLIENT_ID`/`CDSE_CLIENT_SECRET`; เมื่อใช้ Demo Mode ต้องแสดงป้าย **"โหมดสาธิต (Demo Mode)"** ทุกจุดและวาดกราฟ NDVI/NDMI เทียบฝนได้ | ☐ |
+| T-19 | GeoAI 3 ชั้น & Field Feedback (Phase 5) | กด `"วิเคราะห์ด้วย GeoAI"` บนแปลงยางช่วง ม.ค.–มี.ค. และส่งผลตรวจภาคสนาม | แยกฤดูผลัดใบเป็น `seasonal_wintering` ได้ถูกต้อง, แสดง `Z-score`/`Delta` และบันทึก `field_observations` อัปเดตสถานะ `anomaly_events` | ☐ |
+| T-20 | Context-Aware Chat & Rubber KB (Phase 5–6) | เปิด `/library` เลือก `ยางพารา` และลองถาม `/chat` เรื่องสุขภาพแปลง | `/library/:id` แสดงกราฟ Recharts จาก `growth_metrics` และคู่มือ NDVI/NDMI; `/chat` ตอบโดยอ้างอิงค่า NDVI/NDMI ล่าสุดของแปลงจริง | ☐ |
+| T-21 | Admin Satellite Monitor (Phase 7) | เข้า `/admin?section=satellite` | แสดงจำนวนแปลงที่มี Polygon, แยกนับฉาก `cdse` กับ `demo_synthetic`, อัตราสำเร็จ `analysis_jobs` และความแม่นยำจาก `field_observations` | ☐ |

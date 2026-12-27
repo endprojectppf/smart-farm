@@ -17,14 +17,23 @@ import { GardenFormPage } from './features/garden/components/GardenFormPage'
 import { GardenListPage } from './features/garden/components/GardenListPage'
 import { LedgerPage } from './features/ledger/components/LedgerPage'
 import { LibraryPage } from './features/library/components/LibraryPage'
-import { PlantDetailPage } from './features/library/components/PlantDetailPage'
 import { PlannerPage } from './features/planner/components/PlannerPage'
 import { SettingsPage } from './features/settings/components/SettingsPage'
 import { WeatherPage } from './features/weather/components/WeatherPage'
 
-// แยก Bundle ของหน้าหนัก (Mermaid/Docs, Admin Workspace และหน้าเก่า) ด้วย Lazy Loading
+// แยก Bundle ของหน้าหนัก (Mermaid/Docs, Charts, Admin Workspace และหน้าเก่า) ด้วย Lazy Loading
+const PlantDetailPage = lazy(() =>
+  import('./features/library/components/PlantDetailPage').then((m) => ({
+    default: m.PlantDetailPage,
+  })),
+)
 const AdminPage = lazy(() =>
   import('./features/admin/components/AdminPage').then((m) => ({ default: m.AdminPage })),
+)
+const PlotAnalysisPage = lazy(() =>
+  import('./features/satellite/components/PlotAnalysisPage').then((m) => ({
+    default: m.PlotAnalysisPage,
+  })),
 )
 const DocsPage = lazy(() =>
   import('./features/docs/components/DocsPage').then((m) => ({ default: m.DocsPage })),
@@ -64,7 +73,14 @@ export function App() {
               <Route element={<UserLayout />}>
                 <Route index element={<HomePage />} />
                 <Route path="/library" element={<LibraryPage />} />
-                <Route path="/library/:id" element={<PlantDetailPage />} />
+                <Route
+                  path="/library/:id"
+                  element={
+                    <Suspense fallback={<RouteLoadingFallback />}>
+                      <PlantDetailPage />
+                    </Suspense>
+                  }
+                />
                 <Route
                   path="/doctor"
                   element={
@@ -123,6 +139,26 @@ export function App() {
                   element={
                     <RequireAuth>
                       <GardenFormPage />
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="/analysis"
+                  element={
+                    <RequireAuth>
+                      <Suspense fallback={<RouteLoadingFallback />}>
+                        <PlotAnalysisPage />
+                      </Suspense>
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="/plots/:plotId/analysis"
+                  element={
+                    <RequireAuth>
+                      <Suspense fallback={<RouteLoadingFallback />}>
+                        <PlotAnalysisPage />
+                      </Suspense>
                     </RequireAuth>
                   }
                 />

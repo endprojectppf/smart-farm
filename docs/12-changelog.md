@@ -29,3 +29,14 @@
 7. **ระบบ Admin ส่วนอนุมัติ**: เพิ่ม migration `006_admin_approvals.sql` (`approval_logs`, `get_admin_approval_queue`, `get_admin_approval_logs`, `process_approval`), `ApprovalQueueTable` (ค้นหา/กรอง/เรียง/แบ่งหน้า), `ApprovalDetailModal` (รูปขยาย, ดาวน์โหลด `.json`, ข้อมูลผู้ส่ง, ก่อน/หลัง, บังคับเหตุผลปฏิเสธ, กดก่อนหน้า/ถัดไป), และแจ้งผลในหน้าเคสของผู้ใช้
 8. **ปรับปรุงประสิทธิภาพ AI (`chat` & `diagnose`)**: ตั้ง `thinkingConfig` ต่ำสุด, `maxOutputTokens: 2048`, `chat` แบบ SSE streaming + ส่งประวัติ 8 ข้อความล่าสุด + ปุ่ม `"ล้างแชต"`, `diagnose` ย่อรูป JPEG ≤ 1024px พร้อม `console.time` และ Fallback โมเดลอัตโนมัติ
 9. **หน้าแรก (`/`)**: เปลี่ยนจาก placeholder เป็น `HomePage` แสดงอากาศวันนี้, สรุปสวน, เตือนรดน้ำ และเมนูลัด
+
+---
+
+## 12.3 การยกระดับสู่ Smart Farm Intelligence Platform (Phase 0–8, 2026-12-27)
+1. **Phase 0 — System Audit**: สำรวจทั้งโปรเจกต์และจัดทำเอกสาร Audit 6 ฉบับ (`PROJECT_AUDIT`, `EXISTING_ROUTES`, `DATABASE_AUDIT`, `FEATURE_STATUS`, `TECHNICAL_RISKS`, `PROPOSED_ARCHITECTURE`)
+2. **Phase 1 — Dual Workspace & Security**: แยก `UserLayout` และ `AdminLayout` (Desktop Sidebar), เพิ่มแผง Admin Analytics + Health Check (`007_phase1_security_telemetry.sql`), บังคับ `auth.getUser()` + DB rate limit ใน Edge Functions (`chat`, `diagnose`, `parse-ledger`), ลดบทบาท `/doctor` และลบไฟล์ไม่ได้ใช้ (`Mascot`, `PlaceholderPage`, starter assets)
+3. **Phase 2 — GIS & PostGIS Plots**: เปิด `postgis` และตาราง `farm_plots` พร้อม Trigger คำนวณพื้นที่ (ไร่) และซิงค์ `gardens` (`008_phase2_gis_postgis.sql`), ติดตั้ง `leaflet` และสร้าง `PlotBoundaryEditor` / `PlotOverviewMap`
+4. **Phase 3–4 — Sentinel-2 Satellite & Analytics Dashboard**: เพิ่ม `009_phase3_4_5_satellite_geoai.sql` (`satellite_scenes`, `vegetation_indices`, `analysis_jobs`, Private Bucket `satellite-previews`), Edge Function `satellite-sync` เชื่อม Copernicus CDSE พร้อม `SCL` Cloud Mask + ฝน Open-Meteo, หน้า `/analysis` & `/plots/:plotId/analysis` พร้อมกราฟ Recharts และโหมดสาธิตแบบโปร่งใส
+5. **Phase 5 — GeoAI 3 ชั้น & Context Chat**: สร้าง Deterministic Statistical Engine (`src/lib/geoai.ts`: Z-score, Delta, Spatial StdDev, แยกฤดูผลัดใบยางพาราภาคใต้) + Edge Function `geoai-analyze` + ฟอร์มยืนยันภาคสนาม `field_observations` + อัปเกรด `/chat` ให้ดึงบริบทแปลงและดัชนีพืชล่าสุด
+6. **Phase 6 — Rubber Pilot Knowledge Base**: เพิ่ม `010_phase6_rubber_kb.sql` (ยางพารา `RRIM 600`, `RRIT 251`, `PB 235`, ปาล์มน้ำมัน `สุราษฎร์ธานี 2`, โรคยางภาคใต้, `crops` 2 รายการ) + แสดงกราฟ Recharts `growth_metrics` ใน `VarietyInfoCard` และคู่มืออ่านค่า NDVI/NDMI ใน `/library`
+7. **Phase 7–8 — Admin Satellite Monitor & Docs Sync**: อัปเกรด `AdminSatelliteMonitorPanel` แสดงข้อมูลจริงจาก `get_admin_satellite_overview()`, ปรับปรุงชุดเอกสารหลักและข้อมูลหน้า `/docs` ให้ตรงระบบล่าสุด

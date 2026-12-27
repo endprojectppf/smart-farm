@@ -64,8 +64,8 @@ export const SETUP_DEPLOY_STEPS = [
   {
     step: 'ขั้นที่ 2: ตั้งค่าฐานข้อมูลและ Storage บน Supabase',
     commands: [
-      'รัน SQL ตามลำดับใน SQL Editor: 001_init.sql -> 002 -> 003_garden.sql -> seed/plants.sql -> 004_storage_case_photos.sql -> 005_crops_calculator.sql -> 006_admin_approvals.sql',
-      'เปิด Storage สร้าง Public Bucket 2 ตัว: garden-photos และ case-photos',
+      'รัน SQL ตามลำดับใน SQL Editor: 001 -> 002 -> 003 -> seed/plants.sql -> 004 -> 005 -> 006 -> 007 -> 008 (PostGIS) -> 009 (Satellite/GeoAI) -> 010 (Rubber KB)',
+      'ตรวจ Storage Buckets: garden-photos (Public), case-photos (Public) และ satellite-previews (Private สร้างโดย 009)',
       'สมัครสมาชิกผ่าน /auth แล้วตั้งแอดมินคนแรกด้วย SQL: update profiles set role = \'admin\' where id = (select id from auth.users where email = \'อีเมลของคุณ\');',
     ],
   },
@@ -75,9 +75,8 @@ export const SETUP_DEPLOY_STEPS = [
       'npx supabase login',
       'npx supabase link --project-ref <project-ref>',
       'npx supabase secrets set GEMINI_API_KEY=<คีย์จาก_Google_AI_Studio>',
-      'npx supabase functions deploy chat',
-      'npx supabase functions deploy diagnose',
-      'npx supabase functions deploy parse-ledger',
+      'npx supabase secrets set CDSE_CLIENT_ID=<client_id> CDSE_CLIENT_SECRET=<client_secret> (ตัวเลือกสำหรับดาวเทียม CDSE จริง)',
+      'npx supabase functions deploy chat diagnose parse-ledger satellite-sync geoai-analyze',
     ],
   },
   {

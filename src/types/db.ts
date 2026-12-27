@@ -316,3 +316,104 @@ export interface FarmPlot {
   created_at: string
   updated_at: string
 }
+
+export type SatelliteSourceMode = 'cdse' | 'demo_synthetic'
+export type AnalysisJobStatus = 'pending' | 'processing' | 'completed' | 'failed'
+export type AnomalyType =
+  | 'healthy'
+  | 'seasonal_wintering'
+  | 'water_stress'
+  | 'canopy_decline'
+  | 'patch_stress'
+  | 'cloudy_uncertain'
+export type AnomalySeverity = 'normal' | 'watch' | 'alert' | 'critical'
+export type AnomalyStatus = 'open' | 'verified_issue' | 'verified_normal' | 'dismissed'
+export type FieldVerdict = 'confirmed_issue' | 'false_alarm_normal' | 'uncertain'
+
+export interface SatelliteScene {
+  id: string
+  plot_id: string
+  user_id: string
+  scene_id: string
+  acquired_date: string
+  cloud_cover_pct: number | null
+  valid_pixel_ratio: number | null
+  source_mode: SatelliteSourceMode
+  preview_storage_path: string | null
+  bbox: number[] | null
+  metadata: Record<string, unknown>
+  created_at: string
+}
+
+export interface VegetationIndex {
+  id: string
+  plot_id: string
+  user_id: string
+  scene_ref_id: string | null
+  observed_date: string
+  ndvi_mean: number | null
+  ndvi_min: number | null
+  ndvi_max: number | null
+  ndvi_std: number | null
+  ndmi_mean: number | null
+  ndmi_min: number | null
+  ndmi_max: number | null
+  ndmi_std: number | null
+  valid_pixel_ratio: number | null
+  cloud_cover_pct: number | null
+  rainfall_mm_7d: number | null
+  source_mode: SatelliteSourceMode
+  is_demo: boolean
+  created_at: string
+}
+
+export interface AnalysisJob {
+  id: string
+  plot_id: string
+  user_id: string
+  job_type: 'satellite_sync' | 'geoai_analyze'
+  status: AnalysisJobStatus
+  source_mode: SatelliteSourceMode
+  idempotency_key: string | null
+  error_message: string | null
+  meta: Record<string, unknown>
+  started_at: string | null
+  finished_at: string | null
+  created_at: string
+}
+
+export interface AnomalyEvent {
+  id: string
+  plot_id: string
+  user_id: string
+  detected_date: string
+  anomaly_type: AnomalyType
+  severity: AnomalySeverity
+  confidence: number | null
+  z_score_ndvi: number | null
+  delta_ndvi: number | null
+  delta_ndmi: number | null
+  ndvi_mean: number | null
+  ndmi_mean: number | null
+  spatial_std_ndvi: number | null
+  seasonal_note: string | null
+  rule_summary: string
+  ai_explanation: string | null
+  recommended_actions: string[]
+  source_mode: SatelliteSourceMode
+  is_demo: boolean
+  status: AnomalyStatus
+  created_at: string
+}
+
+export interface FieldObservation {
+  id: string
+  anomaly_id: string
+  plot_id: string
+  user_id: string
+  verdict: FieldVerdict
+  observed_symptoms: string | null
+  notes: string | null
+  observed_at: string
+  created_at: string
+}

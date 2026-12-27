@@ -2,6 +2,7 @@ import { isSupabaseConfigured, supabase } from '../../lib/supabase'
 import type { Disease, Plant } from '../../types/db'
 import type {
   AdminAnalyticsSummary,
+  AdminSatelliteOverview,
   AdminSystemHealth,
   AdminVarietyRow,
   ApprovalItemType,
@@ -78,6 +79,26 @@ export async function fetchAdminSystemHealth(): Promise<AdminSystemHealth> {
   const { data, error } = await supabase.rpc('get_admin_system_health')
   if (error) throw error
   return data as AdminSystemHealth
+}
+
+export async function fetchAdminSatelliteOverview(): Promise<AdminSatelliteOverview> {
+  if (!isSupabaseConfigured) {
+    return {
+      total_plots: 0,
+      polygon_plots: 0,
+      scenes_real: 0,
+      scenes_demo: 0,
+      jobs_completed_30d: 0,
+      jobs_failed_30d: 0,
+      open_alerts: 0,
+      observations_confirmed: 0,
+      observations_false_alarm: 0,
+      recent_jobs: [],
+    }
+  }
+  const { data, error } = await supabase.rpc('get_admin_satellite_overview')
+  if (error) throw error
+  return data as AdminSatelliteOverview
 }
 
 export async function fetchApprovalQueue(): Promise<ApprovalQueueItem[]> {

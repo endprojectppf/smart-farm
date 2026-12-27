@@ -31,19 +31,79 @@ export async function clearChatMessages(userId: string): Promise<void> {
   if (error) throw error
 }
 
-// ค้นข้อมูลเบื้องต้นจากตาราง plants เพื่อใช้เป็นบริบท RAG
-async function searchLibraryContext(queryText: string): Promise<string> {
+// รวมบริบทจากแปลง GIS + ดัชนีดาวเทียม NDVI/NDMI ล่าสุด + GeoAI + คลังความรู้ยางพาราภาคใต้
+async function buildSmartFarmContext(userId: string, queryText: string): Promise<string> {
+  const sections: string[] = []
+
+  // 1. ข้อมูลแปลงเกษตรและดัชนีดาวเทียมล่าสุดของผู้ใช้
+  try {
+    const { data: plots } = await supabase
+      .from('farm_plots')
+      .select('id, plot_name, crop_type, variety_name, rubber_phase, calculated_area_rai, district, province')
+      .eq('user_id', userId)
+      .order('updated_at', { ascending: false })
+      .limit(3)
+
+    if (plots && plots.length > 0) {
+      const plotIds = plots.map((p) => p.id as string)
+      const [idxRes, anomRes] = await Promise.all([
+        supabase
+          .from('vegetation_indices')
+          .select('plot_id, observed_date, ndvi_mean, ndmi_mean, cloud_cover_pct, rainfall_mm_7d, is_demo')
+          .in('plot_id', plotIds)
+          .order('observed_date', { ascending: false })
+          .limit(6),
+        supabase
+          .from('anomaly_events')
+          .select('plot_id, detected_date, anomaly_type, severity, rule_summary, is_demo')
+          .in('plot_id', plotIds)
+          .order('detected_date', { ascending: false })
+          .limit(4),
+      ])
+
+      const plotLines = plots.map((p) => {
+        const latestIdx = (idxRes.data ?? []).find((r) => r.plot_id === p.id)
+        const latestAnom = (anomRes.data ?? []).find((a) => a.plot_id === p.id)
+        const idxText = latestIdx
+          ? `ล่าสุด ${latestIdx.observed_date}: NDVI=${latestIdx.ndvi_mean ?? '-'}, NDMI=${latestIdx.ndmi_mean ?? '-'}, เมฆ=${latestIdx.cloud_cover_pct ?? '-'}%, ฝน7วัน=${latestIdx.rainfall_mm_7d ?? '-'}มม.${latestIdx.is_demo ? ' [Demo]' : ''}`
+          : 'ยังไม่ซิงค์ดาวเทียม'
+        const anomText = latestAnom ? ` | GeoAI: ${latestAnom.anomaly_type} (${latestAnom.severity}) - ${latestAnom.rule_summary}` : ''
+        return `- แปลง "${p.plot_name}" (${p.crop_type}${p.variety_name ? `/${p.variety_name}` : ''}, ระยะ ${p.rubber_phase}, ${p.calculated_area_rai ?? '-'} ไร่, ${p.district ?? ''} ${p.province ?? ''}): ${idxText}${anomText}`
+      })
+
+      sections.push(`ข้อมูลแปลงเกษตรของผู้ใช้:\n${plotLines.join('\n')}`)
+    }
+  } catch {
+    // ข้ามหากยังไม่ได้รัน migration 008/009
+  }
+
+  // 2. ข้อมูลอ้างอิงจากคลังพืชและโรคพืช (เน้นพืชนำร่องยางพาราหรือคำค้น)
   const keywords = queryText.trim().split(/\s+/).slice(0, 3).join(' ')
-  if (!keywords) return ''
-  const { data } = await supabase
-    .from('plants')
-    .select('name, category, description')
-    .ilike('name', `%${keywords}%`)
-    .limit(3)
-  if (!data || data.length === 0) return ''
-  return data
-    .map((p) => `- ${p.name} (${p.category}): ${p.description ?? ''}`)
-    .join('\n')
+  if (keywords) {
+    const { data: plants } = await supabase
+      .from('plants')
+      .select('name, category, description')
+      .or(`name.ilike.%${keywords}%,name.eq.ยางพารา`)
+      .limit(3)
+    if (plants && plants.length > 0) {
+      sections.push(
+        `คลังความรู้พืช:\n${plants.map((p) => `- ${p.name} (${p.category}): ${p.description ?? ''}`).join('\n')}`,
+      )
+    }
+
+    const { data: diseases } = await supabase
+      .from('diseases')
+      .select('name, symptoms, prevention')
+      .ilike('name', `%${keywords}%`)
+      .limit(2)
+    if (diseases && diseases.length > 0) {
+      sections.push(
+        `ข้อมูลโรคพืชที่เกี่ยวข้อง:\n${diseases.map((d) => `- ${d.name}: อาการ ${d.symptoms ?? '-'} | แนวทางป้องกัน ${d.prevention ?? '-'}`).join('\n')}`,
+      )
+    }
+  }
+
+  return sections.join('\n\n')
 }
 
 export async function sendChatMessage(params: {
@@ -63,7 +123,7 @@ export async function sendChatMessage(params: {
   })
   params.onUserSaved?.()
 
-  const contextText = await searchLibraryContext(trimmed)
+  const contextText = await buildSmartFarmContext(params.userId, trimmed)
 
   try {
     if (!isSupabaseConfigured) {

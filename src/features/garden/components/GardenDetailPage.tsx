@@ -245,7 +245,7 @@ export function GardenDetailPage() {
               </div>
             </div>
 
-            {/* การ์ดสถานะดาวเทียม Phase 3–5 + ลิงก์สภาพอากาศประจำแปลง */}
+            {/* การ์ดเข้าสู่หน้าวิเคราะห์ดาวเทียม (NDVI / NDMI) & GeoAI */}
             <div className="space-y-3 rounded-3xl border border-stone-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
               <div className="flex items-start gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
@@ -256,12 +256,23 @@ export function GardenDetailPage() {
                     การวิเคราะห์ภาพดาวเทียม (NDVI / NDMI) & GeoAI
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-stone-600 dark:text-stone-400">
-                    ขอบเขตแปลงนี้พร้อมสำหรับการประมวลผลดาวเทียม Sentinel-2 และตรวจจับความผิดปกติด้วย GeoAI ที่จะเปิดใช้งานใน Phase 3–5
+                    {primaryPlot
+                      ? 'ติดตามดัชนีความเขียว (NDVI) ความชื้นทรงพุ่ม (NDMI) แนวโน้มรายแปลง และตรวจความผิดปกติเชิงพื้นที่ได้ทันที'
+                      : 'กรุณากดแก้ไขเพื่อปักหมุดหรือวาดขอบเขตแปลงบนแผนที่ก่อนเริ่มวิเคราะห์ภาพดาวเทียม'}
                   </p>
                 </div>
               </div>
 
               <div className="flex flex-wrap gap-2">
+                {primaryPlot && (
+                  <Link
+                    to={`/plots/${primaryPlot.id}/analysis`}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                  >
+                    <Satellite className="h-4 w-4" />
+                    วิเคราะห์ดาวเทียม & GeoAI
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={handleCheckPlotWeather}

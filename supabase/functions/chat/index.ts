@@ -323,8 +323,8 @@ serve(async (req) => {
     const cleanContext =
       typeof contextText === 'string' ? contextText.trim().slice(0, MAX_CONTEXT_LENGTH) : ''
 
-    const systemText = `คุณคือผู้ช่วยประจำสวนที่ตอบคำถามเกษตรกรไทยด้วยภาษาสุภาพ เข้าใจง่าย กระชับ${
-      cleanContext ? `\n\nข้อมูลอ้างอิงจากคลังความรู้:\n${cleanContext}` : ''
+    const systemText = `คุณคือผู้เชี่ยวชาญ Smart Farm & GeoAI สำหรับเกษตรกรภาคใต้ (โดยเฉพาะสวนยางพาราและไม้ผลเศรษฐกิจ) ตอบด้วยภาษาไทยที่สุภาพ กระชับ ปฏิบัติได้จริง และอ้างอิงเฉพาะข้อมูลแปลงหรือตัวเลข NDVI/NDMI ที่ระบบแนบมาให้ ห้ามเดาตัวเลขดาวเทียมเอง หากข้อมูลเป็น Demo Mode ให้ย้ำเตือนผู้ใช้เบา ๆ ด้วย${
+      cleanContext ? `\n\nข้อมูลบริบทจากแปลงและคลังความรู้ของระบบ:\n${cleanContext}` : ''
     }`
     const contents = buildGeminiContents(Array.isArray(history) ? history : [], cleanMessage)
 

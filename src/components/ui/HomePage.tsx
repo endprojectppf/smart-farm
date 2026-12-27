@@ -11,39 +11,47 @@ import {
   Plus,
   RefreshCw,
   Satellite,
-  Wallet,
 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../features/auth/hooks/useAuth'
 import { getWaterReminderText } from '../../features/garden/api'
 import { useMyGardensQuery } from '../../features/garden/hooks/useGardens'
+import { useMyPlotsSummaryQuery } from '../../features/satellite/hooks/useSatellite'
 import { getSavedWeatherLocation, mapWeatherError } from '../../features/weather/api'
 import { useWeatherQuery } from '../../features/weather/hooks/useWeather'
+import { ANOMALY_TYPE_LABELS, SEVERITY_META } from '../../lib/geoai'
 import { trackSessionActive } from '../../lib/telemetry'
 import { describeWeatherCode } from '../../lib/weather'
 
 const QUICK_ACTIONS = [
   { to: '/garden', label: 'แปลงเกษตร / GIS', icon: MapPin },
+  { to: '/analysis', label: 'วิเคราะห์ดาวเทียม', icon: Satellite },
   { to: '/library', label: 'คลังพืชภาคใต้', icon: BookOpen },
   { to: '/chat', label: 'ผู้ช่วย AI', icon: MessageCircle },
   { to: '/weather', label: 'พยากรณ์อากาศ', icon: CloudSun },
   { to: '/calculator', label: 'เครื่องคำนวณ', icon: Calculator },
-  { to: '/ledger', label: 'บัญชีครัวเรือน', icon: Wallet },
 ] as const
 
-// หน้าแรกของแอป (/): ศูนย์รวมภาพรวมแปลงเกษตร สภาพอากาศ และทางลัดเข้าสู่ระบบ GIS/วิเคราะห์พื้นที่
+// หน้าแรกของแอป (/): ศูนย์รวมภาพรวมสุขภาพแปลง (NDVI/NDMI), สภาพอากาศ, แจ้งเตือน และทางลัดเครื่องมือ
 export function HomePage() {
   const { user, profile } = useAuth()
   const weatherLocation = getSavedWeatherLocation()
   const weatherQuery = useWeatherQuery(weatherLocation)
   const gardensQuery = useMyGardensQuery()
+  const plotsSummaryQuery = useMyPlotsSummaryQuery()
 
   useEffect(() => {
     trackSessionActive('home')
   }, [])
 
   const gardens = gardensQuery.data ?? []
+  const plotSummaries = plotsSummaryQuery.data ?? []
+  const totalRai = gardens.reduce((sum, g) => {
+    const pRai = g.farm_plots?.[0]?.calculated_area_rai ?? g.area_rai ?? 0
+    return sum + Number(pRai || 0)
+  }, 0)
+
   const wateringAlerts = gardens
     .map((g) => ({ garden: g, reminder: getWaterReminderText(g) }))
     .filter((item): item is { garden: (typeof gardens)[number]; reminder: string } =>
@@ -64,14 +72,14 @@ export function HomePage() {
           </p>
           <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-stone-900 dark:text-emerald-300">
             <Satellite className="h-3 w-3" />
-            Phase 1: โครงสร้างหลัก
+            GIS + Sentinel-2 + GeoAI
           </span>
         </div>
         <h2 className="mt-1.5 text-lg font-bold text-stone-900 dark:text-stone-100">
           {displayName ? `สวัสดีคุณ${displayName}` : 'ยินดีต้อนรับสู่ Smart Farm Intelligence'}
         </h2>
         <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">
-          จัดการแปลงเกษตร ตรวจสภาพอากาศระดับพื้นที่ และเตรียมความพร้อมติดตามสุขภาพพืชด้วย GIS และดาวเทียม
+          จัดการขอบเขตแปลง GIS วิเคราะห์ดัชนีพืช NDVI/NDMI จากดาวเทียม และตรวจความผิดปกติด้วย GeoAI ในที่เดียว
         </p>
 
         {!user && (
@@ -83,17 +91,6 @@ export function HomePage() {
             เข้าสู่ระบบ / สมัครสมาชิก
           </Link>
         )}
-      </div>
-
-      {/* สถานะการพัฒนา Satellite & GeoAI อย่างตรงไปตรงมา (ไม่มีข้อมูลจำลอง) */}
-      <div className="flex items-start gap-3 rounded-2xl border border-stone-200 bg-white p-3.5 text-xs text-stone-600 shadow-sm dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
-        <Satellite className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
-        <p>
-          <strong className="font-semibold text-stone-900 dark:text-stone-100">
-            สถานะระบบวิเคราะห์ดาวเทียม (NDVI/NDMI) & GeoAI:
-          </strong>{' '}
-          ระบบประมวลผลภาพดาวเทียม Sentinel-2 และแผนที่ขอบเขตแปลงอยู่ระหว่างเชื่อมต่อในเฟส 2–5 คุณสามารถบันทึกแปลงเกษตรและใช้งานเครื่องมือสนับสนุนทั้งหมดได้ตามปกติ
-        </p>
       </div>
 
       {/* สรุปสภาพอากาศวันนี้ */}
@@ -150,18 +147,21 @@ export function HomePage() {
         )}
       </div>
 
-      {/* สรุปสวนของฉัน & ตัวเตือนรดน้ำ (เมื่อเข้าสู่ระบบแล้ว) */}
+      {/* สรุปสุขภาพแปลงจากดาวเทียม & สวนของฉัน (เมื่อเข้าสู่ระบบแล้ว) */}
       {user && (
         <div className="space-y-3 rounded-3xl border border-stone-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
-              สวนของฉัน ({gardens.length} รายการ)
-            </h3>
+            <div>
+              <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                แปลงเกษตรและสุขภาพดาวเทียม ({gardens.length} แปลง
+                {totalRai > 0 ? ` • ${totalRai.toFixed(1)} ไร่` : ''})
+              </h3>
+            </div>
             <Link
-              to="/garden"
+              to="/analysis"
               className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400"
             >
-              ดูทั้งหมด
+              วิเคราะห์ทั้งหมด
               <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
@@ -172,7 +172,7 @@ export function HomePage() {
 
           {!gardensQuery.isLoading && gardensQuery.isError && (
             <div className="flex items-center justify-between gap-2 rounded-2xl bg-red-50 p-3 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300">
-              <span>ไม่สามารถโหลดข้อมูลสวนได้</span>
+              <span>ไม่สามารถโหลดข้อมูลแปลงได้</span>
               <button
                 type="button"
                 onClick={() => void gardensQuery.refetch()}
@@ -186,44 +186,79 @@ export function HomePage() {
           {!gardensQuery.isLoading && !gardensQuery.isError && gardens.length === 0 && (
             <div className="flex items-center justify-between gap-3 rounded-2xl bg-stone-50 p-3.5 dark:bg-stone-950">
               <p className="text-xs text-stone-600 dark:text-stone-400">
-                ยังไม่มีพืชในสวน เริ่มเพิ่มพืชต้นแรกได้เลย
+                ยังไม่มีแปลงในระบบ เริ่มวาดขอบเขตแปลงแรกเพื่อติดตามจากดาวเทียมได้เลย
               </p>
               <Link
                 to="/garden/new"
                 className="touch-target inline-flex shrink-0 items-center gap-1 rounded-xl bg-emerald-700 px-3 text-xs font-semibold text-white"
               >
                 <Plus className="h-4 w-4" />
-                เพิ่มพืช
+                เพิ่มแปลง
               </Link>
             </div>
           )}
 
           {!gardensQuery.isLoading && !gardensQuery.isError && gardens.length > 0 && (
-            <>
-              {wateringAlerts.length > 0 ? (
-                <div className="space-y-2">
-                  {wateringAlerts.slice(0, 3).map(({ garden, reminder }) => (
-                    <Link
-                      key={garden.id}
-                      to={`/garden/${garden.id}`}
-                      className="touch-target flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs dark:border-amber-900/60 dark:bg-amber-950/40"
-                    >
-                      <span className="truncate font-semibold text-stone-900 dark:text-stone-100">
-                        {garden.name}
+            <div className="space-y-2">
+              {plotSummaries.slice(0, 3).map(({ plot, latestIndex, latestAnomaly }) => (
+                <Link
+                  key={plot.id}
+                  to={`/plots/${plot.id}/analysis`}
+                  className="flex items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-stone-50/70 px-3.5 py-2.5 text-xs hover:border-emerald-300 dark:border-stone-800 dark:bg-stone-950"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="truncate font-bold text-stone-900 dark:text-stone-100">
+                        {plot.plot_name}
                       </span>
-                      <span className="inline-flex shrink-0 items-center gap-1 font-medium text-amber-800 dark:text-amber-300">
-                        <Droplets className="h-3.5 w-3.5" />
-                        {reminder}
+                      {latestIndex?.is_demo && (
+                        <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                          Demo
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] text-stone-500">
+                      {latestAnomaly
+                        ? ANOMALY_TYPE_LABELS[latestAnomaly.anomaly_type]
+                        : latestIndex
+                          ? `อัปเดต ${latestIndex.observed_date}`
+                          : 'กดเพื่อซิงค์ข้อมูลดาวเทียม'}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    {latestIndex?.ndvi_mean != null && (
+                      <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                        NDVI {Number(latestIndex.ndvi_mean).toFixed(2)}
                       </span>
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <p className="rounded-2xl bg-emerald-50/70 p-3 text-xs font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-                  พืชทุกต้นในสวนดูแลครบตามกำหนดแล้ว
-                </p>
-              )}
-            </>
+                    )}
+                    {latestAnomaly && (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${SEVERITY_META[latestAnomaly.severity].badgeClass}`}
+                      >
+                        {SEVERITY_META[latestAnomaly.severity].label}
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              ))}
+
+              {wateringAlerts.slice(0, 2).map(({ garden, reminder }) => (
+                <Link
+                  key={garden.id}
+                  to={`/garden/${garden.id}`}
+                  className="touch-target flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs dark:border-amber-900/60 dark:bg-amber-950/40"
+                >
+                  <span className="truncate font-semibold text-stone-900 dark:text-stone-100">
+                    {garden.name}
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 font-medium text-amber-800 dark:text-amber-300">
+                    <Droplets className="h-3.5 w-3.5" />
+                    {reminder}
+                  </span>
+                </Link>
+              ))}
+            </div>
           )}
         </div>
       )}

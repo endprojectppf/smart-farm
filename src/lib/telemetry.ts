@@ -7,11 +7,16 @@ export type TelemetryEventName =
   | 'update_record'
   | 'delete_record'
   | 'ai_query'
+  | 'satellite_sync'
+  | 'geoai_analyze'
+  | 'field_verify'
   | 'error_occurred'
 
 export type TelemetryFeature =
   | 'home'
   | 'garden'
+  | 'satellite'
+  | 'geoai'
   | 'library'
   | 'chat'
   | 'weather'

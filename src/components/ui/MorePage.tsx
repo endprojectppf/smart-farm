@@ -6,6 +6,7 @@ import {
   FileText,
   LogIn,
   MapPin,
+  Satellite,
   Settings,
   ShieldCheck,
   User as UserIcon,
@@ -17,6 +18,7 @@ import { BackButton } from './BackButton'
 
 const CORE_LINKS = [
   { to: '/garden', label: 'แปลงเกษตร / GIS', icon: MapPin, badge: 'หลัก' },
+  { to: '/analysis', label: 'วิเคราะห์ดาวเทียม & GeoAI', icon: Satellite, badge: 'หลัก' },
   { to: '/library', label: 'คลังความรู้พืชภาคใต้', icon: BookOpen, badge: 'พร้อมใช้งาน' },
   { to: '/weather', label: 'พยากรณ์อากาศ', icon: CloudSun, badge: 'พร้อมใช้งาน' },
 ] as const

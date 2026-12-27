@@ -1,11 +1,20 @@
-import { Calendar, Clock, Droplets, Ruler, Sparkles, Sun, Trees } from 'lucide-react'
+import { Calendar, Clock, Droplets, Ruler, Sparkles, Sun, TrendingUp, Trees } from 'lucide-react'
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import type { VarietyWithDetails } from '../types'
 
 interface VarietyInfoCardProps {
   variety: VarietyWithDetails
 }
 
-// แสดงรายละเอียดวิธีปลูก น้ำ แสง ปุ๋ย และระยะการเติบโตของสายพันธุ์ที่เลือก
+// แสดงรายละเอียดวิธีปลูก น้ำ แสง ปุ๋ย ระยะการเติบโต และกราฟเติบโต Recharts ของสายพันธุ์
 export function VarietyInfoCard({ variety }: VarietyInfoCardProps) {
   const rows = [
     { icon: Ruler, label: 'ระยะปลูก', value: variety.spacing_m },
@@ -23,6 +32,13 @@ export function VarietyInfoCard({ variety }: VarietyInfoCardProps) {
       value: variety.harvest_start_year ? `ประมาณปีที่ ${variety.harvest_start_year}` : null,
     },
   ].filter((item) => Boolean(item.value))
+
+  const chartData = variety.growth_metrics.map((m) => ({
+    age: `ปี ${m.age_year}`,
+    heightM: m.height_cm != null ? Math.round((Number(m.height_cm) / 100) * 10) / 10 : null,
+    canopyM: m.canopy_cm != null ? Math.round((Number(m.canopy_cm) / 100) * 10) / 10 : null,
+    yieldKg: m.yield_kg_per_tree != null ? Number(m.yield_kg_per_tree) : null,
+  }))
 
   return (
     <div className="space-y-4 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
@@ -60,7 +76,7 @@ export function VarietyInfoCard({ variety }: VarietyInfoCardProps) {
       {variety.growth_stages.length > 0 && (
         <div className="space-y-2 pt-1">
           <h4 className="text-sm font-bold text-stone-800 dark:text-stone-200">
-            ระยะการเติบโต ({variety.growth_stages.length} ระยะ)
+            ระยะการเติบโต & เกณฑ์ดาวเทียม ({variety.growth_stages.length} ระยะ)
           </h4>
           <div className="space-y-2">
             {variety.growth_stages.map((stage) => (
@@ -77,10 +93,56 @@ export function VarietyInfoCard({ variety }: VarietyInfoCardProps) {
                   )}
                 </p>
                 {stage.note && (
-                  <p className="mt-1 text-xs text-stone-600 dark:text-stone-400">{stage.note}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-stone-600 dark:text-stone-400">
+                    {stage.note}
+                  </p>
                 )}
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* กราฟ Recharts แสดงพัฒนาการความสูง/ทรงพุ่ม/ผลผลิตตามอายุจากตาราง growth_metrics */}
+      {chartData.length > 0 && (
+        <div className="space-y-2 pt-1">
+          <h4 className="flex items-center gap-1.5 text-sm font-bold text-stone-800 dark:text-stone-200">
+            <TrendingUp className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+            พัฒนาการความสูง ทรงพุ่ม และผลผลิตตามอายุ
+          </h4>
+          <p className="text-xs text-stone-500 dark:text-stone-400">
+            ความสูง & ทรงพุ่ม (เมตร) และผลผลิตเฉลี่ย (กก./ต้น/ปี)
+          </p>
+          <div className="h-56 w-full rounded-2xl border border-stone-200 bg-stone-50/70 p-2 dark:border-stone-800 dark:bg-stone-950">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
+                <XAxis dataKey="age" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Line
+                  type="monotone"
+                  dataKey="heightM"
+                  name="ความสูง (ม.)"
+                  stroke="#047857"
+                  strokeWidth={2}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="canopyM"
+                  name="กว้างทรงพุ่ม (ม.)"
+                  stroke="#0284c7"
+                  strokeWidth={2}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="yieldKg"
+                  name="ผลผลิต (กก./ต้น)"
+                  stroke="#d97706"
+                  strokeWidth={2}
+                />
+              </LineChart>
+            </ResponsiveContainer>
           </div>
         </div>
       )}

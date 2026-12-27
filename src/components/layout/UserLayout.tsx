@@ -16,7 +16,11 @@ export function UserLayout() {
   const { theme, fontScale, toggleTheme, setFontScale } = useTheme()
   const { isAdmin } = useAuth()
   const { pathname } = useLocation()
-  const isWideRoute = pathname.startsWith('/docs') || pathname.startsWith('/garden')
+  const isWideRoute =
+    pathname.startsWith('/docs') ||
+    pathname.startsWith('/garden') ||
+    pathname.startsWith('/analysis') ||
+    pathname.startsWith('/plots')
 
   return (
     <div className="min-h-dvh pb-24 print:pb-0">

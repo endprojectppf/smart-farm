@@ -20,7 +20,11 @@ import {
 } from '../hooks/useChat'
 import type { ChatHistoryTurn } from '../types'
 
-const QUICK_QUESTIONS = ['พริกปลูกระยะห่างเท่าไหร่', 'มะนาวรดน้ำบ่อยแค่ไหน', 'วิธีดูแลทุเรียนเล็ก']
+const QUICK_QUESTIONS = [
+  'ค่า NDVI ยางพาราลดลงช่วง ม.ค.–มี.ค. ผิดปกติไหม',
+  'ความชื้น NDMI ต่ำในสวนยางควรดูแลอย่างไร',
+  'ช่วยสรุปสุขภาพแปลงเกษตรล่าสุดของฉันหน่อย',
+]
 
 // หน้าแชตผู้ช่วยสวน (/chat)
 export function ChatPage() {
@@ -130,9 +134,11 @@ export function ChatPage() {
       />
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">แชตผู้ช่วยสวน</h2>
+          <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">
+            ผู้ช่วย GeoAI เกษตรภาคใต้
+          </h2>
           <p className="text-sm text-stone-600 dark:text-stone-400">
-            ถาม-ตอบเรื่องการปลูกและการดูแลพืช
+            ถาม-ตอบจากข้อมูลแปลง GIS ดัชนีดาวเทียม NDVI/NDMI และการดูแลสวนยางพารา
           </p>
         </div>
 

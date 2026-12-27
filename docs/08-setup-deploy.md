@@ -36,7 +36,11 @@
    5. `supabase/migrations/004_storage_case_photos.sql`
    6. `supabase/migrations/005_crops_calculator.sql`
    7. `supabase/migrations/006_admin_approvals.sql`
-2. เปิด **Storage** สร้าง 2 Buckets โดยติ๊กเป็น **Public bucket** ทั้งคู่: `garden-photos` และ `case-photos`
+   8. `supabase/migrations/007_phase1_security_telemetry.sql` (Security RLS, Telemetry & Health RPCs)
+   9. `supabase/migrations/008_phase2_gis_postgis.sql` (PostGIS & ตาราง `farm_plots`)
+   10. `supabase/migrations/009_phase3_4_5_satellite_geoai.sql` (ดาวเทียม, NDVI/NDMI, GeoAI, Field Observations, Private Bucket `satellite-previews`)
+   11. `supabase/migrations/010_phase6_rubber_kb.sql` (คลังความรู้พืชนำร่องยางพาราภาคใต้, ปาล์มน้ำมัน, โรคยาง และ `growth_metrics`)
+2. เปิด **Storage** ตรวจสอบ Buckets: `garden-photos` (Public), `case-photos` (Public), และ `satellite-previews` (Private — สร้างอัตโนมัติใน `009`)
 3. เปิด **Authentication > Providers > Email** ปิด **Confirm email** (หากต้องการให้สมัครแล้วใช้งานได้ทันทีโดยไม่ต้องกดลิงก์ในอีเมล)
 4. ตั้งแอดมินคนแรก (หลังสมัครสมาชิกผ่าน `/auth` แล้ว):
    ```sql
@@ -51,9 +55,13 @@
 npx supabase login
 npx supabase link --project-ref <project-ref>
 npx supabase secrets set GEMINI_API_KEY=<คีย์_Gemini_ของคุณ>
+# (ตัวเลือกสำหรับข้อมูลดาวเทียม Sentinel-2 จริงจาก Copernicus CDSE; หากยังไม่ตั้ง ระบบรองรับโหมดสาธิตชัดเจน)
+npx supabase secrets set CDSE_CLIENT_ID=<client_id> CDSE_CLIENT_SECRET=<client_secret>
 npx supabase functions deploy chat
 npx supabase functions deploy diagnose
 npx supabase functions deploy parse-ledger
+npx supabase functions deploy satellite-sync
+npx supabase functions deploy geoai-analyze
 ```
 
 ---

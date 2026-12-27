@@ -10,6 +10,7 @@ import {
   fetchAdminAnalyticsSummary,
   fetchAdminDiseases,
   fetchAdminPlants,
+  fetchAdminSatelliteOverview,
   fetchAdminSystemHealth,
   fetchAdminVarieties,
   fetchApprovalLogs,
@@ -83,6 +84,13 @@ export function useAdminHealthQuery() {
   return useQuery({
     queryKey: [...ADMIN_KEY, 'health'],
     queryFn: fetchAdminSystemHealth,
+  })
+}
+
+export function useAdminSatelliteOverviewQuery() {
+  return useQuery({
+    queryKey: [...ADMIN_KEY, 'satellite-overview'],
+    queryFn: fetchAdminSatelliteOverview,
   })
 }
 

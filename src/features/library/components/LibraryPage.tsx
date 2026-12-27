@@ -1,4 +1,4 @@
-import { AlertCircle, RefreshCw, Search, Sprout, X } from 'lucide-react'
+import { AlertCircle, ChevronDown, ChevronUp, RefreshCw, Satellite, Search, Sprout, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { BackButton } from '../../../components/ui/BackButton'
 import { mapLibraryError } from '../api'
@@ -6,12 +6,13 @@ import { usePlantsQuery } from '../hooks/usePlants'
 import type { CategoryFilter } from '../types'
 import { PlantCard } from './PlantCard'
 
-const CATEGORIES: CategoryFilter[] = ['ทั้งหมด', 'พืชสวน', 'พืชไร่']
+const CATEGORIES: CategoryFilter[] = ['ทั้งหมด', 'พืชไร่', 'พืชสวน']
 
-// หน้ารายการคลังข้อมูลพืช (/library)
+// หน้ารายการคลังข้อมูลพืชภาคใต้ (/library)
 export function LibraryPage() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('ทั้งหมด')
+  const [showNdviGuide, setShowNdviGuide] = useState(false)
   const { data: plants, isLoading, isError, error, refetch } = usePlantsQuery()
 
   const filteredPlants = useMemo(() => {
@@ -33,10 +34,41 @@ export function LibraryPage() {
     <section className="space-y-4">
       <BackButton fallbackTo="/" />
       <div>
-        <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">คลังความรู้พืช</h2>
+        <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">
+          คลังความรู้พืชภาคใต้ & ดัชนีดาวเทียม
+        </h2>
         <p className="text-sm text-stone-600 dark:text-stone-400">
-          ค้นหาวิธีปลูก การให้น้ำ และปุ๋ยที่เหมาะกับพืชแต่ละชนิด
+          พืชนำร่อง: ยางพารา (RRIM 600, RRIT 251), ปาล์มน้ำมัน และพืชเศรษฐกิจภาคใต้ พร้อมเกณฑ์อ่านค่า NDVI / NDMI
         </p>
+      </div>
+
+      {/* คู่มือตีความ NDVI / NDMI สำหรับสวนยางพารา */}
+      <div className="rounded-3xl border border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+        <button
+          type="button"
+          onClick={() => setShowNdviGuide((v) => !v)}
+          className="flex w-full items-center justify-between gap-2 text-left text-xs font-bold text-emerald-900 dark:text-emerald-200"
+        >
+          <span className="flex items-center gap-2">
+            <Satellite className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+            คู่มืออ่านค่า NDVI และ NDMI สำหรับสวนยางพาราภาคใต้
+          </span>
+          {showNdviGuide ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </button>
+
+        {showNdviGuide && (
+          <div className="mt-3 space-y-2 border-t border-emerald-200 pt-2.5 text-xs text-stone-700 dark:border-emerald-900/60 dark:text-stone-300">
+            <p>
+              • <strong>NDVI &gt;= 0.65:</strong> ทรงพุ่มยางโตสมบูรณ์ ใบเขียวหนาแน่น (ปกติในระยะเปิดกรีดนอกฤดูผลัดใบ)
+            </p>
+            <p>
+              • <strong>NDVI 0.45 – 0.64:</strong> ยางเล็กยังไม่ปิดพุ่ม หรือยางโตช่วง <strong>ผลัดใบภาคใต้ (ม.ค.–มี.ค.)</strong> — ควรดูความสม่ำเสมอทั้งแปลงเทียบกับหย่อมเฉพาะจุด
+            </p>
+            <p>
+              • <strong>NDMI &lt; 0.02:</strong> ความชื้นในทรงพุ่มเริ่มต่ำ เฝ้าระวังความเครียดจากแล้งหรือดินขาดน้ำ
+            </p>
+          </div>
+        )}
       </div>
 
       {/* ช่องค้นหา */}
@@ -46,7 +78,7 @@ export function LibraryPage() {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="ค้นหาชื่อพืช หรือสายพันธุ์ เช่น พริก, มะนาว"
+          placeholder="ค้นหาชื่อพืช หรือสายพันธุ์ เช่น ยางพารา, RRIM 600, ปาล์ม, ทุเรียน"
           aria-label="ค้นหาพืช"
           className="min-h-[44px] w-full rounded-2xl border border-stone-300 bg-white pr-11 pl-11 text-base text-stone-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
         />

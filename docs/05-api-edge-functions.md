@@ -69,7 +69,23 @@
 - **URL**: `${VITE_SUPABASE_URL}/functions/v1/parse-ledger`
 - **Header ที่ต้องส่ง**: `Authorization: Bearer <user_jwt_token>`, `apikey: <VITE_SUPABASE_ANON_KEY>`
 - **Secret ที่ใช้**: `GEMINI_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` (ตัวหลัง Supabase ฉีดให้อัตโนมัติ)
-- **การป้องกัน**: ตรวจ JWT ผ่าน `auth.getUser()`, จำกัดข้อความ `<= 1,000` ตัวอักษร, เสียงชั่วคราว `<= 2 MB`, Rate limit `10` ครั้ง/นาทีต่อผู้ใช้
+- **การป้องกัน**: ตรวจ JWT ผ่าน `auth.getUser()`, จำกัดข้อความ `<= 1,000` ตัวอักษร, เสียงชั่วคราว `<= 2 MB`, Rate limit `10` ครั้ง/นาทีต่อผู้ใช้ *(หมายเหตุ: ใน Phase 1 ได้เพิ่ม `auth.getUser()` + `ai_request_logs` ให้ `chat` และ `diagnose` ด้วยเช่นกัน)*
+
+---
+
+## 5.6 Edge Function: `satellite-sync` (Phase 3)
+- **URL**: `${VITE_SUPABASE_URL}/functions/v1/satellite-sync`
+- **Secret ที่ใช้**: `CDSE_CLIENT_ID`, `CDSE_CLIENT_SECRET` (หากยังไม่ตั้ง ระบบรองรับคำขอ `allowDemo: true` และติดป้าย `is_demo = true` ชัดเจน)
+- **Input (JSON)**: `{ "plotId": "<uuid>", "days": 90, "allowDemo": false }`
+- **กระบวนการ**: ตรวจ `auth.getUser()` -> ตรวจสิทธิ์เจ้าของ `farm_plots` -> ดึงข้อมูลฝน Open-Meteo -> เรียก CDSE Statistical API (`NDVI`, `NDMI`, กรองเมฆ `SCL`) + Process API (PNG 384x384) -> แคชลง `satellite_scenes`, `vegetation_indices`, `analysis_jobs` และ Storage bucket `satellite-previews`
+
+---
+
+## 5.7 Edge Function: `geoai-analyze` (Phase 5)
+- **URL**: `${VITE_SUPABASE_URL}/functions/v1/geoai-analyze`
+- **Secret ที่ใช้**: `GEMINI_API_KEY` (ไม่บังคับ — มี Deterministic Rule Fallback)
+- **Input (JSON)**: `{ "plotId": "<uuid>" }`
+- **กระบวนการ**: อ่าน Time-series `vegetation_indices` + `garden_logs` -> คำนวณสถิติ deterministic (`Z-score`, `Delta NDVI/NDMI`, `SD เชิงพื้นที่`, ฤดูผลัดใบยางพารา ม.ค.–มี.ค.) -> ส่งเฉพาะตัวเลขสรุปให้ Gemini เรียบเรียงคำแนะนำภาษาไทย -> บันทึกลง `anomaly_events`
 - **Input (JSON)**:
   ```json
   {

@@ -60,6 +60,29 @@ export interface AdminSystemHealth {
   }
 }
 
+export interface AdminSatelliteJobRow {
+  id: string
+  job_type: 'satellite_sync' | 'geoai_analyze'
+  status: 'pending' | 'processing' | 'completed' | 'failed'
+  source_mode: 'cdse' | 'demo_synthetic'
+  error_message: string
+  created_at: string
+  finished_at: string | null
+}
+
+export interface AdminSatelliteOverview {
+  total_plots: number
+  polygon_plots: number
+  scenes_real: number
+  scenes_demo: number
+  jobs_completed_30d: number
+  jobs_failed_30d: number
+  open_alerts: number
+  observations_confirmed: number
+  observations_false_alarm: number
+  recent_jobs: AdminSatelliteJobRow[]
+}
+
 export type ApprovalItemType = 'variety' | 'disease' | 'diagnosis_case'
 
 export interface ApprovalQueueItem {

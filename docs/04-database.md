@@ -94,3 +94,21 @@ erDiagram
 ## 4.4 Storage Buckets และ Policies
 - `garden-photos` (Public): ดูรูปได้ทุกคน, อัปโหลด/แก้ไข/ลบได้เฉพาะโฟลเดอร์ `auth.uid()/*` (`003_garden.sql`)
 - `case-photos` (Public): ดูรูปได้ทุกคน, อัปโหลด/ลบได้เฉพาะโฟลเดอร์ `auth.uid()/*` (`004_storage_case_photos.sql`)
+- `satellite-previews` (Private): เก็บภาพพรีวิว NDVI ขนาดเล็กของแปลง — ดูและอัปโหลดได้เฉพาะเจ้าของโฟลเดอร์ `auth.uid()/*` และ `is_admin()` (`009_phase3_4_5_satellite_geoai.sql`)
+
+---
+
+## 4.5 ตารางและฟังก์ชันส่วนขยาย (Phase 1–6: Migrations `007`–`010`)
+- **`007_phase1_security_telemetry.sql`**:
+  - แก้นโยบาย `usage_stats` ให้ insert ได้เฉพาะผู้ใช้ล็อกอิน
+  - ตาราง `telemetry_events` (บันทึกผ่าน `log_telemetry_event()` พร้อมลบ PII และกัน refresh ซ้ำ)
+  - ตาราง `ai_request_logs` (บันทึก Rate Limit / Latency ของ Edge Functions)
+  - RPC `get_admin_analytics_summary(p_days)` และ `get_admin_system_health()` (ตรวจ `is_admin()`)
+- **`008_phase2_gis_postgis.sql`**:
+  - เปิด `postgis` ใน schema `extensions`
+  - ตาราง `farm_plots` (`boundary_geojson`, `geom`, `centroid`, `calculated_area_rai`, GIST Index, Trigger ซิงค์พื้นที่และพิกัดกลับไปยัง `gardens`)
+- **`009_phase3_4_5_satellite_geoai.sql`**:
+  - ตาราง `satellite_scenes`, `vegetation_indices`, `analysis_jobs`, `anomaly_events`, `field_observations` (Trigger `sync_anomaly_status_from_observation`)
+  - RPC `get_admin_satellite_overview()` (ตรวจ `is_admin()`)
+- **`010_phase6_rubber_kb.sql`**:
+  - Seed พืชนำร่องภาคใต้ (`ยางพารา`, `ปาล์มน้ำมัน`), สายพันธุ์ (`RRIM 600`, `RRIT 251`, `PB 235`, `สุราษฎร์ธานี 2`), `growth_stages`, `growth_metrics`, โรคยางพาราภาคใต้ 3 โรค และเพิ่มใน `crops`
