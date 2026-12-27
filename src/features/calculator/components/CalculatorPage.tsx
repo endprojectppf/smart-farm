@@ -1,8 +1,11 @@
-import { Calculator, Droplets, RotateCcw, Sparkles } from 'lucide-react'
+import { Calculator, Droplets, MapPin, RotateCcw, Sparkles } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { BackButton } from '../../../components/ui/BackButton'
 import { calculateFertilizer, calculateTreeCount, calculateWaterUsage } from '../../../lib/calc'
 import type { Crop } from '../../../types/db'
+import { useAuth } from '../../auth/hooks/useAuth'
+import { useMyGardensQuery } from '../../garden/hooks/useGardens'
 import { mapCalculatorError } from '../api'
 import { useCropsQuery } from '../hooks/useCrops'
 import type { CalculatorTab } from '../types'
@@ -25,9 +28,13 @@ type FieldKey =
 
 // หน้าเครื่องคำนวณทางการเกษตร (/calculator)
 export function CalculatorPage() {
+  const { user } = useAuth()
+  const [searchParams] = useSearchParams()
   const { data: crops = [], isLoading: loadingCrops, isError: cropsError, error } = useCropsQuery()
+  const { data: gardens = [] } = useMyGardensQuery()
   const [tab, setTab] = useState<CalculatorTab>('trees')
 
+  const [selectedGardenId, setSelectedGardenId] = useState('')
   const [selectedCrop, setSelectedCrop] = useState<Crop | null>(null)
   const [pendingCrop, setPendingCrop] = useState<Crop | null>(null)
   const [userEdited, setUserEdited] = useState(false)
@@ -35,7 +42,10 @@ export function CalculatorPage() {
   const [missingLabels, setMissingLabels] = useState<string[]>([])
 
   // สูตร 1: จำนวนต้น
-  const [areaRai, setAreaRai] = useState('1')
+  const [areaRai, setAreaRai] = useState(() => {
+    const qArea = searchParams.get('areaRai')
+    return qArea && Number(qArea) > 0 ? qArea : '1'
+  })
   const [rowSpacing, setRowSpacing] = useState('4')
   const [colSpacing, setColSpacing] = useState('4')
   const [pricePerTree, setPricePerTree] = useState('50')
@@ -130,6 +140,38 @@ export function CalculatorPage() {
     setUserEdited(false)
   }
 
+  const handleSelectGarden = (gardenId: string) => {
+    setSelectedGardenId(gardenId)
+    const found = gardens.find((g) => g.id === gardenId)
+    if (!found) return
+    const pRai = found.farm_plots?.[0]?.calculated_area_rai ?? found.area_rai
+    if (pRai != null && Number(pRai) > 0) {
+      const raiNum = Number(pRai)
+      setAreaRai(String(Number(raiNum.toFixed(2))))
+      if (selectedCrop?.trees_per_rai != null) {
+        const estTrees = String(Math.round(selectedCrop.trees_per_rai * raiNum))
+        setFertTrees(estTrees)
+        setWaterTrees(estTrees)
+      } else if (found.tree_count && found.tree_count > 0) {
+        setFertTrees(String(found.tree_count))
+        setWaterTrees(String(found.tree_count))
+      }
+    } else if (found.tree_count && found.tree_count > 0) {
+      setFertTrees(String(found.tree_count))
+      setWaterTrees(String(found.tree_count))
+    }
+
+    const plantName = found.plants?.name
+    if (plantName && !selectedCrop) {
+      const matchedCrop = crops.find(
+        (c) => c.name_th.includes(plantName) || plantName.includes(c.name_th),
+      )
+      if (matchedCrop) {
+        applyCropRecommendations(matchedCrop)
+      }
+    }
+  }
+
   const updateField = (key: FieldKey | null, setter: (v: string) => void, val: string) => {
     setter(val)
     setUserEdited(true)
@@ -198,6 +240,36 @@ export function CalculatorPage() {
           ล้างค่า
         </button>
       </div>
+
+      {/* ดึงขนาดพื้นที่จากแปลง GIS ของฉัน */}
+      {user && gardens.length > 0 && (
+        <div className="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+          <label
+            htmlFor="calc-garden-source"
+            className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-stone-800 dark:text-stone-200"
+          >
+            <MapPin className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+            ดึงขนาดพื้นที่จากแปลง GIS ของฉัน (ไม่บังคับ)
+          </label>
+          <select
+            id="calc-garden-source"
+            value={selectedGardenId}
+            onChange={(e) => handleSelectGarden(e.target.value)}
+            className="min-h-[42px] w-full rounded-xl border border-stone-300 bg-stone-50 px-3 text-xs font-medium text-stone-900 outline-none focus:border-emerald-600 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+          >
+            <option value="">-- กำหนดพื้นที่เอง --</option>
+            {gardens.map((g) => {
+              const pRai = g.farm_plots?.[0]?.calculated_area_rai ?? g.area_rai
+              return (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                  {pRai != null && Number(pRai) > 0 ? ` (${Number(pRai).toFixed(2)} ไร่)` : ''}
+                </option>
+              )
+            })}
+          </select>
+        </div>
+      )}
 
       {/* เลือกพืชจากฐานข้อมูล */}
       <CropPicker

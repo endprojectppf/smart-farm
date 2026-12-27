@@ -2,9 +2,10 @@ import { AlertCircle, Layers, MapPin, Plus, RefreshCw, Ruler, Sprout } from 'luc
 import { lazy, Suspense, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BackButton } from '../../../components/ui/BackButton'
+import { useMyPlotsSummaryQuery } from '../../satellite/hooks/useSatellite'
 import { mapGardenError } from '../api'
 import { useMyGardensQuery } from '../hooks/useGardens'
-import { GardenCard } from './GardenCard'
+import { GardenCard, type GardenSatelliteSummary } from './GardenCard'
 import type { OverviewPlotFeature } from './PlotOverviewMap'
 
 const PlotOverviewMap = lazy(() =>
@@ -15,20 +16,31 @@ const PlotOverviewMap = lazy(() =>
 export function GardenListPage() {
   const navigate = useNavigate()
   const { data: gardens, isLoading, isError, error, refetch } = useMyGardensQuery()
+  const { data: plotSummaries } = useMyPlotsSummaryQuery()
 
   const summary = useMemo(() => {
     const list = gardens ?? []
+    const satMap = new Map((plotSummaries ?? []).map((s) => [s.plot.garden_id, s]))
+    const cardSatByGarden = new Map<string, GardenSatelliteSummary>()
     let totalRai = 0
     let gisCount = 0
     const mapPlots: OverviewPlotFeature[] = []
 
     for (const g of list) {
       const p = g.farm_plots?.[0] ?? null
+      const sat = satMap.get(g.id)
       const rai = p?.calculated_area_rai ?? g.area_rai ?? 0
       if (rai > 0) totalRai += Number(rai)
       if (p?.boundary_geojson || (g.lat != null && g.lon != null)) {
         gisCount += 1
       }
+      const ndviMean = sat?.latestIndex?.ndvi_mean != null ? Number(sat.latestIndex.ndvi_mean) : null
+      const ndmiMean = sat?.latestIndex?.ndmi_mean != null ? Number(sat.latestIndex.ndmi_mean) : null
+      const severity = sat?.latestAnomaly?.severity ?? null
+      const isDemo = Boolean(sat?.latestIndex?.is_demo || sat?.latestAnomaly?.is_demo)
+
+      cardSatByGarden.set(g.id, { ndviMean, severity, isDemo })
+
       mapPlots.push({
         id: p?.id ?? g.id,
         gardenId: g.id,
@@ -39,6 +51,10 @@ export function GardenListPage() {
         lat: p?.centroid_lat ?? g.lat,
         lon: p?.centroid_lon ?? g.lon,
         boundaryGeoJson: p?.boundary_geojson ?? null,
+        ndviMean,
+        ndmiMean,
+        severity,
+        isDemo,
       })
     }
 
@@ -47,8 +63,9 @@ export function GardenListPage() {
       totalRai: Math.round(totalRai * 100) / 100,
       gisCount,
       mapPlots,
+      cardSatByGarden,
     }
-  }, [gardens])
+  }, [gardens, plotSummaries])
 
   return (
     <section className="space-y-4">
@@ -170,6 +187,7 @@ export function GardenListPage() {
             >
               <PlotOverviewMap
                 plots={summary.mapPlots}
+                showHealthLegend
                 onSelectGarden={(gid) => navigate(`/garden/${gid}`)}
               />
             </Suspense>
@@ -177,7 +195,11 @@ export function GardenListPage() {
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {gardens!.map((item) => (
-              <GardenCard key={item.id} item={item} />
+              <GardenCard
+                key={item.id}
+                item={item}
+                satelliteSummary={summary.cardSatByGarden.get(item.id)}
+              />
             ))}
           </div>
         </>

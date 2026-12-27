@@ -1,15 +1,24 @@
 import { ChevronRight, Droplets, Layers, MapPin, Ruler, Sprout, Trees } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { SEVERITY_META } from '../../../lib/geoai'
+import type { AnomalySeverity } from '../../../types/db'
 import { getWaterReminderText } from '../api'
 import { RUBBER_PHASE_LABELS, type GardenListItem } from '../types'
 
-interface GardenCardProps {
-  item: GardenListItem
+export interface GardenSatelliteSummary {
+  ndviMean?: number | null
+  severity?: AnomalySeverity | null
+  isDemo?: boolean
 }
 
-// การ์ดแสดงรายการแปลงเกษตร พร้อมขนาดพื้นที่ (ไร่), สถานะขอบเขต GIS และป้ายเตือนรดน้ำ
-export function GardenCard({ item }: GardenCardProps) {
+interface GardenCardProps {
+  item: GardenListItem
+  satelliteSummary?: GardenSatelliteSummary
+}
+
+// การ์ดแสดงรายการแปลงเกษตร พร้อมขนาดพื้นที่ (ไร่), สถานะขอบเขต GIS, ดัชนีดาวเทียม และป้ายเตือนรดน้ำ
+export function GardenCard({ item, satelliteSummary }: GardenCardProps) {
   const [imgError, setImgError] = useState(false)
   const imageSrc = item.photo_url || item.plants?.image_url || null
   const reminderText = getWaterReminderText(item)
@@ -50,6 +59,18 @@ export function GardenCard({ item }: GardenCardProps) {
           ) : (
             <span className="inline-flex shrink-0 items-center rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-500 dark:bg-stone-800 dark:text-stone-400">
               ยังไม่วาดขอบเขต
+            </span>
+          )}
+          {satelliteSummary?.ndviMean != null && (
+            <span className="rounded-full bg-stone-100 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-800 dark:bg-stone-800 dark:text-emerald-300">
+              NDVI {satelliteSummary.ndviMean.toFixed(2)}
+            </span>
+          )}
+          {satelliteSummary?.severity && (
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${SEVERITY_META[satelliteSummary.severity].badgeClass}`}
+            >
+              {SEVERITY_META[satelliteSummary.severity].label}
             </span>
           )}
         </div>

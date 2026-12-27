@@ -6,22 +6,50 @@ import { AdminLayout } from './components/layout/AdminLayout'
 import { ThemeProvider } from './components/layout/ThemeContext'
 import { UserLayout } from './components/layout/UserLayout'
 import { HomePage } from './components/ui/HomePage'
-import { MorePage } from './components/ui/MorePage'
 import { RequireAdmin, RequireAuth } from './features/auth/components/AuthGuards'
 import { AuthPage } from './features/auth/components/AuthPage'
 import { AuthProvider } from './features/auth/hooks/AuthContext'
-import { CalculatorPage } from './features/calculator/components/CalculatorPage'
-import { ChatPage } from './features/chat/components/ChatPage'
-import { GardenDetailPage } from './features/garden/components/GardenDetailPage'
-import { GardenFormPage } from './features/garden/components/GardenFormPage'
-import { GardenListPage } from './features/garden/components/GardenListPage'
-import { LedgerPage } from './features/ledger/components/LedgerPage'
 import { LibraryPage } from './features/library/components/LibraryPage'
-import { PlannerPage } from './features/planner/components/PlannerPage'
-import { SettingsPage } from './features/settings/components/SettingsPage'
-import { WeatherPage } from './features/weather/components/WeatherPage'
 
-// แยก Bundle ของหน้าหนัก (Mermaid/Docs, Charts, Admin Workspace และหน้าเก่า) ด้วย Lazy Loading
+// แยก Bundle ของหน้าย่อยและหน้าหนัก (Leaflet, Recharts, Mermaid/Docs, Admin) ด้วย Lazy Loading
+const MorePage = lazy(() =>
+  import('./components/ui/MorePage').then((m) => ({ default: m.MorePage })),
+)
+const ChatPage = lazy(() =>
+  import('./features/chat/components/ChatPage').then((m) => ({ default: m.ChatPage })),
+)
+const GardenListPage = lazy(() =>
+  import('./features/garden/components/GardenListPage').then((m) => ({
+    default: m.GardenListPage,
+  })),
+)
+const GardenDetailPage = lazy(() =>
+  import('./features/garden/components/GardenDetailPage').then((m) => ({
+    default: m.GardenDetailPage,
+  })),
+)
+const GardenFormPage = lazy(() =>
+  import('./features/garden/components/GardenFormPage').then((m) => ({
+    default: m.GardenFormPage,
+  })),
+)
+const WeatherPage = lazy(() =>
+  import('./features/weather/components/WeatherPage').then((m) => ({ default: m.WeatherPage })),
+)
+const CalculatorPage = lazy(() =>
+  import('./features/calculator/components/CalculatorPage').then((m) => ({
+    default: m.CalculatorPage,
+  })),
+)
+const LedgerPage = lazy(() =>
+  import('./features/ledger/components/LedgerPage').then((m) => ({ default: m.LedgerPage })),
+)
+const PlannerPage = lazy(() =>
+  import('./features/planner/components/PlannerPage').then((m) => ({ default: m.PlannerPage })),
+)
+const SettingsPage = lazy(() =>
+  import('./features/settings/components/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+)
 const PlantDetailPage = lazy(() =>
   import('./features/library/components/PlantDetailPage').then((m) => ({
     default: m.PlantDetailPage,
@@ -105,16 +133,27 @@ export function App() {
                   path="/chat"
                   element={
                     <RequireAuth>
-                      <ChatPage />
+                      <Suspense fallback={<RouteLoadingFallback />}>
+                        <ChatPage />
+                      </Suspense>
                     </RequireAuth>
                   }
                 />
-                <Route path="/more" element={<MorePage />} />
+                <Route
+                  path="/more"
+                  element={
+                    <Suspense fallback={<RouteLoadingFallback />}>
+                      <MorePage />
+                    </Suspense>
+                  }
+                />
                 <Route
                   path="/garden"
                   element={
                     <RequireAuth>
-                      <GardenListPage />
+                      <Suspense fallback={<RouteLoadingFallback />}>
+                        <GardenListPage />
+                      </Suspense>
                     </RequireAuth>
                   }
                 />
@@ -122,7 +161,9 @@ export function App() {
                   path="/garden/new"
                   element={
                     <RequireAuth>
-                      <GardenFormPage />
+                      <Suspense fallback={<RouteLoadingFallback />}>
+                        <GardenFormPage />
+                      </Suspense>
                     </RequireAuth>
                   }
                 />
@@ -130,7 +171,9 @@ export function App() {
                   path="/garden/:id"
                   element={
                     <RequireAuth>
-                      <GardenDetailPage />
+                      <Suspense fallback={<RouteLoadingFallback />}>
+                        <GardenDetailPage />
+                      </Suspense>
                     </RequireAuth>
                   }
                 />
@@ -138,7 +181,9 @@ export function App() {
                   path="/garden/:id/edit"
                   element={
                     <RequireAuth>
-                      <GardenFormPage />
+                      <Suspense fallback={<RouteLoadingFallback />}>
+                        <GardenFormPage />
+                      </Suspense>
                     </RequireAuth>
                   }
                 />
@@ -162,13 +207,29 @@ export function App() {
                     </RequireAuth>
                   }
                 />
-                <Route path="/weather" element={<WeatherPage />} />
-                <Route path="/calculator" element={<CalculatorPage />} />
+                <Route
+                  path="/weather"
+                  element={
+                    <Suspense fallback={<RouteLoadingFallback />}>
+                      <WeatherPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/calculator"
+                  element={
+                    <Suspense fallback={<RouteLoadingFallback />}>
+                      <CalculatorPage />
+                    </Suspense>
+                  }
+                />
                 <Route
                   path="/ledger"
                   element={
                     <RequireAuth>
-                      <LedgerPage />
+                      <Suspense fallback={<RouteLoadingFallback />}>
+                        <LedgerPage />
+                      </Suspense>
                     </RequireAuth>
                   }
                 />
@@ -176,11 +237,20 @@ export function App() {
                   path="/planner"
                   element={
                     <RequireAuth>
-                      <PlannerPage />
+                      <Suspense fallback={<RouteLoadingFallback />}>
+                        <PlannerPage />
+                      </Suspense>
                     </RequireAuth>
                   }
                 />
-                <Route path="/settings" element={<SettingsPage />} />
+                <Route
+                  path="/settings"
+                  element={
+                    <Suspense fallback={<RouteLoadingFallback />}>
+                      <SettingsPage />
+                    </Suspense>
+                  }
+                />
                 <Route path="/auth" element={<AuthPage />} />
                 <Route
                   path="/docs"

@@ -1,8 +1,10 @@
-import { AlertCircle, Loader2, Mic, Plus, RefreshCw, Trash2, Wallet } from 'lucide-react'
+import { AlertCircle, Loader2, MapPin, Mic, Plus, RefreshCw, Trash2, Wallet } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { BackButton } from '../../../components/ui/BackButton'
 import type { LedgerEntryType } from '../../../types/db'
 import { useAuth } from '../../auth/hooks/useAuth'
+import { useMyGardensQuery } from '../../garden/hooks/useGardens'
 import { mapLedgerError } from '../api'
 import { useCreateLedgerMutation, useDeleteLedgerMutation, useLedgerQuery } from '../hooks/useLedger'
 import {
@@ -17,12 +19,17 @@ import { VoiceEntryDialog } from './VoiceEntryDialog'
 // หน้าบัญชีครัวเรือน / สวน (/ledger)
 export function LedgerPage() {
   const { user } = useAuth()
+  const [searchParams] = useSearchParams()
+  const initialGardenId = searchParams.get('gardenId') ?? ''
+  const gardensQuery = useMyGardensQuery()
   const { data: entries, isLoading, isError, error, refetch } = useLedgerQuery()
   const createMutation = useCreateLedgerMutation()
   const deleteMutation = useDeleteLedgerMutation()
 
   const [filter, setFilter] = useState<LedgerFilter>('all')
-  const [showForm, setShowForm] = useState(false)
+  const [gardenFilter, setGardenFilter] = useState<string>(initialGardenId || 'all')
+  const [selectedGardenId, setSelectedGardenId] = useState<string>(initialGardenId)
+  const [showForm, setShowForm] = useState(() => Boolean(initialGardenId))
   const [showVoice, setShowVoice] = useState(false)
   const [voiceSaving, setVoiceSaving] = useState(false)
   const [voiceBanner, setVoiceBanner] = useState<string | null>(null)
@@ -33,13 +40,29 @@ export function LedgerPage() {
   const [note, setNote] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
 
-  const summary = useMemo(() => summarizeLedger(entries ?? []), [entries])
+  const gardens = gardensQuery.data ?? []
+
+  const gardenNameById = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const g of gardensQuery.data ?? []) {
+      map.set(g.id, g.name)
+    }
+    return map
+  }, [gardensQuery.data])
+
+  const plotScopedEntries = useMemo(() => {
+    const list = entries ?? []
+    if (gardenFilter === 'all') return list
+    if (gardenFilter === 'unassigned') return list.filter((item) => !item.garden_id)
+    return list.filter((item) => item.garden_id === gardenFilter)
+  }, [entries, gardenFilter])
+
+  const summary = useMemo(() => summarizeLedger(plotScopedEntries), [plotScopedEntries])
 
   const filtered = useMemo(() => {
-    const list = entries ?? []
-    if (filter === 'all') return list
-    return list.filter((item) => item.entry_type === filter)
-  }, [entries, filter])
+    if (filter === 'all') return plotScopedEntries
+    return plotScopedEntries.filter((item) => item.entry_type === filter)
+  }, [plotScopedEntries, filter])
 
   const handleTypeChange = (nextType: LedgerEntryType) => {
     setEntryType(nextType)
@@ -60,6 +83,7 @@ export function LedgerPage() {
     try {
       await createMutation.mutateAsync({
         userId: user.id,
+        gardenId: selectedGardenId || null,
         entryType,
         category,
         amount: parsedAmount,
@@ -82,6 +106,7 @@ export function LedgerPage() {
       for (const item of drafts) {
         await createMutation.mutateAsync({
           userId: user.id,
+          gardenId: selectedGardenId || null,
           entryType: item.type,
           category: item.category,
           amount: Number(item.amount),
@@ -160,14 +185,44 @@ export function LedgerPage() {
       )}
 
       {showVoice && (
-        <VoiceEntryDialog
-          isSaving={voiceSaving}
-          onConfirmSave={handleVoiceConfirmSave}
-          onClose={() => setShowVoice(false)}
-        />
+        <div className="space-y-2.5">
+          {gardens.length > 0 && (
+            <div className="rounded-2xl border border-stone-200 bg-white p-3 text-xs dark:border-stone-800 dark:bg-stone-900">
+              <label className="mb-1 flex items-center gap-1.5 font-semibold text-stone-700 dark:text-stone-300">
+                <MapPin className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                ผูกชุดรายการจากเสียงนี้กับแปลงเกษตร (ไม่บังคับ)
+              </label>
+              <select
+                value={selectedGardenId}
+                onChange={(e) => setSelectedGardenId(e.target.value)}
+                className="min-h-9 w-full rounded-xl border border-stone-300 bg-stone-50 px-2.5 text-xs text-stone-900 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+              >
+                <option value="">-- ไม่ระบุแปลง (รวมทั่วไป) --</option>
+                {gardens.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <VoiceEntryDialog
+            isSaving={voiceSaving}
+            onConfirmSave={handleVoiceConfirmSave}
+            onClose={() => setShowVoice(false)}
+          />
+        </div>
       )}
 
       {/* การ์ดสรุปยอด */}
+      {gardenFilter !== 'all' && (
+        <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+          สรุปยอดเฉพาะ:{' '}
+          {gardenFilter === 'unassigned'
+            ? 'รายการไม่ระบุแปลง'
+            : gardenNameById.get(gardenFilter) ?? 'แปลงที่เลือก'}
+        </p>
+      )}
       <div className="grid grid-cols-3 gap-2">
         <div className="rounded-2xl border border-stone-200 bg-white p-3 dark:border-stone-800 dark:bg-stone-900">
           <p className="text-xs text-stone-500 dark:text-stone-400">รายรับ</p>
@@ -273,6 +328,27 @@ export function LedgerPage() {
             </div>
           </div>
 
+          {gardens.length > 0 && (
+            <div>
+              <label className="mb-1 flex items-center gap-1 text-xs font-medium">
+                <MapPin className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                ผูกกับแปลงเกษตร (ไม่บังคับ)
+              </label>
+              <select
+                value={selectedGardenId}
+                onChange={(e) => setSelectedGardenId(e.target.value)}
+                className="min-h-[44px] w-full rounded-2xl border border-stone-300 bg-white px-3 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+              >
+                <option value="">-- ไม่ระบุแปลง (รวมทั่วไป) --</option>
+                {gardens.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {formError && <p className="text-sm text-red-600 dark:text-red-400">{formError}</p>}
 
           <button
@@ -286,29 +362,54 @@ export function LedgerPage() {
         </form>
       )}
 
-      {/* ตัวกรอง */}
-      <div className="flex gap-2">
-        {(
-          [
-            ['all', 'ทั้งหมด'],
-            ['income', 'รายรับ'],
-            ['expense', 'รายจ่าย'],
-          ] as const
-        ).map(([val, label]) => (
-          <button
-            key={val}
-            type="button"
-            onClick={() => setFilter(val)}
-            className={[
-              'min-h-[44px] rounded-2xl px-4 text-sm font-semibold',
-              filter === val
-                ? 'bg-emerald-700 text-white'
-                : 'border border-stone-200 bg-white text-stone-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300',
-            ].join(' ')}
+      {/* ตัวกรองประเภทและแปลง */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex gap-2">
+          {(
+            [
+              ['all', 'ทั้งหมด'],
+              ['income', 'รายรับ'],
+              ['expense', 'รายจ่าย'],
+            ] as const
+          ).map(([val, label]) => (
+            <button
+              key={val}
+              type="button"
+              onClick={() => setFilter(val)}
+              className={[
+                'min-h-[44px] rounded-2xl px-4 text-sm font-semibold',
+                filter === val
+                  ? 'bg-emerald-700 text-white'
+                  : 'border border-stone-200 bg-white text-stone-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300',
+              ].join(' ')}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {gardens.length > 0 && (
+          <select
+            aria-label="กรองตามแปลงเกษตร"
+            value={gardenFilter}
+            onChange={(e) => {
+              const next = e.target.value
+              setGardenFilter(next)
+              if (next !== 'all' && next !== 'unassigned') {
+                setSelectedGardenId(next)
+              }
+            }}
+            className="min-h-[44px] rounded-2xl border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200"
           >
-            {label}
-          </button>
-        ))}
+            <option value="all">ทุกแปลง ({entries?.length ?? 0})</option>
+            {gardens.map((g) => (
+              <option key={g.id} value={g.id}>
+                เฉพาะ: {g.name}
+              </option>
+            ))}
+            <option value="unassigned">ไม่ระบุแปลง</option>
+          </select>
+        )}
       </div>
 
       {isLoading && (
@@ -351,9 +452,17 @@ export function LedgerPage() {
               className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-3.5 dark:border-stone-800 dark:bg-stone-900"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-stone-900 dark:text-stone-100">
-                  {item.category || 'ทั่วไป'}
-                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <p className="truncate text-sm font-bold text-stone-900 dark:text-stone-100">
+                    {item.category || 'ทั่วไป'}
+                  </p>
+                  {item.garden_id && gardenNameById.get(item.garden_id) && (
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                      <MapPin className="h-2.5 w-2.5" />
+                      {gardenNameById.get(item.garden_id)}
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
                   {item.entry_date}
                   {item.note ? ` • ${item.note}` : ''}

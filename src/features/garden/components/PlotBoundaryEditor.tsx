@@ -10,6 +10,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Sparkles,
   Square,
   Trash2,
 } from 'lucide-react'
@@ -23,7 +24,9 @@ import {
   getBboxFromPoints,
   isLikelySouthernThailand,
   SOUTH_THAILAND_CENTER,
+  SOUTH_THAILAND_SAMPLE_PLOTS,
   sqmToRai,
+  type SamplePlotPreset,
 } from '../../../lib/geo'
 import {
   getAccuratePosition,
@@ -57,6 +60,7 @@ interface PlotBoundaryEditorProps {
     district: string | null
     subdistrict: string | null
   }) => void
+  onSamplePresetApplied?: (preset: SamplePlotPreset) => void
 }
 
 type DrawMode = 'crosshair' | 'polygon' | 'pin'
@@ -75,6 +79,7 @@ export function PlotBoundaryEditor({
   onChangeAreaSource,
   manualAreaRai,
   onAdminAreaDetected,
+  onSamplePresetApplied,
 }: PlotBoundaryEditorProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<L.Map | null>(null)
@@ -101,6 +106,7 @@ export function PlotBoundaryEditor({
   const [searchResults, setSearchResults] = useState<PlaceSearchCandidate[]>([])
 
   const [showImportBox, setShowImportBox] = useState(false)
+  const [showPresetBox, setShowPresetBox] = useState(false)
   const [importText, setImportText] = useState('')
   const [mapNotice, setMapNotice] = useState<{ type: 'info' | 'warn'; text: string } | null>(null)
 
@@ -514,6 +520,36 @@ export function PlotBoundaryEditor({
     })
   }
 
+  const handleApplySamplePreset = (preset: SamplePlotPreset) => {
+    setMapNotice(null)
+    setGpsAccuracy(null)
+    setGpsAnchor(null)
+    const poly = createSquarePolygonAroundPoint(preset.lat, preset.lon, preset.sampleAreaRai)
+    const nextPts = poly ? extractLatLonPoints(poly) : []
+    if (nextPts.length >= 3) {
+      onChangePoints(nextPts)
+      onChangeAreaSource('point_buffer')
+    }
+    onChangePinPoint([preset.lat, preset.lon])
+    const bbox = getBboxFromPoints(nextPts)
+    if (bbox) {
+      mapRef.current?.fitBounds(bbox, { padding: [36, 36], maxZoom: 17 })
+    } else {
+      mapRef.current?.setView([preset.lat, preset.lon], 17)
+    }
+    onAdminAreaDetected?.({
+      province: preset.province,
+      district: preset.district,
+      subdistrict: preset.subdistrict,
+    })
+    onSamplePresetApplied?.(preset)
+    setShowPresetBox(false)
+    setMapNotice({
+      type: 'info',
+      text: `โหลดพิกัดตัวอย่างรอบ "${preset.shortLabel}" (${preset.sampleAreaRai} ไร่จำลอง) แล้ว — เลื่อน/ลากมุม 1–4 บนภาพดาวเทียมเพื่อปรับให้ตรงแปลงที่ต้องการได้เลย`,
+    })
+  }
+
   const handleFetchAdminName = async () => {
     if (!activeCentroid) {
       setMapNotice({ type: 'warn', text: 'กรุณาปักหมุดหรือวาดจุดบนแผนที่ก่อนดึงชื่อพื้นที่' })
@@ -701,13 +737,73 @@ export function PlotBoundaryEditor({
 
         <button
           type="button"
-          onClick={() => setShowImportBox((v) => !v)}
+          onClick={() => {
+            setShowImportBox((v) => !v)
+            setShowPresetBox(false)
+          }}
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
         >
           <FileUp className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
           นำเข้า KML / GeoJSON / พิกัด
         </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setShowPresetBox((v) => !v)
+            setShowImportBox(false)
+          }}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/70 px-3 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-200"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          ใช้สวนตัวอย่างภาคใต้
+        </button>
       </div>
+
+      {/* ตัวเลือกสวนตัวอย่างภาคใต้ (อ้างอิงพิกัดจริงสำหรับทดสอบระบบ) */}
+      {showPresetBox && (
+        <div className="space-y-2.5 rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs dark:border-amber-900/60 dark:bg-amber-950/30">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-bold text-stone-900 dark:text-stone-100">
+                เลือกพื้นที่สวนตัวอย่างในภาคใต้ (สำหรับทดลองส่องภาพดาวเทียมและวิเคราะห์ GeoAI)
+              </p>
+              <p className="text-[11px] text-stone-600 dark:text-stone-400">
+                ระบบจะสร้างกรอบจำลองรอบจุดอ้างอิง แล้วคุณสามารถลากมุม 1–4 หรือใช้เป้า (+) ปรับตามแปลงต้นยางจริงได้
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPresetBox(false)}
+              className="rounded-lg px-2 py-1 text-[11px] font-semibold text-stone-500 hover:bg-white/80 dark:text-stone-300"
+            >
+              ปิด
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {SOUTH_THAILAND_SAMPLE_PLOTS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => handleApplySamplePreset(preset)}
+                className="flex flex-col justify-between rounded-xl border border-amber-200 bg-white p-2.5 text-left transition-colors hover:border-emerald-500 hover:bg-emerald-50/50 dark:border-stone-700 dark:bg-stone-900 dark:hover:border-emerald-500"
+              >
+                <div>
+                  <p className="font-bold text-stone-900 dark:text-stone-100">
+                    {preset.shortLabel}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+                    ต.{preset.subdistrict} อ.{preset.district} จ.{preset.province}
+                  </p>
+                </div>
+                <p className="mt-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                  โหลดกรอบ ~{preset.sampleAreaRai} ไร่ →
+                </p>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* กล่องนำเข้าไฟล์ KML / GeoJSON / พิกัดหลายมุม */}
       {showImportBox && (

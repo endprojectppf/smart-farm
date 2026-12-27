@@ -40,3 +40,14 @@
 5. **Phase 5 — GeoAI 3 ชั้น & Context Chat**: สร้าง Deterministic Statistical Engine (`src/lib/geoai.ts`: Z-score, Delta, Spatial StdDev, แยกฤดูผลัดใบยางพาราภาคใต้) + Edge Function `geoai-analyze` + ฟอร์มยืนยันภาคสนาม `field_observations` + อัปเกรด `/chat` ให้ดึงบริบทแปลงและดัชนีพืชล่าสุด
 6. **Phase 6 — Rubber Pilot Knowledge Base**: เพิ่ม `010_phase6_rubber_kb.sql` (ยางพารา `RRIM 600`, `RRIT 251`, `PB 235`, ปาล์มน้ำมัน `สุราษฎร์ธานี 2`, โรคยางภาคใต้, `crops` 2 รายการ) + แสดงกราฟ Recharts `growth_metrics` ใน `VarietyInfoCard` และคู่มืออ่านค่า NDVI/NDMI ใน `/library`
 7. **Phase 7–8 — Admin Satellite Monitor & Docs Sync**: อัปเกรด `AdminSatelliteMonitorPanel` แสดงข้อมูลจริงจาก `get_admin_satellite_overview()`, ปรับปรุงชุดเอกสารหลักและข้อมูลหน้า `/docs` ให้ตรงระบบล่าสุด
+
+---
+
+## 12.4 การอัปเกรดความแม่นยำระดับแปลงและการเชื่อมโยงข้ามโมดูล (2026-12-27)
+1. **GIS Parcel Precision (`PlotBoundaryEditor` & `leafletHelpers.ts`)**: เพิ่มชั้นข้อมูล Hybrid Labels (`World_Transportation` + `World_Boundaries_and_Places`) บนภาพดาวเทียม, โหมดเป้าเล็ง `+` กลางจอ, โหมดเดินปัก GPS จากมือถือ (`watchPosition`), นำเข้าไฟล์ `.kml`/`.geojson`/พิกัด Google Maps หลายจุด (`parseBoundaryImport`), และปุ่มโหลดสวนตัวอย่างภาคใต้ 3 แห่ง (ท่าชนะ, ฉวาง, คอหงส์)
+2. **แผนที่สุขภาพแปลง (`PlotOverviewMap` & `HomePage`)**: แสดงขอบเขตแปลงแยกสีตามระดับ GeoAI/NDVI พร้อม Legend และชั้นจำลองโซน NDVI (`Demo Grid`), การ์ดแจ้งเตือน GeoAI เร่งด่วนบนหน้าแรก, และป้าย NDVI/สถานะบน `GardenCard`
+3. **การเชื่อมโยงแปลง GIS ข้ามโมดูล**:
+   - `CalculatorPage` และ `PlannerPage` เลือกดึงขนาดพื้นที่/จำนวนต้นจากแปลง GIS ของตนเอง หรือรับค่าจากหน้า `GardenDetailPage` ผ่าน Query String
+   - `LedgerPage` รองรับการผูก/กรองรายรับ-รายจ่ายรายแปลง (`garden_id`) ทั้งแบบกรอกเองและผ่านระบบเสียง พร้อมทางลัดจาก `GardenDetailPage`
+   - `PlotAnalysisSection` เพิ่มปุ่มส่งบริบทแปลงไปยัง `/chat`, คัดลอกรายงาน, และพิมพ์รายงาน
+4. **Code Splitting (`src/App.tsx`)**: แยก lazy-load หน้าย่อยทั้งหมดเพื่อลดขนาด Bundle เริ่มต้นบนมือถือ

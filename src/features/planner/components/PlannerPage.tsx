@@ -1,7 +1,9 @@
-import { AlertCircle, CalendarRange, Check, Copy, Loader2, Plus, Printer, RefreshCw, Trash2 } from 'lucide-react'
+import { AlertCircle, CalendarRange, Check, Copy, Loader2, MapPin, Plus, Printer, RefreshCw, Trash2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { BackButton } from '../../../components/ui/BackButton'
 import { useAuth } from '../../auth/hooks/useAuth'
+import { useMyGardensQuery } from '../../garden/hooks/useGardens'
 import { mapPlannerError } from '../api'
 import {
   useCreateFarmPlanMutation,
@@ -25,18 +27,30 @@ function getInitialShowNetProfit(): boolean {
 // หน้าวางแผนทำไร่ (/planner)
 export function PlannerPage() {
   const { user } = useAuth()
+  const [searchParams] = useSearchParams()
   const { data: varieties } = useVarietyOptionsQuery()
+  const { data: gardens = [] } = useMyGardensQuery()
   const { data: plans, isLoading, isError, error, refetch } = useFarmPlansQuery()
   const createMutation = useCreateFarmPlanMutation()
   const deleteMutation = useDeleteFarmPlanMutation()
 
   const [showNetProfit, setShowNetProfit] = useState<boolean>(getInitialShowNetProfit)
   const [copiedId, setCopiedId] = useState<string | null>(null)
-  const [showForm, setShowForm] = useState(false)
-  const [name, setName] = useState('')
+  const [selectedGardenId, setSelectedGardenId] = useState('')
+  const [showForm, setShowForm] = useState(() => Boolean(searchParams.get('areaRai')))
+  const [name, setName] = useState(() => {
+    const qName = searchParams.get('name')
+    return qName ? `แผนดูแล${qName}` : ''
+  })
   const [varietyId, setVarietyId] = useState('')
-  const [areaRai, setAreaRai] = useState('1')
-  const [treeCount, setTreeCount] = useState('100')
+  const [areaRai, setAreaRai] = useState(() => {
+    const qArea = searchParams.get('areaRai')
+    return qArea && Number(qArea) > 0 ? qArea : '1'
+  })
+  const [treeCount, setTreeCount] = useState(() => {
+    const qTrees = searchParams.get('trees')
+    return qTrees && Number(qTrees) > 0 ? qTrees : '100'
+  })
   const [seedlingCost, setSeedlingCost] = useState('50')
   const [careCostPerRai, setCareCostPerRai] = useState('5000')
   const [expectedYield, setExpectedYield] = useState('10')
@@ -70,6 +84,21 @@ export function PlannerPage() {
     const rai = Number(val)
     if (found?.trees_per_rai && rai > 0) {
       setTreeCount(String(Math.round(found.trees_per_rai * rai)))
+    }
+  }
+
+  const handleSelectGarden = (gardenId: string) => {
+    setSelectedGardenId(gardenId)
+    const g = gardens.find((item) => item.id === gardenId)
+    if (!g) return
+    if (!name.trim()) setName(`แผนดูแล${g.name}`)
+    const pRai = g.farm_plots?.[0]?.calculated_area_rai ?? g.area_rai
+    if (pRai != null && Number(pRai) > 0) {
+      const raiStr = String(Number(Number(pRai).toFixed(2)))
+      handleAreaChange(raiStr)
+    }
+    if (g.tree_count && g.tree_count > 0) {
+      setTreeCount(String(g.tree_count))
     }
   }
 
@@ -201,6 +230,31 @@ export function PlannerPage() {
           onSubmit={handleSubmit}
           className="space-y-3 rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm dark:border-emerald-900/60 dark:bg-stone-900"
         >
+          {user && gardens.length > 0 && (
+            <div>
+              <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-emerald-800 dark:text-emerald-300">
+                <MapPin className="h-3.5 w-3.5" />
+                ดึงขนาดพื้นที่จากแปลง GIS ของฉัน (ไม่บังคับ)
+              </label>
+              <select
+                value={selectedGardenId}
+                onChange={(e) => handleSelectGarden(e.target.value)}
+                className="min-h-[44px] w-full rounded-2xl border border-stone-300 bg-stone-50 px-3 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+              >
+                <option value="">-- กำหนดพื้นที่เอง --</option>
+                {gardens.map((g) => {
+                  const pRai = g.farm_plots?.[0]?.calculated_area_rai ?? g.area_rai
+                  return (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                      {pRai != null && Number(pRai) > 0 ? ` (${Number(pRai).toFixed(2)} ไร่)` : ''}
+                    </option>
+                  )
+                })}
+              </select>
+            </div>
+          )}
+
           <div>
             <label className="mb-1 block text-xs font-medium">ชื่อแผน</label>
             <input

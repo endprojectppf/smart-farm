@@ -90,8 +90,8 @@ export function createVertexIcon(index: number): L.DivIcon {
   })
 }
 
-export function createPlotPinIcon(active = false): L.DivIcon {
-  const bg = active ? '#047857' : '#059669'
+export function createPlotPinIcon(active = false, customColor?: string): L.DivIcon {
+  const bg = customColor ?? (active ? '#047857' : '#059669')
   return L.divIcon({
     className: 'sf-plot-pin',
     iconSize: [28, 28],

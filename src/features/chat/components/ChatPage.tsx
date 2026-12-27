@@ -9,6 +9,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { BackButton } from '../../../components/ui/BackButton'
 import { trackEvent } from '../../../lib/telemetry'
 import { useAuth } from '../../auth/hooks/useAuth'
@@ -29,11 +30,12 @@ const QUICK_QUESTIONS = [
 // หน้าแชตผู้ช่วยสวน (/chat)
 export function ChatPage() {
   const { user } = useAuth()
+  const [searchParams] = useSearchParams()
   const { data: messages, isLoading, isError, error, refetch } = useChatMessagesQuery()
   const sendMutation = useSendChatMutation()
   const clearMutation = useClearChatMutation()
 
-  const [input, setInput] = useState('')
+  const [input, setInput] = useState(() => searchParams.get('q') ?? '')
   const [aiWarning, setAiWarning] = useState<string | null>(null)
   const [listening, setListening] = useState(false)
   const [streamingReply, setStreamingReply] = useState<string | null>(null)

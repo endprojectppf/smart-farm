@@ -1,92 +1,62 @@
-อัปเดตล่าสุด: 2026-12-20
+อัปเดตล่าสุด: 2026-12-27
 
-# HANDOFF — Smart Farm Assistant (ผู้ช่วยประจำสวน)
+# HANDOFF — Smart Farm Intelligence Platform
 
-## 1) สถานะโมดูลทั้งหมด
+## 1) สถานะโมดูลและระบบทั้งหมด (Phases 0–8 + GIS Parcel Precision + Cross-Module Integration)
 
-### โมดูลก่อนหน้า
-- **`bootstrap`**: เสร็จแล้ว (โครง Vite + React + TypeScript + Tailwind + PWA + Layout + Routing)
-- **`auth`**: เสร็จแล้ว (รัน SQL และทดสอบสมัครสมาชิกกับ Supabase Auth จริงแล้ว)
-- **`library`**: เสร็จแล้ว (รัน `plants.sql` แล้ว พร้อมใช้งานร่วมกับหน้ารายการ/รายละเอียด)
-- **`garden`**: เสร็จแล้ว (รัน `003_garden.sql` แล้ว; รอตรวจ/ทดสอบบนเบราว์เซอร์ร่วมกับ bucket `garden-photos`)
+### Core Platform (GIS • Sentinel-2 • GeoAI • Southern Thailand Agriculture)
+- **`Auth & Security` (`/auth`)**: เสร็จแล้ว (Login/Register, `RequireAuth`, `RequireAdmin`, `007` RLS/Audit/Rate-limit)
+- **`Home Dashboard` (`/`)**: เสร็จแล้ว (`HomePage` แสดงอากาศวันนี้, การ์ดแจ้งเตือน GeoAI เร่งด่วน, แผนที่ภาพรวมแปลงพร้อมสีสุขภาพ NDVI/GeoAI และทางลัด 6 เมนู)
+- **`GIS Plots & Gardens` (`/garden`, `/garden/new`, `/garden/:id`)**: เสร็จแล้ว
+  - `farm_plots` PostGIS (`008`) คำนวณไร่อัตโนมัติ + ซิงค์ `gardens`
+  - `PlotBoundaryEditor`: แผนที่ดาวเทียมซ้อนชื่อถนน/หมู่บ้าน (`Hybrid Labels`), เป้าเล็ง (+) แม่นยำสูง, เดินปัก GPS มือถือ (`watchPosition`), นำเข้า `.kml`/`.geojson`/ลิงก์ Google Maps, ปุ่มโหลดสวนตัวอย่างภาคใต้ 3 พื้นที่ (ท่าชนะ, ฉวาง, คอหงส์), และค้นหาชื่อตำบล/พิกัด
+  - `PlotOverviewMap`: แสดงขอบเขตแยกสีตามระดับความผิดปกติของ GeoAI/NDVI, Legend สุขภาพแปลง, และโหมดจำลองโซน NDVI (`Demo Grid`) เมื่อไม่มีภาพ Raster
+- **`Satellite & GeoAI Analysis` (`/analysis`, `/plots/:plotId/analysis`)**: เสร็จแล้ว
+  - Edge Function `satellite-sync` (Copernicus CDSE Sentinel-2 + SCL Cloud Mask + ฝน Open-Meteo + โหมดสาธิตแบบโปร่งใส)
+  - Edge Function `geoai-analyze` (Deterministic Z-score / Delta / Spatial StdDev / ฤดูผลัดใบยางพารา + Gemini อธิบายภาษาไทย)
+  - กราฟแนวโน้ม NDVI/NDMI เทียบฝน (Recharts), ฟอร์มยืนยันภาคสนาม `field_observations`, ปุ่มถามผู้ช่วย AI พร้อมบริบทแปลง, คัดลอกรายงาน และพิมพ์รายงาน
+- **`Context-Aware Chat AI` (`/chat`)**: เสร็จแล้ว (SSE Streaming, ประวัติ 8 ข้อความล่าสุด, Web Speech API `th-TH`, ดึงบริบท `farm_plots` + `vegetation_indices` + `anomaly_events` + `plants`/`diseases`, รองรับ `?q=...`)
+- **`Rubber Pilot Library` (`/library`, `/library/:id`)**: เสร็จแล้ว (คง 4 พืชหลักภาคใต้: ยางพารา, ปาล์มน้ำมัน, ทุเรียน, มะม่วง; คู่มือ NDVI/NDMI และกราฟ `growth_metrics` ด้วย Recharts)
+- **`Admin Workspace` (`/admin?section=...`)**: เสร็จแล้ว (`AdminLayout` Desktop Sidebar: Analytics จริงไม่เปิดเผย PII, Approvals + `approval_logs`, Satellite & GeoAI Monitor จาก `009`, System Health & PostGIS Check จาก `007`)
 
-### โมดูลที่ทำในโหมด Turbo Mode (ครบทั้ง 9 โมดูล ไม่มีโมดูลค้างกลางทาง)
-1. **`weather`**: เสร็จแล้ว (`/weather` — Open-Meteo ฟรี 7 วัน + GPS + คำแนะนำดูแลสวน)
-2. **`calculator`**: เสร็จแล้ว (`/calculator` — คำนวณจำนวนต้น, ปริมาณปุ๋ย, ผสมสาร/น้ำ)
-3. **`ledger`**: เสร็จแล้ว (`/ledger` — บัญชีรายรับ-รายจ่ายในตาราง `ledger_entries`)
-4. **`planner`**: เสร็จแล้ว (`/planner` — วางแผนทำไร่ในตาราง `farm_plans`)
-5. **`plantdoctor`**: เสร็จแล้ว (`/doctor` — ย่อรูป `<= 1280px`, อัปโหลด `case-photos`, Edge Function `diagnose` + fallback `"ระบบ AI ยังไม่พร้อมใช้งาน"`)
-6. **`chat`**: เสร็จแล้ว (`/chat` — แชต RAG + Web Speech API `th-TH`, Edge Function `chat` + fallback `"ระบบ AI ยังไม่พร้อมใช้งาน"`)
-7. **`settings`**: เสร็จแล้ว (`/settings` — ธีมมืด/สว่าง, `--font-scale`, แก้ไข `profiles`, แจ้งเตือนจำลอง LINE/SMS)
-8. **`admin`**: เสร็จแล้ว (`/admin` — CRUD `plants`, อนุมัติ `varieties.verified`, `diseases` แบบ Realtime ครอบด้วย `RequireAdmin`)
-9. **`docs`**: เสร็จแล้ว (`/docs` — แผนภาพ Mermaid, Wireframe, Use Case, รายงานประสิทธิภาพ)
+### Secondary Tools (เชื่อมกับแปลง GIS แล้ว)
+- **`Weather` (`/weather`)**: Open-Meteo 7 วัน + GPS ความแม่นยำสูง + Reverse Geocode OSM Nominatim ภาษาไทย + แคช `localStorage`
+- **`Calculator` (`/calculator`)**: คำนวณจำนวนต้น, ปุ๋ย, น้ำ + `CropPicker` จากตาราง `crops` (`005`) + ดึงพื้นที่จากแปลง GIS ของฉัน (และรับ `?areaRai=`)
+- **`Ledger` (`/ledger`)**: บัญชีรายรับ-รายจ่าย + ปุ่มพูด AI (`parse-ledger`) + ผูก/กรองรายการตามแปลงเกษตร (`garden_id`, รองรับ `?gardenId=`)
+- **`Planner` (`/planner`)**: วางแผนต้นทุน-รายได้ + สวิตช์เปิด/ปิดกำไรสุทธิ + ดึงพื้นที่/จำนวนต้นจากแปลง GIS (และรับ `?areaRai=&name=&trees=`)
+- **`Settings` (`/settings`)**: ธีมมืด/สว่าง, ขนาดตัวอักษร (`--font-scale`), แก้ไข `profiles`, แจ้งเตือนจำลอง LINE/SMS
+- **`Docs` (`/docs`) & `PlantDoctor` (`/doctor` Legacy)**: `/docs` แยก lazy-load พร้อมแผนภาพ Mermaid & SVG; `/doctor` ถอดจาก BottomNav/Home เพื่อลดบทบาทตามแผน แต่ยังคง route และตารางเดิมไว้เพื่อความเข้ากันได้
 
 ---
 
-## 2) ไฟล์ SQL
+## 2) ไฟล์ SQL Migrations (`supabase/migrations/`)
 
 | ลำดับ | ไฟล์ | สถานะใน Supabase |
 |---|---|---|
-| 1 | `supabase/migrations/001_init.sql` | รันใน Supabase แล้ว |
-| 2 | `supabase/migrations/002_fix_auth_trigger_search_path.sql` | รันใน Supabase แล้ว |
-| 3 | `supabase/migrations/003_garden.sql` | รันใน Supabase แล้ว |
-| 4 | `supabase/seed/plants.sql` | รันใน Supabase แล้ว |
-| 5 | `supabase/migrations/004_storage_case_photos.sql` | **ยังไม่ได้รัน** |
-
-**ลำดับที่ต้องรันต่อ:**
-1. เปิด Supabase Dashboard > **SQL Editor** > **New query** > วางโค้ดจาก `supabase/migrations/004_storage_case_photos.sql` แล้วกด **Run**
+| 1 | `001_init.sql` – `006_admin_approvals.sql` (+ `seed/plants.sql`) | รันใน Supabase แล้ว |
+| 2 | `007_phase1_security_telemetry.sql` | รันใน Supabase แล้ว |
+| 3 | `008_phase2_gis_postgis.sql` | รันใน Supabase แล้ว |
+| 4 | `009_phase3_4_5_satellite_geoai.sql` | รันใน Supabase แล้ว |
+| 5 | `010_phase6_rubber_kb.sql` | รันใน Supabase แล้ว |
+| 6 | `011_phase8_trim_library_4_plants.sql` | **ตรวจสอบว่าได้รันแล้ว** (ถ้ายังไม่ได้รัน ให้นำไป Run ใน SQL Editor) |
 
 ---
 
-## 3) สิ่งที่ผมต้องทำเอง
+## 3) Edge Functions & Secrets
 
-### Storage Bucket ที่ต้องมี
-- ไปที่ **Storage** ใน Supabase Dashboard ตรวจ/สร้าง 2 buckets และติ๊กเปิด **Public bucket** ทั้งคู่:
-  1. `garden-photos`
-  2. `case-photos`
+### Edge Functions ที่ใช้งานใน `supabase/functions/`
+- `chat` • `diagnose` • `parse-ledger` • `satellite-sync` • `geoai-analyze`
 
-### Key / Secret ที่ต้องตั้ง (เฉพาะชื่อตัวแปร)
-- ฝั่งเบราว์เซอร์ (`.env` และ Environment Variables บน Vercel, ดูแม่แบบใน `.env.example`):
-  - `VITE_SUPABASE_URL` (ใส่เฉพาะ Project URL เช่น `https://<project-ref>.supabase.co` ห้ามมี `/rest/v1/` ต่อท้าย)
+### Environment Variables / Secrets (ชื่อตัวแปรเท่านั้น ห้ามใส่ค่าจริงในเอกสาร)
+- **Frontend (`.env` และ Vercel Environment Variables)**:
+  - `VITE_SUPABASE_URL` (`https://<project-ref>.supabase.co`)
   - `VITE_SUPABASE_ANON_KEY`
-- ฝั่งเซิร์ฟเวอร์ (Supabase Edge Function Secret, ขอคีย์ฟรีจาก https://aistudio.google.com):
-  - `GEMINI_API_KEY`
-
-### การ Deploy Edge Function (สำหรับ `plantdoctor` และ `chat`)
-เปิด Terminal ในโฟลเดอร์โปรเจกต์ แล้วรันตามลำดับ:
-1. ล็อกอิน Supabase CLI: `npx supabase login`
-2. เชื่อมโปรเจกต์ (ดูรหัส `<project-ref>` จาก URL ของ Supabase Dashboard): `npx supabase link --project-ref <project-ref>`
-3. ตั้งค่า secret: `npx supabase secrets set GEMINI_API_KEY=<ใส่คีย์ของคุณ>`
-4. Deploy ฟังก์ชันหมอพืช: `npx supabase functions deploy diagnose`
-5. Deploy ฟังก์ชันแชต: `npx supabase functions deploy chat`
-
-### ตั้งแอดมินคนแรกใน `profiles`
-1. สมัครสมาชิกผ่านหน้า `/auth` บนเว็บให้เรียบร้อยก่อน
-2. ไปที่ Supabase Dashboard > **SQL Editor** แล้วรัน:
-   ```sql
-   update profiles
-   set role = 'admin'
-   where id = (select id from auth.users where email = 'อีเมลของคุณ');
-   ```
+- **Supabase Edge Function Secrets**:
+  - `GEMINI_API_KEY` (จำเป็นสำหรับ `chat`, `diagnose`, `parse-ledger`, `geoai-analyze`)
+  - `CDSE_CLIENT_ID`, `CDSE_CLIENT_SECRET` (ตัวเลือกสำหรับข้อมูลดาวเทียม Sentinel-2 จริงจาก Copernicus CDSE; หากยังไม่ตั้ง ระบบทำงานในโหมดสาธิตแบบแจ้งชัดเจน)
 
 ---
 
-## 4) งานค้างและข้อสังเกต
-- **ตัวเตือนรดน้ำใน `garden`**: ใช้ค่าเริ่มต้น **2 วัน** เพราะตาราง `plants` ยังไม่มีคอลัมน์ตัวเลขความถี่รดน้ำ (ควรเพิ่มคอลัมน์ความถี่ใน `plants` ภายหลังหากต้องการกำหนดแยกตามชนิดพืช)
-- **ขนาด Bundle**: Vite แจ้งเตือน chunk หลัก (`index-*.js`) และ `mermaid`/`elk` มีขนาดใหญ่กว่า 500 kB (ไม่ทำให้ build พัง แนะนำทำ route code-splitting เพิ่มภายหลัง)
-- **งานรอบถัดไปที่ตั้งใจเลื่อนไว้**: ตกแต่ง UI เพิ่มเติม, เปลี่ยน `Mascot` placeholder เป็นมาสคอตจริง, หน้าแรก (`/`) ยังเป็น placeholder, และ LINE/SMS เป็นโหมดสาธิต
-- **หน้า `library` กับ `plants.sql`**: พืชตัวอย่างตั้ง `verified = false` จึงขึ้นป้าย `"รอแอดมินตรวจ"` จนกว่าจะกดอนุมัติใน `/admin`
-
----
-
-## 5) งานถัดไป (สำหรับบัญชีใหม่)
-1. รัน `supabase/migrations/004_storage_case_photos.sql` + ตรวจ Storage buckets (`garden-photos`, `case-photos`) + ตั้ง `role = 'admin'` ใน `profiles` + deploy Edge Functions (`diagnose`, `chat`)
-2. ทดสอบใช้งานทุกหน้า (`npm run dev` ที่ `375px` ทั้งโหมดสว่าง/มืด) และทำรอบปรับโฉม UI + หน้าแรก (`/`) + Mascot จริง
-3. **คำสั่งเริ่มต้นสำหรับบัญชีใหม่:**
-   > อ่าน `HANDOFF.md`, `AGENTS.md`, `docs/DECISIONS.md` และ `docs/02-data-model.md` ก่อน จากนั้นช่วยตรวจสอบ/ทดสอบหน้าเว็บหรือเริ่มทำหน้าแรก (Home) และปรับโฉม UI
-
----
-
-## 6) ผลตรวจล่าสุด
-- `npx tsc --noEmit`: **ผ่าน** (exit code 0, ไม่มี TypeScript error)
-- `npm run build`: **ผ่าน** (`tsc -b && vite build` สำเร็จ สร้างไฟล์ใน `dist/` รวมถึง `dist/sw.js` และ `dist/manifest.webmanifest` เรียบร้อย)
+## 4) ผลตรวจและสถานะทางเทคนิค
+- **Code Splitting (`src/App.tsx`)**: แยก lazy-load ทุกหน้าย่อยและหน้าหนัก (`AdminPage`, `DocsPage`, `PlotAnalysisPage`, `GardenFormPage`, `GardenListPage`, `GardenDetailPage`, `ChatPage`, `LedgerPage`, `PlannerPage`, `CalculatorPage`, `WeatherPage`, `SettingsPage`, `MorePage`, `PlantDetailPage`, `PlantDoctorPage`) เพื่อลดขนาด Bundle เริ่มต้น
+- **ข้อสังเกตเดิม**: LINE/SMS notification ใน `/settings` เป็นโหมดจำลอง (`mock_notifications`), ข้อมูลดาวเทียมจริงจาก CDSE ต้องตั้ง `CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET` เพิ่มหากต้องการใช้งานข้อมูลภาพจริงแทน Demo Synthetic

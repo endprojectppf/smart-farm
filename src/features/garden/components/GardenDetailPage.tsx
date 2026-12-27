@@ -1,7 +1,9 @@
 import {
   AlertCircle,
   AlertTriangle,
+  Calculator,
   Calendar,
+  CalendarRange,
   CloudSun,
   Layers,
   MapPin,
@@ -14,12 +16,15 @@ import {
   Sprout,
   Trash2,
   Trees,
+  Wallet,
 } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BackButton } from '../../../components/ui/BackButton'
 import { formatThaiRaiText } from '../../../lib/geo'
+import { ANOMALY_TYPE_LABELS, SEVERITY_META } from '../../../lib/geoai'
 import { useAuth } from '../../auth/hooks/useAuth'
+import { usePlotAnalysisQuery } from '../../satellite/hooks/useSatellite'
 import { saveWeatherLocation } from '../../weather/api'
 import { mapGardenError } from '../api'
 import {
@@ -69,6 +74,9 @@ export function GardenDetailPage() {
   }
 
   const primaryPlot = garden?.farm_plots?.[0] ?? null
+  const analysisQuery = usePlotAnalysisQuery(primaryPlot?.id)
+  const latestPlotIndex = analysisQuery.data?.indices?.[analysisQuery.data.indices.length - 1] ?? null
+  const latestPlotAnomaly = analysisQuery.data?.anomalies?.[0] ?? null
   const areaRai = primaryPlot?.calculated_area_rai ?? garden?.area_rai ?? null
   const centroidLat = primaryPlot?.centroid_lat ?? garden?.lat ?? null
   const centroidLon = primaryPlot?.centroid_lon ?? garden?.lon ?? null
@@ -176,6 +184,16 @@ export function GardenDetailPage() {
                         lat: centroidLat,
                         lon: centroidLon,
                         boundaryGeoJson: primaryPlot?.boundary_geojson ?? null,
+                        ndviMean:
+                          latestPlotIndex?.ndvi_mean != null
+                            ? Number(latestPlotIndex.ndvi_mean)
+                            : null,
+                        ndmiMean:
+                          latestPlotIndex?.ndmi_mean != null
+                            ? Number(latestPlotIndex.ndmi_mean)
+                            : null,
+                        severity: latestPlotAnomaly?.severity ?? null,
+                        isDemo: Boolean(latestPlotIndex?.is_demo),
                       },
                     ]}
                   />
@@ -263,6 +281,38 @@ export function GardenDetailPage() {
                 </div>
               </div>
 
+              {primaryPlot && (latestPlotIndex || latestPlotAnomaly) && (
+                <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs dark:border-stone-800 dark:bg-stone-950">
+                  {latestPlotIndex?.ndvi_mean != null && (
+                    <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                      NDVI {Number(latestPlotIndex.ndvi_mean).toFixed(2)}
+                    </span>
+                  )}
+                  {latestPlotIndex?.ndmi_mean != null && (
+                    <span className="font-mono font-semibold text-sky-700 dark:text-sky-400">
+                      NDMI {Number(latestPlotIndex.ndmi_mean).toFixed(2)}
+                    </span>
+                  )}
+                  {latestPlotAnomaly && (
+                    <>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${SEVERITY_META[latestPlotAnomaly.severity].badgeClass}`}
+                      >
+                        {SEVERITY_META[latestPlotAnomaly.severity].label}
+                      </span>
+                      <span className="truncate text-stone-600 dark:text-stone-300">
+                        {ANOMALY_TYPE_LABELS[latestPlotAnomaly.anomaly_type]}
+                      </span>
+                    </>
+                  )}
+                  {latestPlotIndex?.is_demo && (
+                    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                      Demo
+                    </span>
+                  )}
+                </div>
+              )}
+
               <div className="flex flex-wrap gap-2">
                 {primaryPlot && (
                   <Link
@@ -273,6 +323,31 @@ export function GardenDetailPage() {
                     วิเคราะห์ดาวเทียม & GeoAI
                   </Link>
                 )}
+                {areaRai != null && Number(areaRai) > 0 && (
+                  <>
+                    <Link
+                      to={`/calculator?areaRai=${encodeURIComponent(String(Number(areaRai).toFixed(2)))}&crop=${encodeURIComponent(garden.plants?.name ?? '')}`}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+                    >
+                      <Calculator className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                      คำนวณปุ๋ย/น้ำแปลงนี้
+                    </Link>
+                    <Link
+                      to={`/planner?areaRai=${encodeURIComponent(String(Number(areaRai).toFixed(2)))}&name=${encodeURIComponent(garden.name)}&trees=${encodeURIComponent(String(garden.tree_count ?? 100))}`}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+                    >
+                      <CalendarRange className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                      วางแผนต้นทุน/กำไร
+                    </Link>
+                  </>
+                )}
+                <Link
+                  to={`/ledger?gardenId=${garden.id}`}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+                >
+                  <Wallet className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                  บัญชีรับ-จ่ายแปลงนี้
+                </Link>
                 <button
                   type="button"
                   onClick={handleCheckPlotWeather}

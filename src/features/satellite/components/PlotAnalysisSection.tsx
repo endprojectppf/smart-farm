@@ -2,17 +2,22 @@ import {
   Activity,
   AlertCircle,
   AlertTriangle,
+  Check,
   CheckCircle2,
   Cloud,
+  Copy,
   Droplets,
   HelpCircle,
   Leaf,
   Loader2,
+  MessageCircle,
+  Printer,
   RefreshCw,
   Satellite,
   Sparkles,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import {
   Bar,
   CartesianGrid,
@@ -67,6 +72,7 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
   const [symptomsInput, setSymptomsInput] = useState('')
   const [obsNotes, setObsNotes] = useState('')
   const [obsSavedMsg, setObsSavedMsg] = useState<string | null>(null)
+  const [copiedReport, setCopiedReport] = useState(false)
 
   const analysisQuery = usePlotAnalysisQuery(plot.id)
   const syncMutation = useSyncSatelliteMutation(plot.id)
@@ -211,6 +217,32 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
     latestIndex?.ndvi_mean != null && prevIndex?.ndvi_mean != null
       ? Number(latestIndex.ndvi_mean) - Number(prevIndex.ndvi_mean)
       : null
+
+  const handleCopyReport = async () => {
+    const lines = [
+      `รายงานติดตามแปลงเกษตร GIS & GeoAI: ${plot.plot_name}`,
+      isAnyDemo ? '[โหมดสาธิต Demo Synthetic — ข้อมูลจำลองเพื่อการทดสอบ]' : '[ข้อมูลดาวเทียม Sentinel-2]',
+      `ขนาดพื้นที่: ${plot.calculated_area_rai != null ? `${Number(plot.calculated_area_rai).toFixed(2)} ไร่` : '-'}`,
+      `พิกัดกลาง: ${plot.centroid_lat != null && plot.centroid_lon != null ? `${Number(plot.centroid_lat).toFixed(5)}, ${Number(plot.centroid_lon).toFixed(5)}` : '-'}`,
+      latestIndex
+        ? `รอบข้อมูลล่าสุด: ${latestIndex.observed_date} | NDVI: ${latestIndex.ndvi_mean ?? '-'} | NDMI: ${latestIndex.ndmi_mean ?? '-'} | เมฆ: ${latestIndex.cloud_cover_pct ?? '-'}% | ฝน 7 วัน: ${latestIndex.rainfall_mm_7d ?? '-'} มม.`
+        : 'รอบข้อมูลล่าสุด: ยังไม่ได้ซิงค์ข้อมูล',
+      latestAnomaly
+        ? `ผลวิเคราะห์ GeoAI: ${ANOMALY_TYPE_LABELS[latestAnomaly.anomaly_type]} (ระดับ: ${SEVERITY_META[latestAnomaly.severity].label}, Z-score: ${latestAnomaly.z_score_ndvi ?? '-'}, ΔNDVI: ${latestAnomaly.delta_ndvi ?? '-'})`
+        : 'ผลวิเคราะห์ GeoAI: ยังไม่ได้รันการวิเคราะห์',
+      latestAnomaly?.rule_summary ? `สรุปเชิงสถิติ: ${latestAnomaly.rule_summary}` : '',
+      latestAnomaly?.seasonal_note ? `บริบทฤดูกาล: ${latestAnomaly.seasonal_note}` : '',
+      latestAnomaly?.ai_explanation ? `\nคำแนะนำ GeoAI:\n${latestAnomaly.ai_explanation}` : '',
+    ].filter(Boolean)
+
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'))
+      setCopiedReport(true)
+      setTimeout(() => setCopiedReport(false), 2000)
+    } catch {
+      // ข้ามหากเบราว์เซอร์ไม่รองรับ clipboard
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -576,6 +608,43 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
                     {latestAnomaly.ai_explanation}
                   </div>
                 )}
+
+                <div className="flex flex-wrap gap-2 print:hidden">
+                  <Link
+                    to={`/chat?q=${encodeURIComponent(
+                      `แปลง "${plot.plot_name}" พบสถานะ ${ANOMALY_TYPE_LABELS[latestAnomaly.anomaly_type]} (NDVI ${latestAnomaly.ndvi_mean ?? '-'}, NDMI ${latestAnomaly.ndmi_mean ?? '-'}) ควรเดินตรวจและดูแลต่ออย่างไร`,
+                    )}`}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-stone-900 dark:text-emerald-300"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    ถามผู้ช่วย AI เพิ่มเติมเรื่องแปลงนี้
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyReport()}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
+                  >
+                    {copiedReport ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        คัดลอกรายงานแล้ว
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        คัดลอกรายงาน
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    พิมพ์รายงาน
+                  </button>
+                </div>
 
                 {/* Ground-Truth Field Feedback */}
                 <form

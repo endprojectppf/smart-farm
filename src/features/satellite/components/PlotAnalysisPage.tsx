@@ -20,6 +20,7 @@ export function PlotAnalysisPage() {
   const [selectedPlotId, setSelectedPlotId] = useState<string>('')
   const [overlayUrl, setOverlayUrl] = useState<string | null>(null)
   const [overlayBbox, setOverlayBbox] = useState<number[] | null>(null)
+  const [showDemoGrid, setShowDemoGrid] = useState(true)
 
   const list = summaries ?? []
   const activeSummary = useMemo(() => {
@@ -40,6 +41,16 @@ export function PlotAnalysisPage() {
     const pts = extractLatLonPoints(activeSummary.plot.boundary_geojson)
     return getBboxFromPoints(pts)
   }, [activeSummary, overlayBbox])
+
+  const latestIdx = activeSummary?.latestIndex ?? null
+  const demoGridOverlay =
+    showDemoGrid && !overlayUrl && latestIdx?.is_demo && latestIdx.ndvi_mean != null
+      ? {
+          meanNdvi: Number(latestIdx.ndvi_mean),
+          stdNdvi: Number(latestIdx.ndvi_std ?? 0.08),
+          isDemo: true,
+        }
+      : null
 
   return (
     <section className="space-y-4">
@@ -183,12 +194,23 @@ export function PlotAnalysisPage() {
                   ({formatThaiRaiText(activeSummary.plot.calculated_area_rai)})
                 </span>
               </div>
-              <Link
-                to={`/garden/${activeSummary.plot.garden_id}`}
-                className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-              >
-                เปิดประวัติกิจกรรมแปลง -&gt;
-              </Link>
+              <div className="flex flex-wrap items-center gap-3">
+                {!overlayUrl && latestIdx?.is_demo && latestIdx.ndvi_mean != null && (
+                  <button
+                    type="button"
+                    onClick={() => setShowDemoGrid((v) => !v)}
+                    className="rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+                  >
+                    {showDemoGrid ? 'ซ่อนจำลองโซน NDVI' : 'แสดงจำลองโซน NDVI'}
+                  </button>
+                )}
+                <Link
+                  to={`/garden/${activeSummary.plot.garden_id}`}
+                  className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                >
+                  เปิดประวัติกิจกรรมแปลง -&gt;
+                </Link>
+              </div>
             </div>
             <Suspense
               fallback={<div className="h-[260px] animate-pulse rounded-2xl bg-stone-200 dark:bg-stone-800" />}
@@ -197,6 +219,8 @@ export function PlotAnalysisPage() {
                 heightClassName="h-[240px] sm:h-[300px]"
                 rasterOverlayUrl={overlayUrl}
                 rasterOverlayBounds={rasterBounds}
+                demoGridOverlay={demoGridOverlay}
+                showHealthLegend
                 plots={[
                   {
                     id: activeSummary.plot.id,
@@ -210,6 +234,10 @@ export function PlotAnalysisPage() {
                     lat: activeSummary.plot.centroid_lat,
                     lon: activeSummary.plot.centroid_lon,
                     boundaryGeoJson: activeSummary.plot.boundary_geojson,
+                    ndviMean: latestIdx?.ndvi_mean != null ? Number(latestIdx.ndvi_mean) : null,
+                    ndmiMean: latestIdx?.ndmi_mean != null ? Number(latestIdx.ndmi_mean) : null,
+                    severity: activeSummary.latestAnomaly?.severity ?? null,
+                    isDemo: Boolean(latestIdx?.is_demo),
                   },
                 ]}
               />

@@ -64,7 +64,7 @@ export const SETUP_DEPLOY_STEPS = [
   {
     step: 'ขั้นที่ 2: ตั้งค่าฐานข้อมูลและ Storage บน Supabase',
     commands: [
-      'รัน SQL ตามลำดับใน SQL Editor: 001 -> 002 -> 003 -> seed/plants.sql -> 004 -> 005 -> 006 -> 007 -> 008 (PostGIS) -> 009 (Satellite/GeoAI) -> 010 (Rubber KB)',
+      'รัน SQL ตามลำดับใน SQL Editor: 001 -> 002 -> 003 -> seed/plants.sql -> 004 -> 005 -> 006 -> 007 -> 008 (PostGIS) -> 009 (Satellite/GeoAI) -> 010 (Rubber KB) -> 011 (Keep 4 core plants)',
       'ตรวจ Storage Buckets: garden-photos (Public), case-photos (Public) และ satellite-previews (Private สร้างโดย 009)',
       'สมัครสมาชิกผ่าน /auth แล้วตั้งแอดมินคนแรกด้วย SQL: update profiles set role = \'admin\' where id = (select id from auth.users where email = \'อีเมลของคุณ\');',
     ],

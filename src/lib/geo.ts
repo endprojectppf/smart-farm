@@ -4,6 +4,59 @@ export const SQM_PER_RAI = 1600
 export const EARTH_RADIUS_M = 6378137
 export const SOUTH_THAILAND_CENTER: [number, number] = [8.15, 99.65]
 
+export interface SamplePlotPreset {
+  id: string
+  name: string
+  shortLabel: string
+  province: string
+  district: string
+  subdistrict: string
+  lat: number
+  lon: number
+  sampleAreaRai: number
+  note: string
+}
+
+// พิกัดอ้างอิงศูนย์วิจัย/หน่วยงานยางพาราในภาคใต้ สำหรับทดสอบแผนที่และกรอบแปลงเบื้องต้น
+export const SOUTH_THAILAND_SAMPLE_PLOTS: SamplePlotPreset[] = [
+  {
+    id: 'surat-thachana',
+    name: 'แปลงตัวอย่าง อ.ท่าชนะ (ศูนย์วิจัยยางสุราษฎร์ฯ)',
+    shortLabel: 'ท่าชนะ (สุราษฎร์ฯ)',
+    province: 'สุราษฎร์ธานี',
+    district: 'ท่าชนะ',
+    subdistrict: 'คันธุลี',
+    lat: 9.3291,
+    lon: 99.01,
+    sampleAreaRai: 6,
+    note: 'แปลงสาธิตโซนสวนยางภาคใต้ตอนบน เห็นแนวต้นยางจากดาวเทียมชัด',
+  },
+  {
+    id: 'nakhon-chawang',
+    name: 'แปลงตัวอย่าง อ.ฉวาง (ใกล้ กยท. ฉวาง)',
+    shortLabel: 'ฉวาง (นครศรีฯ)',
+    province: 'นครศรีธรรมราช',
+    district: 'ฉวาง',
+    subdistrict: 'ไสหร้า',
+    lat: 8.426103,
+    lon: 99.518333,
+    sampleAreaRai: 5,
+    note: 'พื้นที่ปลูกยางพารา–สวนผลไม้ ลุ่มน้ำตาปีตอนกลาง',
+  },
+  {
+    id: 'songkhla-khohong',
+    name: 'แปลงตัวอย่าง อ.หาดใหญ่ (ศูนย์วิจัยยางสงขลา)',
+    shortLabel: 'คอหงส์ (สงขลา)',
+    province: 'สงขลา',
+    district: 'หาดใหญ่',
+    subdistrict: 'คอหงส์',
+    lat: 7.01664,
+    lon: 100.50544,
+    sampleAreaRai: 4,
+    note: 'แปลงทดลองยางพาราภาคใต้ตอนล่าง ติดเขตเมืองหาดใหญ่',
+  },
+]
+
 const SOUTH_THAILAND_BOUNDS = {
   minLat: 5.5,
   maxLat: 11.2,

@@ -440,6 +440,11 @@ function GardenFormInner({
                 if (meta.district) setDistrict(meta.district)
                 if (meta.subdistrict) setSubdistrict(meta.subdistrict)
               }}
+              onSamplePresetApplied={(preset) => {
+                if (!nickname.trim()) setNickname(preset.name)
+                if (!locationNote.trim()) setLocationNote(preset.note)
+                if (!manualAreaRai.trim()) setManualAreaRai(String(preset.sampleAreaRai))
+              }}
             />
           </Suspense>
 

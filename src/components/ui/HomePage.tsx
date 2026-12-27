@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  AlertTriangle,
   BookOpen,
   Calculator,
   ChevronRight,
@@ -12,17 +13,25 @@ import {
   RefreshCw,
   Satellite,
 } from 'lucide-react'
-import { useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useMemo } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../features/auth/hooks/useAuth'
 import { getWaterReminderText } from '../../features/garden/api'
+import type { OverviewPlotFeature } from '../../features/garden/components/PlotOverviewMap'
 import { useMyGardensQuery } from '../../features/garden/hooks/useGardens'
+import { FARM_CROP_LABELS } from '../../features/garden/types'
 import { useMyPlotsSummaryQuery } from '../../features/satellite/hooks/useSatellite'
 import { getSavedWeatherLocation, mapWeatherError } from '../../features/weather/api'
 import { useWeatherQuery } from '../../features/weather/hooks/useWeather'
 import { ANOMALY_TYPE_LABELS, SEVERITY_META } from '../../lib/geoai'
 import { trackSessionActive } from '../../lib/telemetry'
 import { describeWeatherCode } from '../../lib/weather'
+
+const PlotOverviewMap = lazy(() =>
+  import('../../features/garden/components/PlotOverviewMap').then((m) => ({
+    default: m.PlotOverviewMap,
+  })),
+)
 
 const QUICK_ACTIONS = [
   { to: '/garden', label: 'แปลงเกษตร / GIS', icon: MapPin },
@@ -35,6 +44,7 @@ const QUICK_ACTIONS = [
 
 // หน้าแรกของแอป (/): ศูนย์รวมภาพรวมสุขภาพแปลง (NDVI/NDMI), สภาพอากาศ, แจ้งเตือน และทางลัดเครื่องมือ
 export function HomePage() {
+  const navigate = useNavigate()
   const { user, profile } = useAuth()
   const weatherLocation = getSavedWeatherLocation()
   const weatherQuery = useWeatherQuery(weatherLocation)
@@ -47,6 +57,37 @@ export function HomePage() {
 
   const gardens = gardensQuery.data ?? []
   const plotSummaries = plotsSummaryQuery.data ?? []
+
+  const overviewPlots = useMemo<OverviewPlotFeature[]>(() => {
+    const gList = gardensQuery.data ?? []
+    const sList = plotsSummaryQuery.data ?? []
+    const summaryByGarden = new Map(sList.map((s) => [s.plot.garden_id, s]))
+    return gList.map((g) => {
+      const p = g.farm_plots?.[0] ?? null
+      const summary = summaryByGarden.get(g.id)
+      const areaRai = p?.calculated_area_rai ?? g.area_rai ?? null
+      return {
+        id: p?.id ?? g.id,
+        gardenId: g.id,
+        name: g.name,
+        subtitle: p ? FARM_CROP_LABELS[p.crop_type] : g.plants?.name ?? null,
+        areaRai: areaRai != null && Number(areaRai) > 0 ? Number(areaRai) : null,
+        provinceDistrict: [p?.district, p?.province].filter(Boolean).join(', ') || g.location_note,
+        lat: p?.centroid_lat ?? g.lat,
+        lon: p?.centroid_lon ?? g.lon,
+        boundaryGeoJson: p?.boundary_geojson ?? null,
+        ndviMean: summary?.latestIndex?.ndvi_mean != null ? Number(summary.latestIndex.ndvi_mean) : null,
+        ndmiMean: summary?.latestIndex?.ndmi_mean != null ? Number(summary.latestIndex.ndmi_mean) : null,
+        severity: summary?.latestAnomaly?.severity ?? null,
+        isDemo: Boolean(summary?.latestIndex?.is_demo || summary?.latestAnomaly?.is_demo),
+      }
+    })
+  }, [gardensQuery.data, plotsSummaryQuery.data])
+
+  const hasMapCoordinates = overviewPlots.some((p) => p.lat != null || p.boundaryGeoJson)
+  const urgentAnomalies = plotSummaries.filter(
+    (s) => s.latestAnomaly?.severity === 'alert' || s.latestAnomaly?.severity === 'critical',
+  )
   const totalRai = gardens.reduce((sum, g) => {
     const pRai = g.farm_plots?.[0]?.calculated_area_rai ?? g.area_rai ?? 0
     return sum + Number(pRai || 0)
@@ -199,7 +240,43 @@ export function HomePage() {
           )}
 
           {!gardensQuery.isLoading && !gardensQuery.isError && gardens.length > 0 && (
-            <div className="space-y-2">
+            <div className="space-y-3">
+              {urgentAnomalies.slice(0, 2).map(({ plot, latestAnomaly }) => (
+                <Link
+                  key={`urgent-${plot.id}`}
+                  to={`/plots/${plot.id}/analysis`}
+                  className="flex items-start justify-between gap-2 rounded-2xl border border-orange-300 bg-orange-50 px-3.5 py-2.5 text-xs text-orange-950 hover:bg-orange-100/70 dark:border-orange-900/70 dark:bg-orange-950/40 dark:text-orange-200"
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-orange-600 dark:text-orange-400" />
+                    <div>
+                      <p className="font-bold">
+                        แจ้งเตือน GeoAI: {plot.plot_name} ({SEVERITY_META[latestAnomaly!.severity].label})
+                      </p>
+                      <p className="mt-0.5 text-[11px] opacity-90">
+                        {ANOMALY_TYPE_LABELS[latestAnomaly!.anomaly_type]} — กดเพื่อดูแผนที่และยืนยันภาคสนาม
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="mt-0.5 h-4 w-4 shrink-0" />
+                </Link>
+              ))}
+
+              {hasMapCoordinates && (
+                <Suspense
+                  fallback={
+                    <div className="h-[220px] animate-pulse rounded-2xl bg-stone-200 dark:bg-stone-800" />
+                  }
+                >
+                  <PlotOverviewMap
+                    heightClassName="h-[220px] sm:h-[270px]"
+                    plots={overviewPlots}
+                    showHealthLegend
+                    onSelectGarden={(gid) => navigate(`/garden/${gid}`)}
+                  />
+                </Suspense>
+              )}
+
               {plotSummaries.slice(0, 3).map(({ plot, latestIndex, latestAnomaly }) => (
                 <Link
                   key={plot.id}
