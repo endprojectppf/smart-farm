@@ -198,3 +198,150 @@ export async function searchThaiPlaces(query: string): Promise<PlaceSearchCandid
     })
     .filter((item): item is PlaceSearchCandidate => item !== null)
 }
+
+function stripClosingDuplicatePoint(pts: Array<[number, number]>): Array<[number, number]> {
+  if (pts.length >= 2) {
+    const first = pts[0]
+    const last = pts[pts.length - 1]
+    if (Math.abs(first[0] - last[0]) < 1e-6 && Math.abs(first[1] - last[1]) < 1e-6) {
+      return pts.slice(0, -1)
+    }
+  }
+  return pts
+}
+
+function roundCoord(val: number): number {
+  return Math.round(val * 1_000_000) / 1_000_000
+}
+
+function extractRingFromGeoJsonObj(obj: unknown): Array<[number, number]> | null {
+  if (!obj || typeof obj !== 'object') return null
+  const rec = obj as {
+    type?: unknown
+    coordinates?: unknown
+    geometry?: unknown
+    features?: unknown
+  }
+
+  if (rec.type === 'FeatureCollection' && Array.isArray(rec.features)) {
+    for (const f of rec.features) {
+      const found = extractRingFromGeoJsonObj(f)
+      if (found && found.length >= 3) return found
+    }
+    return null
+  }
+
+  if (rec.type === 'Feature' && rec.geometry) {
+    return extractRingFromGeoJsonObj(rec.geometry)
+  }
+
+  if (rec.type === 'Polygon' && Array.isArray(rec.coordinates) && Array.isArray(rec.coordinates[0])) {
+    const pts = (rec.coordinates[0] as unknown[])
+      .map((pair): [number, number] | null => {
+        if (!Array.isArray(pair) || pair.length < 2) return null
+        const lon = Number(pair[0])
+        const lat = Number(pair[1])
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+          return null
+        }
+        return [roundCoord(lat), roundCoord(lon)]
+      })
+      .filter((p): p is [number, number] => p !== null)
+    return stripClosingDuplicatePoint(pts)
+  }
+
+  if (
+    rec.type === 'MultiPolygon' &&
+    Array.isArray(rec.coordinates) &&
+    Array.isArray(rec.coordinates[0]) &&
+    Array.isArray((rec.coordinates[0] as unknown[])[0])
+  ) {
+    const ring = (rec.coordinates[0] as unknown[])[0] as unknown[]
+    const pts = ring
+      .map((pair): [number, number] | null => {
+        if (!Array.isArray(pair) || pair.length < 2) return null
+        const lon = Number(pair[0])
+        const lat = Number(pair[1])
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+          return null
+        }
+        return [roundCoord(lat), roundCoord(lon)]
+      })
+      .filter((p): p is [number, number] => p !== null)
+    return stripClosingDuplicatePoint(pts)
+  }
+
+  if (rec.type === 'Point' && Array.isArray(rec.coordinates) && rec.coordinates.length >= 2) {
+    const lon = Number(rec.coordinates[0])
+    const lat = Number(rec.coordinates[1])
+    if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+      return [[roundCoord(lat), roundCoord(lon)]]
+    }
+  }
+
+  return null
+}
+
+/**
+ * แปลงข้อความพิกัดหลายจุด, GeoJSON (.geojson/.json) หรือ KML (.kml เช่นจากแอป LING / Google Earth)
+ * เป็นรายการพิกัด [lat, lon][]
+ */
+export function parseBoundaryImport(raw: string): {
+  points: Array<[number, number]>
+  sourceFormat: 'geojson' | 'kml' | 'coords'
+} {
+  const clean = raw.trim()
+  if (!clean) {
+    return { points: [], sourceFormat: 'coords' }
+  }
+
+  // 1. GeoJSON
+  if (clean.startsWith('{') || clean.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(clean) as unknown
+      const pts = extractRingFromGeoJsonObj(parsed)
+      if (pts && pts.length > 0) {
+        return { points: pts, sourceFormat: 'geojson' }
+      }
+    } catch {
+      // ลอง parser ถัดไป
+    }
+  }
+
+  // 2. KML (<coordinates>lon,lat[,alt] ...</coordinates>)
+  if (clean.toLowerCase().includes('<coordinates')) {
+    const coordMatch = clean.match(/<coordinates[^>]*>([\s\S]*?)<\/coordinates>/i)
+    if (coordMatch?.[1]) {
+      const tuples = coordMatch[1].trim().split(/\s+/)
+      const pts = tuples
+        .map((t): [number, number] | null => {
+          const parts = t.split(',')
+          if (parts.length < 2) return null
+          const lon = Number(parts[0])
+          const lat = Number(parts[1])
+          if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+            return null
+          }
+          return [roundCoord(lat), roundCoord(lon)]
+        })
+        .filter((p): p is [number, number] => p !== null)
+
+      const cleaned = stripClosingDuplicatePoint(pts)
+      if (cleaned.length > 0) {
+        return { points: cleaned, sourceFormat: 'kml' }
+      }
+    }
+  }
+
+  // 3. พิกัดหลายบรรทัด หรือ ลิงก์ Google Maps หลายอัน
+  const lines = clean.split(/[\r\n;]+/)
+  const linePts: Array<[number, number]> = []
+  for (const line of lines) {
+    const pt = parseLatLonInput(line)
+    if (pt) {
+      linePts.push(pt)
+    }
+  }
+
+  return { points: stripClosingDuplicatePoint(linePts), sourceFormat: 'coords' }
+}

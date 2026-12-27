@@ -2,15 +2,18 @@ import L from 'leaflet'
 import {
   Compass,
   Crosshair,
+  FileUp,
   Layers,
   Loader2,
   MapPin,
+  Navigation,
+  Plus,
   RotateCcw,
   Search,
   Square,
   Trash2,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import {
   calculatePolygonAreaSqm,
   computeLatLonCentroid,
@@ -24,12 +27,16 @@ import {
 } from '../../../lib/geo'
 import {
   getAccuratePosition,
+  mapGeolocationErrorMessage,
+  parseBoundaryImport,
   parseLatLonInput,
   searchThaiPlaces,
   type PlaceSearchCandidate,
 } from '../../../lib/geolocation'
 import {
   BASEMAP_TILES,
+  createBasemapLayers,
+  createLiveGpsIcon,
   createPlotPinIcon,
   createVertexIcon,
   type BasemapKind,
@@ -52,9 +59,13 @@ interface PlotBoundaryEditorProps {
   }) => void
 }
 
-type DrawMode = 'polygon' | 'pin'
+type DrawMode = 'crosshair' | 'polygon' | 'pin'
 
-// เครื่องมือวาดขอบเขตแปลงเกษตร, จับ GPS แม่นยำสูง, ค้นหาตำบล/อำเภอ หรือวางพิกัดบนแผนที่ดาวเทียม
+// เครื่องมือกำหนดขอบเขตแปลงเกษตรความละเอียดสูง:
+// 1. แผนที่ดาวเทียมซ้อนชื่อถนน/สถานที่ (Hybrid Labels)
+// 2. เป้าเล็งกลางจอ (+) สำหรับซูมเล็งมุมแปลงบนมือถือ/คอม
+// 3. โหมดเดินถือมือถือปักมุมจาก GPS จริงแบบติดตามตำแหน่งสด
+// 4. นำเข้าไฟล์ .kml (เช่น LING) / .geojson / วางพิกัดหลายมุมจาก Google Maps
 export function PlotBoundaryEditor({
   points,
   onChangePoints,
@@ -67,26 +78,37 @@ export function PlotBoundaryEditor({
 }: PlotBoundaryEditorProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<L.Map | null>(null)
-  const tileLayerRef = useRef<L.TileLayer | null>(null)
+  const tileLayersRef = useRef<L.TileLayer[]>([])
   const drawLayerRef = useRef<L.LayerGroup | null>(null)
+  const liveLayerRef = useRef<L.LayerGroup | null>(null)
+  const liveWatchIdRef = useRef<number | null>(null)
   const initialFitDoneRef = useRef(false)
 
   const [basemap, setBasemap] = useState<BasemapKind>('satellite')
-  const [drawMode, setDrawMode] = useState<DrawMode>('polygon')
+  const [showLabels, setShowLabels] = useState(true)
+  const [drawMode, setDrawMode] = useState<DrawMode>('crosshair')
+  const [mapCenter, setMapCenter] = useState<[number, number]>(SOUTH_THAILAND_CENTER)
+
   const [gpsLoading, setGpsLoading] = useState(false)
+  const [liveTracking, setLiveTracking] = useState(false)
+  const [livePos, setLivePos] = useState<[number, number] | null>(null)
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null)
   const [gpsAnchor, setGpsAnchor] = useState<[number, number] | null>(null)
-  const [geoLoading, setGeoLoading] = useState(false)
 
+  const [geoLoading, setGeoLoading] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchLoading, setSearchLoading] = useState(false)
   const [searchResults, setSearchResults] = useState<PlaceSearchCandidate[]>([])
+
+  const [showImportBox, setShowImportBox] = useState(false)
+  const [importText, setImportText] = useState('')
   const [mapNotice, setMapNotice] = useState<{ type: 'info' | 'warn'; text: string } | null>(null)
 
   const clickHandlerRef = useRef<(lat: number, lon: number) => void>(() => {})
 
   useEffect(() => {
     clickHandlerRef.current = (lat: number, lon: number) => {
+      if (drawMode === 'crosshair') return
       setMapNotice(null)
       const roundedLat = Math.round(lat * 1_000_000) / 1_000_000
       const roundedLon = Math.round(lon * 1_000_000) / 1_000_000
@@ -104,7 +126,7 @@ export function PlotBoundaryEditor({
     }
   }, [drawMode, points, onChangePoints, onChangePinPoint, onChangeAreaSource])
 
-  // 1. สร้างแผนที่ Leaflet ครั้งแรก
+  // 1. สร้างแผนที่ Leaflet ครั้งแรก + ติดตามจุดศูนย์กลางแผนที่
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
 
@@ -114,56 +136,55 @@ export function PlotBoundaryEditor({
       zoomControl: true,
     })
 
-    const layerGroup = L.layerGroup().addTo(map)
+    const drawGroup = L.layerGroup().addTo(map)
+    const liveGroup = L.layerGroup().addTo(map)
     mapRef.current = map
-    drawLayerRef.current = layerGroup
+    drawLayerRef.current = drawGroup
+    liveLayerRef.current = liveGroup
 
+    const updateCenter = () => {
+      const c = map.getCenter()
+      setMapCenter([
+        Math.round(c.lat * 1_000_000) / 1_000_000,
+        Math.round(c.lng * 1_000_000) / 1_000_000,
+      ])
+    }
+
+    map.on('move', updateCenter)
+    map.on('moveend', updateCenter)
     map.on('click', (ev: L.LeafletMouseEvent) => {
       clickHandlerRef.current(ev.latlng.lat, ev.latlng.lng)
     })
 
     return () => {
+      if (liveWatchIdRef.current !== null && typeof navigator !== 'undefined' && navigator.geolocation) {
+        navigator.geolocation.clearWatch(liveWatchIdRef.current)
+        liveWatchIdRef.current = null
+      }
       map.remove()
       mapRef.current = null
-      tileLayerRef.current = null
+      tileLayersRef.current = []
       drawLayerRef.current = null
+      liveLayerRef.current = null
       initialFitDoneRef.current = false
     }
   }, [])
 
-  // 2. สลับภาพพื้นหลัง (ดาวเทียม / ถนน)
+  // 2. สลับภาพพื้นหลัง (ดาวเทียม + Hybrid Labels / ถนน)
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
-    if (tileLayerRef.current) {
-      map.removeLayer(tileLayerRef.current)
-    }
-    const cfg = BASEMAP_TILES[basemap]
-    const tile = L.tileLayer(cfg.url, {
-      attribution: cfg.attribution,
-      maxZoom: cfg.maxZoom,
-    }).addTo(map)
-    tileLayerRef.current = tile
-  }, [basemap])
+    tileLayersRef.current.forEach((layer) => map.removeLayer(layer))
+    tileLayersRef.current = createBasemapLayers(map, basemap, showLabels)
+  }, [basemap, showLabels])
 
-  // 3. วาดหมุด วงกลมความแม่นยำ GPS และรูปหลายเหลี่ยมลงบนแผนที่ทุกครั้งที่จุดเปลี่ยน
+  // 3. วาดขอบเขต Polygon และหมุดหลัก
   useEffect(() => {
     const map = mapRef.current
     const group = drawLayerRef.current
     if (!map || !group) return
 
     group.clearLayers()
-
-    if (gpsAnchor && gpsAccuracy != null && gpsAccuracy > 0) {
-      L.circle(gpsAnchor, {
-        radius: gpsAccuracy,
-        color: '#0284c7',
-        weight: 1.5,
-        fillColor: '#38bdf8',
-        fillOpacity: 0.14,
-        interactive: false,
-      }).addTo(group)
-    }
 
     if (points.length >= 3) {
       L.polygon(points, {
@@ -216,15 +237,40 @@ export function PlotBoundaryEditor({
       if (points.length >= 2) {
         const bbox = getBboxFromPoints(points)
         if (bbox) {
-          map.fitBounds(bbox, { padding: [32, 32], maxZoom: 17 })
+          map.fitBounds(bbox, { padding: [32, 32], maxZoom: 18 })
           initialFitDoneRef.current = true
         }
       } else if (pinPoint) {
-        map.setView(pinPoint, 16)
+        map.setView(pinPoint, 17)
         initialFitDoneRef.current = true
       }
     }
-  }, [points, pinPoint, gpsAnchor, gpsAccuracy, onChangePoints, onChangePinPoint, onChangeAreaSource])
+  }, [points, pinPoint, onChangePoints, onChangePinPoint, onChangeAreaSource])
+
+  // 4. วาดจุด GPS สดและรัศมีความแม่นยำแยกชั้น
+  useEffect(() => {
+    const group = liveLayerRef.current
+    if (!group) return
+    group.clearLayers()
+
+    const dotCoords = livePos ?? gpsAnchor
+    if (!dotCoords) return
+
+    if (gpsAccuracy != null && gpsAccuracy > 0) {
+      L.circle(dotCoords, {
+        radius: gpsAccuracy,
+        color: '#0284c7',
+        weight: 1.5,
+        fillColor: '#38bdf8',
+        fillOpacity: 0.14,
+        interactive: false,
+      }).addTo(group)
+    }
+    L.marker(dotCoords, {
+      icon: createLiveGpsIcon(),
+      interactive: false,
+    }).addTo(group)
+  }, [livePos, gpsAnchor, gpsAccuracy])
 
   const liveAreaRai = useMemo(() => {
     if (points.length < 3) return null
@@ -240,26 +286,72 @@ export function PlotBoundaryEditor({
     ? isLikelySouthernThailand(activeCentroid[0], activeCentroid[1])
     : true
 
-  const handleUseGps = async () => {
+  const toggleLiveTracking = () => {
+    setMapNotice(null)
+    if (liveTracking) {
+      if (liveWatchIdRef.current !== null && typeof navigator !== 'undefined' && navigator.geolocation) {
+        navigator.geolocation.clearWatch(liveWatchIdRef.current)
+        liveWatchIdRef.current = null
+      }
+      setLiveTracking(false)
+      return
+    }
+
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setMapNotice({ type: 'warn', text: 'อุปกรณ์หรือเบราว์เซอร์นี้ไม่รองรับการติดตาม GPS' })
+      return
+    }
+
+    setLiveTracking(true)
+    let centeredOnce = false
+    liveWatchIdRef.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        const lat = Math.round(pos.coords.latitude * 1_000_000) / 1_000_000
+        const lon = Math.round(pos.coords.longitude * 1_000_000) / 1_000_000
+        const acc = typeof pos.coords.accuracy === 'number' ? Math.round(pos.coords.accuracy) : null
+        setLivePos([lat, lon])
+        setGpsAnchor([lat, lon])
+        setGpsAccuracy(acc)
+        if (!centeredOnce) {
+          centeredOnce = true
+          mapRef.current?.setView([lat, lon], acc != null && acc <= 35 ? 19 : 16)
+        }
+      },
+      (err) => {
+        setMapNotice({ type: 'warn', text: mapGeolocationErrorMessage(err.code) })
+        if (err.code === 1) {
+          setLiveTracking(false)
+          if (liveWatchIdRef.current !== null) {
+            navigator.geolocation.clearWatch(liveWatchIdRef.current)
+            liveWatchIdRef.current = null
+          }
+        }
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 },
+    )
+  }
+
+  const handleUseGpsOnce = async () => {
     setMapNotice(null)
     setGpsLoading(true)
     try {
-      const pos = await getAccuratePosition({ targetAccuracyMeters: 25, maxWaitMs: 7500 })
-      const zoom = pos.accuracyMeters != null && pos.accuracyMeters <= 35 ? 18 : pos.isCoarse ? 14 : 16
+      const pos = await getAccuratePosition({ targetAccuracyMeters: 20, maxWaitMs: 7500 })
+      const zoom = pos.accuracyMeters != null && pos.accuracyMeters <= 35 ? 19 : pos.isCoarse ? 14 : 17
       mapRef.current?.setView([pos.lat, pos.lon], zoom)
       setGpsAnchor([pos.lat, pos.lon])
+      setLivePos([pos.lat, pos.lon])
       setGpsAccuracy(pos.accuracyMeters)
       onChangePinPoint([pos.lat, pos.lon])
 
       if (pos.isCoarse && pos.accuracyMeters != null) {
         setMapNotice({
           type: 'warn',
-          text: `พบตำแหน่งจากอุปกรณ์คลาดเคลื่อน ±${pos.accuracyMeters.toLocaleString()} ม. (มักเกิดบนคอมพิวเตอร์/Wi-Fi) กรุณาลากหมุดสีเขียวหรือค้นหาชื่อตำบล/วางพิกัด Google Maps ด้านบนเพื่อเล็งตรงแปลงจริง`,
+          text: `พบตำแหน่งจาก Wi-Fi/IP คลาดเคลื่อน ±${pos.accuracyMeters.toLocaleString()} ม. แนะนำเปิดโหมด "เป้าเล็ง (+)" แล้วเลื่อนภาพดาวเทียม (หรือวางพิกัด Google Maps) ไปทาบสวนยางจริง`,
         })
       } else {
         setMapNotice({
           type: 'info',
-          text: `จับตำแหน่ง GPS สำเร็จ${pos.accuracyMeters != null ? ` (คลาดเคลื่อน ±${pos.accuracyMeters} ม.)` : ''} สามารถลากหมุดปรับจุดหรือแตะมุมรอบแปลงได้เลย`,
+          text: `จับตำแหน่ง GPS สำเร็จ${pos.accuracyMeters != null ? ` (±${pos.accuracyMeters} ม.)` : ''} สามารถซูมและปักมุมแปลงต่อได้ทันที`,
         })
       }
     } catch (err) {
@@ -272,34 +364,57 @@ export function PlotBoundaryEditor({
     }
   }
 
+  const handleDropVertexAtCrosshair = () => {
+    setMapNotice(null)
+    onChangePoints([...points, mapCenter])
+    onChangeAreaSource('polygon')
+  }
+
+  const handleDropPinAtCrosshair = () => {
+    setMapNotice(null)
+    setGpsAccuracy(null)
+    setGpsAnchor(null)
+    onChangePinPoint(mapCenter)
+    if (points.length === 0) onChangeAreaSource('manual')
+  }
+
+  const handleDropVertexAtLiveGps = () => {
+    if (!livePos) {
+      setMapNotice({ type: 'warn', text: 'กำลังรอสัญญาณ GPS โปรดรอสักครู่ให้ขึ้นจุดสีน้ำเงินก่อนปักมุม' })
+      return
+    }
+    setMapNotice(null)
+    onChangePoints([...points, livePos])
+    onChangeAreaSource('polygon')
+    mapRef.current?.panTo(livePos)
+  }
+
   const handleSearchOrCoords = async () => {
     const q = searchQuery.trim()
     if (!q) return
     setMapNotice(null)
     setSearchResults([])
 
-    // 1. ตรวจว่าเป็นพิกัด Lat, Lon หรือลิงก์ Google Maps หรือไม่
     const coords = parseLatLonInput(q)
     if (coords) {
       setGpsAccuracy(null)
       setGpsAnchor(null)
       onChangePinPoint(coords)
-      mapRef.current?.setView(coords, 17)
+      mapRef.current?.setView(coords, 18)
       setMapNotice({
         type: 'info',
-        text: `ไปยังพิกัด ${coords[0].toFixed(5)}, ${coords[1].toFixed(5)} แล้ว (แตะรอบแปลงเพื่อวาดขอบเขตหรือลากหมุดได้เลย)`,
+        text: `ไปยังพิกัด ${coords[0].toFixed(5)}, ${coords[1].toFixed(5)} แล้ว (ซูมระดับแปลงพร้อมปักมุมได้เลย)`,
       })
       return
     }
 
-    // 2. ค้นหาชื่อตำบล / อำเภอ / จังหวัดในไทย
     setSearchLoading(true)
     try {
       const results = await searchThaiPlaces(q)
       if (results.length === 0) {
         setMapNotice({
           type: 'warn',
-          text: 'ไม่พบสถานที่ที่ค้นหา ลองใส่ชื่ออำเภอ/จังหวัดเพิ่ม หรือวางพิกัดจาก Google Maps (เช่น 8.1632, 99.6815)',
+          text: 'ไม่พบสถานที่ที่ค้นหา ลองพิมพ์อำเภอ/จังหวัดเพิ่ม หรือวางพิกัดจาก Google Maps (เช่น 8.1632, 99.6815)',
         })
       } else if (results.length === 1) {
         applySearchCandidate(results[0])
@@ -321,7 +436,7 @@ export function PlotBoundaryEditor({
     setGpsAccuracy(null)
     setGpsAnchor(null)
     onChangePinPoint([item.lat, item.lon])
-    mapRef.current?.setView([item.lat, item.lon], 15)
+    mapRef.current?.setView([item.lat, item.lon], 16)
     onAdminAreaDetected?.({
       province: item.province,
       district: item.district,
@@ -329,13 +444,58 @@ export function PlotBoundaryEditor({
     })
     setMapNotice({
       type: 'info',
-      text: `เลื่อนแผนที่ไปยังพื้นที่ "${item.subdistrict || item.district || item.province || item.displayName}" แล้ว ลากหมุดหรือแตะวาดขอบเขตแปลงได้เลย`,
+      text: `เลื่อนไปที่ "${item.subdistrict || item.district || item.province || item.displayName}" แล้ว เลื่อนเป้า (+) ตามแนวถนนสีขาวไปหาสวนจริงได้เลย`,
     })
+  }
+
+  const applyImportedBoundary = (rawText: string) => {
+    setMapNotice(null)
+    const { points: importedPts, sourceFormat } = parseBoundaryImport(rawText)
+    if (importedPts.length === 0) {
+      setMapNotice({
+        type: 'warn',
+        text: 'ไม่พบพิกัดที่ถูกต้อง กรุณาวางพิกัด Lat, Lon บรรทัดละจุด หรือไฟล์ .kml / .geojson',
+      })
+      return
+    }
+
+    if (importedPts.length === 1) {
+      onChangePinPoint(importedPts[0])
+      mapRef.current?.setView(importedPts[0], 18)
+      setShowImportBox(false)
+      setMapNotice({ type: 'info', text: 'นำเข้าจุดพิกัดจากข้อความเรียบร้อยแล้ว' })
+      return
+    }
+
+    onChangePoints(importedPts)
+    onChangeAreaSource('polygon')
+    const center = computeLatLonCentroid(importedPts)
+    if (center) onChangePinPoint(center)
+    const bbox = getBboxFromPoints(importedPts)
+    if (bbox) {
+      mapRef.current?.fitBounds(bbox, { padding: [36, 36], maxZoom: 18 })
+    }
+    setShowImportBox(false)
+    const formatLabel =
+      sourceFormat === 'kml' ? 'KML' : sourceFormat === 'geojson' ? 'GeoJSON' : 'รายการพิกัด'
+    setMapNotice({
+      type: 'info',
+      text: `นำเข้าขอบเขตแปลงจาก ${formatLabel} สำเร็จ (${importedPts.length} จุดมุม)`,
+    })
+  }
+
+  const handleImportFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const text = await file.text()
+    setImportText(text)
+    applyImportedBoundary(text)
   }
 
   const handleCreateBufferBox = () => {
     setMapNotice(null)
-    const center = activeCentroid ?? SOUTH_THAILAND_CENTER
+    const center = activeCentroid ?? mapCenter
     const parsedRai = Number(manualAreaRai)
     const rai = Number.isFinite(parsedRai) && parsedRai > 0 ? parsedRai : 5
     const poly = createSquarePolygonAroundPoint(center[0], center[1], rai)
@@ -346,11 +506,11 @@ export function PlotBoundaryEditor({
     onChangeAreaSource('point_buffer')
     const bbox = getBboxFromPoints(nextPts)
     if (bbox) {
-      mapRef.current?.fitBounds(bbox, { padding: [36, 36], maxZoom: 17 })
+      mapRef.current?.fitBounds(bbox, { padding: [36, 36], maxZoom: 18 })
     }
     setMapNotice({
       type: 'info',
-      text: `สร้างกรอบแปลงเบื้องต้น ${rai.toFixed(2)} ไร่แล้ว (สามารถลากจุดมุม 1–4 เพื่อปรับให้ตรงแปลงจริงได้)`,
+      text: `สร้างกรอบแปลงเบื้องต้น ${rai.toFixed(2)} ไร่แล้ว (สามารถลากจุดมุม 1–4 ปรับให้ตรงแนวต้นยางจริงได้)`,
     })
   }
 
@@ -380,31 +540,47 @@ export function PlotBoundaryEditor({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
-            แผนที่และขอบเขตแปลง (GIS Polygon)
+            กำหนดตำแหน่งและขอบเขตแปลงความละเอียดสูง (GIS)
           </h3>
           <p className="text-xs text-stone-500 dark:text-stone-400">
-            ค้นหาชื่อตำบล วางพิกัดจาก Google Maps หรือใช้ GPS แล้วลากหมุด/แตะมุมแปลงบนภาพดาวเทียม
+            เลื่อนเป้า (+) ทับแนวสวนบนภาพดาวเทียม เดินปัก GPS จากมือถือ หรือนำเข้าไฟล์จากแอปวัดที่ดิน (.kml/.geojson)
           </p>
         </div>
 
-        {/* สลับดาวเทียม / แผนที่ถนน */}
-        <div className="flex rounded-xl border border-stone-200 bg-white p-0.5 dark:border-stone-700 dark:bg-stone-900">
-          {(['satellite', 'street'] as const).map((kind) => (
+        {/* สลับดาวเทียม / ถนน + ปุ่มเปิดปิดชื่อถนน */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {basemap === 'satellite' && (
             <button
-              key={kind}
               type="button"
-              onClick={() => setBasemap(kind)}
+              onClick={() => setShowLabels((v) => !v)}
               className={[
-                'inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold',
-                basemap === kind
-                  ? 'bg-emerald-700 text-white'
-                  : 'text-stone-600 dark:text-stone-300',
+                'min-h-9 rounded-xl border px-2.5 text-xs font-semibold',
+                showLabels
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                  : 'border-stone-200 bg-white text-stone-600 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300',
               ].join(' ')}
             >
-              <Layers className="h-3.5 w-3.5" />
-              {BASEMAP_TILES[kind].label}
+              {showLabels ? 'ซ่อนชื่อถนน/หมู่บ้าน' : 'แสดงชื่อถนน/หมู่บ้าน'}
             </button>
-          ))}
+          )}
+          <div className="flex rounded-xl border border-stone-200 bg-white p-0.5 dark:border-stone-700 dark:bg-stone-900">
+            {(['satellite', 'street'] as const).map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                onClick={() => setBasemap(kind)}
+                className={[
+                  'inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold',
+                  basemap === kind
+                    ? 'bg-emerald-700 text-white'
+                    : 'text-stone-600 dark:text-stone-300',
+                ].join(' ')}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                {BASEMAP_TILES[kind].label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -423,7 +599,7 @@ export function PlotBoundaryEditor({
                   void handleSearchOrCoords()
                 }
               }}
-              placeholder="ค้นหาตำบล/อำเภอ หรือวางพิกัด/ลิงก์ Google Maps (เช่น 8.1523, 99.6512)"
+              placeholder="ค้นหาตำบล/หมู่บ้าน/วัด หรือวางพิกัด/ลิงก์ Google Maps (เช่น 8.1523, 99.6512)"
               className="min-h-[42px] w-full rounded-xl border border-stone-300 bg-white pr-3 pl-9 text-xs text-stone-900 outline-none focus:border-emerald-600 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
             />
           </div>
@@ -455,8 +631,22 @@ export function PlotBoundaryEditor({
         )}
       </div>
 
-      {/* แถบโหมดวาด + ปุ่ม GPS + ปุ่มจัดการ */}
+      {/* แถบโหมดปักหมุด + GPS + นำเข้าไฟล์ */}
       <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setDrawMode('crosshair')}
+          className={[
+            'inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold',
+            drawMode === 'crosshair'
+              ? 'bg-emerald-700 text-white'
+              : 'border border-stone-200 bg-white text-stone-700 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200',
+          ].join(' ')}
+        >
+          <Crosshair className="h-3.5 w-3.5" />
+          เป้าเล็ง (+) แม่นยำสูง
+        </button>
+
         <button
           type="button"
           onClick={() => setDrawMode('polygon')}
@@ -468,7 +658,7 @@ export function PlotBoundaryEditor({
           ].join(' ')}
         >
           <Compass className="h-3.5 w-3.5" />
-          วาดขอบเขต ({points.length} จุด)
+          แตะจุดมุม ({points.length})
         </button>
 
         <button
@@ -487,17 +677,143 @@ export function PlotBoundaryEditor({
 
         <button
           type="button"
-          onClick={() => void handleUseGps()}
+          onClick={() => void handleUseGpsOnce()}
           disabled={gpsLoading}
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-800 dark:bg-stone-900 dark:text-emerald-300"
         >
-          {gpsLoading ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Crosshair className="h-3.5 w-3.5" />
-          )}
-          {gpsLoading ? 'กำลังจับ GPS แม่นยำสูง...' : 'ตำแหน่ง GPS ฉัน'}
+          {gpsLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Navigation className="h-3.5 w-3.5" />}
+          {gpsLoading ? 'กำลังจับ GPS...' : 'ดึง GPS ฉัน'}
         </button>
+
+        <button
+          type="button"
+          onClick={toggleLiveTracking}
+          className={[
+            'inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold',
+            liveTracking
+              ? 'border-sky-600 bg-sky-600 text-white'
+              : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200',
+          ].join(' ')}
+        >
+          <Navigation className={['h-3.5 w-3.5', liveTracking ? 'animate-pulse' : ''].join(' ')} />
+          {liveTracking ? 'กำลังติดตามตัว (เดินปัก)' : 'เดินปัก GPS มือถือ'}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowImportBox((v) => !v)}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
+        >
+          <FileUp className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+          นำเข้า KML / GeoJSON / พิกัด
+        </button>
+      </div>
+
+      {/* กล่องนำเข้าไฟล์ KML / GeoJSON / พิกัดหลายมุม */}
+      {showImportBox && (
+        <div className="space-y-2.5 rounded-2xl border border-emerald-200 bg-white p-3.5 text-xs dark:border-emerald-900/60 dark:bg-stone-900">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-bold text-stone-900 dark:text-stone-100">
+              นำเข้าขอบเขตแปลงจากแอปวัดที่ดิน (.kml, .geojson) หรือวางพิกัดหลายมุม
+            </span>
+            <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-700 px-3 text-xs font-semibold text-white hover:bg-emerald-800">
+              <FileUp className="h-3.5 w-3.5" />
+              เลือกไฟล์ .kml / .geojson
+              <input
+                type="file"
+                accept=".kml,.geojson,.json,.txt"
+                onChange={(e) => void handleImportFile(e)}
+                className="sr-only"
+              />
+            </label>
+          </div>
+          <textarea
+            rows={3}
+            value={importText}
+            onChange={(e) => setImportText(e.target.value)}
+            placeholder={'วางพิกัดบรรทัดละ 1 มุม เช่น:\n8.15210, 99.65100\n8.15210, 99.65280\n8.15080, 99.65280\n8.15080, 99.65100\nหรือวางข้อความ JSON / KML ที่นี่'}
+            className="w-full rounded-xl border border-stone-300 bg-stone-50 p-2.5 font-mono text-[11px] text-stone-900 outline-none focus:border-emerald-600 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+          />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={!importText.trim()}
+              onClick={() => applyImportedBoundary(importText)}
+              className="inline-flex min-h-9 items-center gap-1 rounded-xl bg-stone-900 px-3.5 font-semibold text-white disabled:opacity-50 dark:bg-emerald-700"
+            >
+              นำเข้าขอบเขตลงแผนที่
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowImportBox(false)}
+              className="inline-flex min-h-9 items-center rounded-xl border border-stone-200 px-3 font-semibold text-stone-600 dark:border-stone-700 dark:text-stone-300"
+            >
+              ปิด
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ตัวแผนที่ Leaflet + เป้าเล็ง (+) ตรงกลางจอ */}
+      <div className="relative overflow-hidden rounded-2xl border border-stone-300 dark:border-stone-700">
+        <div
+          ref={containerRef}
+          className="z-0 h-[340px] w-full sm:h-[400px]"
+          aria-label="แผนที่สำหรับกำหนดขอบเขตแปลงเกษตร"
+        />
+
+        {drawMode === 'crosshair' && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[460] flex items-center justify-center"
+          >
+            <div className="relative flex h-11 w-11 items-center justify-center">
+              <span className="absolute h-10 w-0.5 bg-white shadow-[0_0_4px_rgba(0,0,0,0.9)]" />
+              <span className="absolute h-0.5 w-10 bg-white shadow-[0_0_4px_rgba(0,0,0,0.9)]" />
+              <span className="h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-600 shadow-md" />
+            </div>
+          </div>
+        )}
+
+        {/* แถบพิกัดเป้ากลางจอ */}
+        <div className="pointer-events-none absolute top-2.5 right-2.5 z-[460] rounded-xl bg-stone-950/75 px-2.5 py-1 font-mono text-[11px] font-semibold text-white backdrop-blur-sm">
+          เป้ากลาง: {mapCenter[0].toFixed(5)}, {mapCenter[1].toFixed(5)}
+        </div>
+      </div>
+
+      {/* ปุ่มสั่งการใต้แผนที่ตามโหมดความแม่นยำ */}
+      <div className="flex flex-wrap items-center gap-2">
+        {drawMode === 'crosshair' && (
+          <>
+            <button
+              type="button"
+              onClick={handleDropVertexAtCrosshair}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-emerald-700 px-4 text-xs font-bold text-white shadow-sm hover:bg-emerald-800"
+            >
+              <Plus className="h-4 w-4" />
+              ปักจุดมุม #{points.length + 1} ที่เป้า (+)
+            </button>
+            <button
+              type="button"
+              onClick={handleDropPinAtCrosshair}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-emerald-300 bg-white px-3.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-stone-900 dark:text-emerald-300"
+            >
+              <MapPin className="h-4 w-4" />
+              วางหมุดหลักที่เป้า (+)
+            </button>
+          </>
+        )}
+
+        {liveTracking && (
+          <button
+            type="button"
+            onClick={handleDropVertexAtLiveGps}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-sky-600 px-4 text-xs font-bold text-white shadow-sm hover:bg-sky-700"
+          >
+            <Navigation className="h-4 w-4" />
+            ปักมุมจากตำแหน่ง GPS ตัวฉัน {gpsAccuracy != null ? `(±${gpsAccuracy} ม.)` : ''}
+          </button>
+        )}
 
         {points.length > 0 && (
           <button
@@ -517,6 +833,7 @@ export function PlotBoundaryEditor({
               onChangePoints([])
               onChangePinPoint(null)
               setGpsAnchor(null)
+              setLivePos(null)
               setGpsAccuracy(null)
               onChangeAreaSource('manual')
               setMapNotice(null)
@@ -529,18 +846,11 @@ export function PlotBoundaryEditor({
         )}
       </div>
 
-      {/* ตัวแผนที่ Leaflet */}
-      <div
-        ref={containerRef}
-        className="z-0 h-[320px] w-full overflow-hidden rounded-2xl border border-stone-300 sm:h-[380px] dark:border-stone-700"
-        aria-label="แผนที่สำหรับกำหนดขอบเขตแปลงเกษตร"
-      />
-
-      {/* ตัวช่วยสร้างขอบเขตจากหมุด + ไร่ สำหรับมือถือ */}
+      {/* ตัวช่วยสร้างขอบเขตจากหมุด + ไร่ */}
       {activeCentroid && points.length < 3 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 text-xs dark:border-emerald-900/60 dark:bg-emerald-950/30">
           <span className="text-emerald-900 dark:text-emerald-200">
-            ต้องการสร้างกรอบสี่เหลี่ยมจากพิกัดที่ปักหมุดตามขนาดพื้นที่ ({manualAreaRai || '5'} ไร่) แล้วค่อยลากจุดมุมปรับให้ตรงแปลงจริงหรือไม่?
+            ต้องการสร้างกรอบสี่เหลี่ยมจากหมุดตามขนาดพื้นที่ ({manualAreaRai || '5'} ไร่) แล้วค่อยลากจุดมุมปรับให้ตรงแปลงจริงหรือไม่?
           </span>
           <button
             type="button"
@@ -560,12 +870,12 @@ export function PlotBoundaryEditor({
           <p className="mt-0.5 font-bold text-emerald-700 dark:text-emerald-400">
             {liveAreaRai != null
               ? `${formatThaiRaiText(liveAreaRai)}${areaSource === 'point_buffer' ? ' (ประมาณการ)' : ''}`
-              : 'ยังไม่ได้วาดครบ 3 จุด'}
+              : `ยังวาดไม่ครบ 3 จุด (${points.length}/3)`}
           </p>
         </div>
         <div>
           <span className="text-stone-500 dark:text-stone-400">
-            พิกัดกลางแปลง {gpsAccuracy != null ? `(±${gpsAccuracy.toLocaleString()} ม.)` : ''}
+            พิกัดกลางแปลง {gpsAccuracy != null ? `(GPS ±${gpsAccuracy.toLocaleString()} ม.)` : ''}
           </span>
           <p className="mt-0.5 font-mono font-semibold text-stone-800 dark:text-stone-200">
             {activeCentroid

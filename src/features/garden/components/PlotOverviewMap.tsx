@@ -6,7 +6,12 @@ import {
   formatThaiRaiText,
   SOUTH_THAILAND_CENTER,
 } from '../../../lib/geo'
-import { BASEMAP_TILES, createPlotPinIcon, type BasemapKind } from '../../../lib/leafletHelpers'
+import {
+  createBasemapLayers,
+  createPlotPinIcon,
+  BASEMAP_TILES,
+  type BasemapKind,
+} from '../../../lib/leafletHelpers'
 import type { GeoJsonPolygon } from '../../../types/db'
 
 export interface OverviewPlotFeature {
@@ -89,9 +94,10 @@ export function PlotOverviewMap({
 }: PlotOverviewMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<L.Map | null>(null)
-  const tileLayerRef = useRef<L.TileLayer | null>(null)
+  const tileLayersRef = useRef<L.TileLayer[]>([])
   const featureLayerRef = useRef<L.LayerGroup | null>(null)
   const [basemap, setBasemap] = useState<BasemapKind>('satellite')
+  const [showLabels, setShowLabels] = useState(true)
   const selectRef = useRef(onSelectGarden)
 
   useEffect(() => {
@@ -112,7 +118,7 @@ export function PlotOverviewMap({
     return () => {
       map.remove()
       mapRef.current = null
-      tileLayerRef.current = null
+      tileLayersRef.current = []
       featureLayerRef.current = null
     }
   }, [])
@@ -120,15 +126,9 @@ export function PlotOverviewMap({
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
-    if (tileLayerRef.current) {
-      map.removeLayer(tileLayerRef.current)
-    }
-    const cfg = BASEMAP_TILES[basemap]
-    tileLayerRef.current = L.tileLayer(cfg.url, {
-      attribution: cfg.attribution,
-      maxZoom: cfg.maxZoom,
-    }).addTo(map)
-  }, [basemap])
+    tileLayersRef.current.forEach((layer) => map.removeLayer(layer))
+    tileLayersRef.current = createBasemapLayers(map, basemap, showLabels)
+  }, [basemap, showLabels])
 
   useEffect(() => {
     const map = mapRef.current
@@ -179,27 +179,43 @@ export function PlotOverviewMap({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">
           แผนที่ขอบเขตแปลง ({plots.filter((p) => p.lat != null || p.boundaryGeoJson).length} แปลงที่มีพิกัด)
         </span>
-        <div className="flex rounded-xl border border-stone-200 bg-white p-0.5 dark:border-stone-700 dark:bg-stone-900">
-          {(['satellite', 'street'] as const).map((kind) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {basemap === 'satellite' && (
             <button
-              key={kind}
               type="button"
-              onClick={() => setBasemap(kind)}
+              onClick={() => setShowLabels((v) => !v)}
               className={[
-                'inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold',
-                basemap === kind
-                  ? 'bg-emerald-700 text-white'
-                  : 'text-stone-600 dark:text-stone-300',
+                'min-h-8 rounded-lg border px-2.5 text-xs font-semibold',
+                showLabels
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                  : 'border-stone-200 bg-white text-stone-600 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300',
               ].join(' ')}
             >
-              <Layers className="h-3 w-3" />
-              {BASEMAP_TILES[kind].label}
+              {showLabels ? 'ซ่อนชื่อถนน/สถานที่' : 'แสดงชื่อถนน/สถานที่'}
             </button>
-          ))}
+          )}
+          <div className="flex rounded-xl border border-stone-200 bg-white p-0.5 dark:border-stone-700 dark:bg-stone-900">
+            {(['satellite', 'street'] as const).map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                onClick={() => setBasemap(kind)}
+                className={[
+                  'inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold',
+                  basemap === kind
+                    ? 'bg-emerald-700 text-white'
+                    : 'text-stone-600 dark:text-stone-300',
+                ].join(' ')}
+              >
+                <Layers className="h-3 w-3" />
+                {BASEMAP_TILES[kind].label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
