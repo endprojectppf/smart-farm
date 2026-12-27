@@ -1,15 +1,21 @@
 import { AlertCircle, CheckCircle2, Clock, Eye, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { BackButton } from '../../../components/ui/BackButton'
+import { useSearchParams } from 'react-router-dom'
 import type { PlantCategory } from '../../../types/db'
 import { mapAdminError } from '../api'
 import { useAdminData, useAdminMutations } from '../hooks/useAdmin'
-import type { AdminTab, ApprovalItemType, ApprovalQueueItem } from '../types'
+import { parseAdminSection, type AdminTab, type ApprovalItemType, type ApprovalQueueItem } from '../types'
+import { AdminAnalyticsPanel } from './AdminAnalyticsPanel'
+import { AdminHealthPanel } from './AdminHealthPanel'
+import { AdminSatelliteMonitorPanel } from './AdminSatelliteMonitorPanel'
 import { ApprovalDetailModal } from './ApprovalDetailModal'
 import { ApprovalQueueTable } from './ApprovalQueueTable'
 
-// หน้าจัดการข้อมูลสำหรับแอดมิน (/admin)
+// หน้าหลักของ Admin Workspace (/admin?section=...) แสดงผลเต็มความกว้างหน้าจอ
 export function AdminPage() {
+  const [searchParams] = useSearchParams()
+  const section = parseAdminSection(searchParams.get('section'))
+
   const [tab, setTab] = useState<AdminTab>('approvals')
   const { approvalsQuery, plantsQuery, varietiesQuery, diseasesQuery } = useAdminData()
   const mutations = useAdminMutations()
@@ -97,60 +103,60 @@ export function AdminPage() {
 
   const pendingCount = queueItems.filter((i) => i.approval_status === 'pending').length
 
-  const hasUnsavedChanges = Boolean(
-    plantName.trim() || plantDesc.trim() || diseaseName.trim() || diseaseSymptoms.trim(),
-  )
+  if (section === 'analytics') {
+    return <AdminAnalyticsPanel />
+  }
+
+  if (section === 'satellite') {
+    return <AdminSatelliteMonitorPanel />
+  }
+
+  if (section === 'health') {
+    return <AdminHealthPanel />
+  }
 
   return (
     <section className="space-y-4">
-      <BackButton
-        fallbackTo="/"
-        hasUnsavedChanges={hasUnsavedChanges}
-        onStepBack={() => {
-          if (selectedItem) {
-            setSelectedKey(null)
-            return true
-          }
-          return false
-        }}
-      />
-
-      <div className="flex items-center gap-2">
-        <ShieldCheck className="h-6 w-6 text-emerald-700 dark:text-emerald-400" />
-        <div>
-          <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">ระบบจัดการแอดมิน</h2>
-          <p className="text-xs text-stone-600 dark:text-stone-400">
-            ตรวจสอบรายละเอียดก่อนอนุมัติหรือปฏิเสธ พร้อมบันทึกประวัติการตรวจ
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-stone-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+        <div className="flex items-center gap-2.5">
+          <ShieldCheck className="h-6 w-6 text-emerald-700 dark:text-emerald-400" />
+          <div>
+            <h2 className="text-base font-bold text-stone-900 dark:text-stone-100">
+              คิวอนุมัติและจัดการคลังความรู้
+            </h2>
+            <p className="text-xs text-stone-600 dark:text-stone-400">
+              ตรวจสอบรายละเอียดก่อนอนุมัติหรือปฏิเสธ พร้อมบันทึกประวัติการตรวจ
+            </p>
+          </div>
         </div>
-      </div>
 
-      <div className="grid grid-cols-4 gap-1 rounded-2xl bg-stone-100 p-1 dark:bg-stone-800">
-        {(
-          [
-            ['approvals', `คิวอนุมัติ (${pendingCount})`],
-            ['plants', 'พืช'],
-            ['varieties', 'สายพันธุ์'],
-            ['diseases', 'โรคพืช'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => {
-              setTab(id)
-              setFormError(null)
-            }}
-            className={[
-              'min-h-[44px] rounded-xl px-1 text-xs font-semibold sm:text-sm',
-              tab === id
-                ? 'bg-white text-emerald-800 shadow-sm dark:bg-stone-950 dark:text-emerald-300'
-                : 'text-stone-600 dark:text-stone-400',
-            ].join(' ')}
-          >
-            {label}
-          </button>
-        ))}
+        <div className="grid grid-cols-2 gap-1 rounded-2xl bg-stone-100 p-1 sm:grid-cols-4 dark:bg-stone-800">
+          {(
+            [
+              ['approvals', `คิวอนุมัติ (${pendingCount})`],
+              ['plants', 'พืช'],
+              ['varieties', 'สายพันธุ์'],
+              ['diseases', 'โรคพืช'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setTab(id)
+                setFormError(null)
+              }}
+              className={[
+                'min-h-[40px] rounded-xl px-3 text-xs font-semibold sm:text-sm',
+                tab === id
+                  ? 'bg-white text-emerald-800 shadow-sm dark:bg-stone-950 dark:text-emerald-300'
+                  : 'text-stone-600 dark:text-stone-400',
+              ].join(' ')}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {tab === 'plants' && (
@@ -159,7 +165,7 @@ export function AdminPage() {
           className="space-y-2.5 rounded-3xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900"
         >
           <p className="text-sm font-bold">เพิ่มพืชใหม่</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <input
               type="text"
               value={plantName}
@@ -175,19 +181,19 @@ export function AdminPage() {
               <option value="พืชสวน">พืชสวน</option>
               <option value="พืชไร่">พืชไร่</option>
             </select>
+            <input
+              type="text"
+              value={plantDesc}
+              onChange={(e) => setPlantDesc(e.target.value)}
+              placeholder="คำอธิบายสั้น ๆ (ไม่บังคับ)"
+              className="min-h-[44px] rounded-2xl border border-stone-300 bg-white px-3 text-sm dark:border-stone-700 dark:bg-stone-950"
+            />
           </div>
-          <input
-            type="text"
-            value={plantDesc}
-            onChange={(e) => setPlantDesc(e.target.value)}
-            placeholder="คำอธิบายสั้น ๆ (ไม่บังคับ)"
-            className="min-h-[44px] w-full rounded-2xl border border-stone-300 bg-white px-3 text-sm dark:border-stone-700 dark:bg-stone-950"
-          />
           {formError && <p className="text-xs text-red-600">{formError}</p>}
           <button
             type="submit"
             disabled={mutations.createPlant.isPending}
-            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl bg-emerald-700 text-sm font-semibold text-white hover:bg-emerald-800"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-emerald-700 px-5 text-sm font-semibold text-white hover:bg-emerald-800"
           >
             <Plus className="h-4 w-4" />
             เพิ่มพืช
@@ -201,25 +207,27 @@ export function AdminPage() {
           className="space-y-2.5 rounded-3xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900"
         >
           <p className="text-sm font-bold">เพิ่มโรคพืชใหม่</p>
-          <input
-            type="text"
-            value={diseaseName}
-            onChange={(e) => setDiseaseName(e.target.value)}
-            placeholder="ชื่อโรคพืช"
-            className="min-h-[44px] w-full rounded-2xl border border-stone-300 bg-white px-3 text-sm dark:border-stone-700 dark:bg-stone-950"
-          />
-          <input
-            type="text"
-            value={diseaseSymptoms}
-            onChange={(e) => setDiseaseSymptoms(e.target.value)}
-            placeholder="อาการเบื้องต้น"
-            className="min-h-[44px] w-full rounded-2xl border border-stone-300 bg-white px-3 text-sm dark:border-stone-700 dark:bg-stone-950"
-          />
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <input
+              type="text"
+              value={diseaseName}
+              onChange={(e) => setDiseaseName(e.target.value)}
+              placeholder="ชื่อโรคพืช"
+              className="min-h-[44px] w-full rounded-2xl border border-stone-300 bg-white px-3 text-sm dark:border-stone-700 dark:bg-stone-950"
+            />
+            <input
+              type="text"
+              value={diseaseSymptoms}
+              onChange={(e) => setDiseaseSymptoms(e.target.value)}
+              placeholder="อาการเบื้องต้น"
+              className="min-h-[44px] w-full rounded-2xl border border-stone-300 bg-white px-3 text-sm dark:border-stone-700 dark:bg-stone-950"
+            />
+          </div>
           {formError && <p className="text-xs text-red-600">{formError}</p>}
           <button
             type="submit"
             disabled={mutations.createDisease.isPending}
-            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl bg-emerald-700 text-sm font-semibold text-white hover:bg-emerald-800"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-emerald-700 px-5 text-sm font-semibold text-white hover:bg-emerald-800"
           >
             <Plus className="h-4 w-4" />
             เพิ่มโรคพืช
@@ -268,7 +276,7 @@ export function AdminPage() {
       )}
 
       {tab === 'plants' && !plantsQuery.isLoading && !plantsQuery.isError && (
-        <div className="space-y-2">
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3">
           {(plantsQuery.data ?? []).map((p) => (
             <div
               key={p.id}
@@ -292,7 +300,7 @@ export function AdminPage() {
       )}
 
       {tab === 'varieties' && !varietiesQuery.isLoading && !varietiesQuery.isError && (
-        <div className="space-y-2">
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {(varietiesQuery.data ?? []).map((v) => (
             <div
               key={v.id}
@@ -306,7 +314,7 @@ export function AdminPage() {
                 type="button"
                 onClick={() => openDetailById('variety', v.id)}
                 className={[
-                  'min-h-[44px] inline-flex items-center gap-1 rounded-xl px-3 text-xs font-semibold',
+                  'inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 text-xs font-semibold',
                   v.verified
                     ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                     : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
@@ -338,7 +346,7 @@ export function AdminPage() {
       )}
 
       {tab === 'diseases' && !diseasesQuery.isLoading && !diseasesQuery.isError && (
-        <div className="space-y-2">
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {(diseasesQuery.data ?? []).map((d) => (
             <div
               key={d.id}
@@ -352,7 +360,7 @@ export function AdminPage() {
                 type="button"
                 onClick={() => openDetailById('disease', d.id)}
                 className={[
-                  'min-h-[44px] inline-flex items-center gap-1 rounded-xl px-3 text-xs font-semibold',
+                  'inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 text-xs font-semibold',
                   d.verified
                     ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                     : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',

@@ -50,6 +50,7 @@ export function useCreateGardenMutation() {
       createGarden(input, plantName),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: GARDENS_KEY })
+      void queryClient.invalidateQueries({ queryKey: ['admin'] })
     },
   })
 }
@@ -62,6 +63,7 @@ export function useUpdateGardenMutation(gardenId: string) {
       updateGarden(gardenId, input, plantName),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: GARDENS_KEY })
+      void queryClient.invalidateQueries({ queryKey: ['admin'] })
     },
   })
 }

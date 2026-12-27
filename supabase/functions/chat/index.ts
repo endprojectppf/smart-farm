@@ -1,5 +1,6 @@
-// Edge Function: แชตผู้ช่วยสวนด้วย Google Gemini API (Streaming + Low Thinking + ประวัติ 8 ข้อความล่าสุด)
+// Edge Function: แชตผู้ช่วยสวนด้วย Google Gemini API (Streaming + Low Thinking + JWT Guard + DB Rate Limit)
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
+import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const GEMINI_MODEL = 'gemini-4-hydrogen'
 const FALLBACK_MODELS = [
@@ -11,10 +12,73 @@ const FALLBACK_MODELS = [
 ]
 const MAX_HISTORY_MESSAGES = 8
 const MAX_OUTPUT_TOKENS = 2048
+const MAX_MESSAGE_LENGTH = 2000
+const MAX_CONTEXT_LENGTH = 4000
+const RATE_LIMIT_WINDOW_MS = 60_000
+const RATE_LIMIT_MAX_REQUESTS = 12
+const rateLimitMap = new Map<string, number[]>()
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+function checkMemoryRateLimit(userId: string): boolean {
+  const now = Date.now()
+  const history = (rateLimitMap.get(userId) ?? []).filter((t) => now - t < RATE_LIMIT_WINDOW_MS)
+  if (history.length >= RATE_LIMIT_MAX_REQUESTS) {
+    rateLimitMap.set(userId, history)
+    return false
+  }
+  history.push(now)
+  rateLimitMap.set(userId, history)
+  return true
+}
+
+async function isRateLimited(
+  authClient: SupabaseClient,
+  userId: string,
+): Promise<boolean> {
+  try {
+    const cutoff = new Date(Date.now() - RATE_LIMIT_WINDOW_MS).toISOString()
+    const { count, error } = await authClient
+      .from('ai_request_logs')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('function_name', 'chat')
+      .gte('created_at', cutoff)
+
+    if (!error && typeof count === 'number') {
+      return count >= RATE_LIMIT_MAX_REQUESTS
+    }
+  } catch {
+    // Fallback ลงหน่วยความจำหากยังไม่ได้รัน 007_phase1_security_telemetry.sql
+  }
+  return !checkMemoryRateLimit(userId)
+}
+
+async function recordAiLog(
+  authClient: SupabaseClient,
+  params: {
+    userId: string
+    modelUsed: string | null
+    status: 'ok' | 'rate_limited' | 'error'
+    latencyMs: number
+    errorCode?: string | null
+  },
+): Promise<void> {
+  try {
+    await authClient.from('ai_request_logs').insert({
+      user_id: params.userId,
+      function_name: 'chat',
+      model_used: params.modelUsed,
+      status: params.status,
+      latency_ms: Math.max(0, Math.round(params.latencyMs)),
+      error_code: params.errorCode ?? null,
+    })
+  } catch {
+    // ไม่กระทบการตอบกลับผู้ใช้หากยังไม่ได้สร้างตาราง log
+  }
 }
 
 interface ChatHistoryItem {
@@ -178,15 +242,61 @@ serve(async (req) => {
     return new Response('ok', { headers: corsHeaders })
   }
 
+  const reqStart = Date.now()
   const timerLabel = `gemini-chat-${crypto.randomUUID().slice(0, 8)}`
   let timerStarted = false
 
   try {
     const apiKey = Deno.env.get('GEMINI_API_KEY')
-    if (!apiKey) {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
+    if (!apiKey || !supabaseUrl || !supabaseAnonKey) {
       return new Response(
         JSON.stringify({ error: 'AI_NOT_CONFIGURED', message: 'ระบบ AI ยังไม่พร้อมใช้งาน' }),
         { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
+    }
+
+    // 1. ตรวจสิทธิ์ผู้ใช้ (JWT) — ไม่อนุญาต anon key โดยไม่มี session ผู้ใช้
+    const authHeader = req.headers.get('Authorization') ?? ''
+    if (!authHeader.startsWith('Bearer ')) {
+      return new Response(
+        JSON.stringify({ error: 'UNAUTHORIZED', message: 'กรุณาเข้าสู่ระบบก่อนใช้งาน' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
+    }
+
+    const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    })
+    const { data: userData, error: userError } = await authClient.auth.getUser()
+    if (userError || !userData.user) {
+      return new Response(
+        JSON.stringify({
+          error: 'UNAUTHORIZED',
+          message: 'สิทธิ์การใช้งานหมดอายุ กรุณาเข้าสู่ระบบใหม่',
+        }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
+    }
+
+    const userId = userData.user.id
+
+    // 2. Rate limit ระดับผู้ใช้ (DB + Fallback memory)
+    if (await isRateLimited(authClient, userId)) {
+      await recordAiLog(authClient, {
+        userId,
+        modelUsed: null,
+        status: 'rate_limited',
+        latencyMs: Date.now() - reqStart,
+        errorCode: 'RATE_LIMITED',
+      })
+      return new Response(
+        JSON.stringify({
+          error: 'RATE_LIMITED',
+          message: 'ใช้งานผู้ช่วย AI ถี่เกินไป กรุณารอสักครู่แล้วลองใหม่นะ',
+        }),
+        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       )
     }
 
@@ -196,17 +306,27 @@ serve(async (req) => {
       history?: ChatHistoryItem[]
     }
 
-    if (!message?.trim()) {
+    const cleanMessage = typeof message === 'string' ? message.trim() : ''
+    if (!cleanMessage) {
       return new Response(JSON.stringify({ error: 'กรุณาพิมพ์คำถาม' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
+    if (cleanMessage.length > MAX_MESSAGE_LENGTH) {
+      return new Response(
+        JSON.stringify({ error: 'MESSAGE_TOO_LONG', message: `ข้อความยาวเกิน ${MAX_MESSAGE_LENGTH} ตัวอักษร` }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
+    }
+
+    const cleanContext =
+      typeof contextText === 'string' ? contextText.trim().slice(0, MAX_CONTEXT_LENGTH) : ''
 
     const systemText = `คุณคือผู้ช่วยประจำสวนที่ตอบคำถามเกษตรกรไทยด้วยภาษาสุภาพ เข้าใจง่าย กระชับ${
-      contextText ? `\n\nข้อมูลอ้างอิงจากคลังความรู้:\n${contextText}` : ''
+      cleanContext ? `\n\nข้อมูลอ้างอิงจากคลังความรู้:\n${cleanContext}` : ''
     }`
-    const contents = buildGeminiContents(Array.isArray(history) ? history : [], message)
+    const contents = buildGeminiContents(Array.isArray(history) ? history : [], cleanMessage)
 
     console.time(timerLabel)
     timerStarted = true
@@ -215,6 +335,13 @@ serve(async (req) => {
     if (!streamResult.ok) {
       console.timeEnd(timerLabel)
       timerStarted = false
+      await recordAiLog(authClient, {
+        userId,
+        modelUsed: null,
+        status: 'error',
+        latencyMs: Date.now() - reqStart,
+        errorCode: `GEMINI_${streamResult.status}`,
+      })
       return new Response(
         JSON.stringify({
           error: 'GEMINI_ERROR',
@@ -225,6 +352,13 @@ serve(async (req) => {
         { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       )
     }
+
+    await recordAiLog(authClient, {
+      userId,
+      modelUsed: streamResult.model,
+      status: 'ok',
+      latencyMs: Date.now() - reqStart,
+    })
 
     const reader = streamResult.response.body!.getReader()
     const decoder = new TextDecoder()

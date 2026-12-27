@@ -1,22 +1,65 @@
-import { AlertCircle, Plus, RefreshCw, Sprout } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { AlertCircle, Layers, MapPin, Plus, RefreshCw, Ruler, Sprout } from 'lucide-react'
+import { lazy, Suspense, useMemo } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { BackButton } from '../../../components/ui/BackButton'
 import { mapGardenError } from '../api'
 import { useMyGardensQuery } from '../hooks/useGardens'
 import { GardenCard } from './GardenCard'
+import type { OverviewPlotFeature } from './PlotOverviewMap'
 
-// หน้าหลักของโมดูลสวนของฉัน (/garden)
+const PlotOverviewMap = lazy(() =>
+  import('./PlotOverviewMap').then((m) => ({ default: m.PlotOverviewMap })),
+)
+
+// หน้าหลักจัดการฟาร์มและแปลง GIS (/garden)
 export function GardenListPage() {
+  const navigate = useNavigate()
   const { data: gardens, isLoading, isError, error, refetch } = useMyGardensQuery()
+
+  const summary = useMemo(() => {
+    const list = gardens ?? []
+    let totalRai = 0
+    let gisCount = 0
+    const mapPlots: OverviewPlotFeature[] = []
+
+    for (const g of list) {
+      const p = g.farm_plots?.[0] ?? null
+      const rai = p?.calculated_area_rai ?? g.area_rai ?? 0
+      if (rai > 0) totalRai += Number(rai)
+      if (p?.boundary_geojson || (g.lat != null && g.lon != null)) {
+        gisCount += 1
+      }
+      mapPlots.push({
+        id: p?.id ?? g.id,
+        gardenId: g.id,
+        name: g.name,
+        subtitle: g.plants?.name ?? null,
+        areaRai: rai > 0 ? Number(rai) : null,
+        provinceDistrict: [p?.district, p?.province].filter(Boolean).join(', ') || g.location_note,
+        lat: p?.centroid_lat ?? g.lat,
+        lon: p?.centroid_lon ?? g.lon,
+        boundaryGeoJson: p?.boundary_geojson ?? null,
+      })
+    }
+
+    return {
+      totalPlots: list.length,
+      totalRai: Math.round(totalRai * 100) / 100,
+      gisCount,
+      mapPlots,
+    }
+  }, [gardens])
 
   return (
     <section className="space-y-4">
       <BackButton fallbackTo="/" />
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">สวนของฉัน</h2>
+          <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">
+            ฟาร์มและแปลง GIS ของฉัน
+          </h2>
           <p className="text-sm text-stone-600 dark:text-stone-400">
-            บันทึกพืชที่ปลูกและติดตามการดูแลประจำวัน
+            ปักหมุด วาดขอบเขตแปลงเกษตร คำนวณพื้นที่ไร่ และบันทึกการดูแลรายแปลง
           </p>
         </div>
 
@@ -25,13 +68,46 @@ export function GardenListPage() {
           className="touch-target inline-flex shrink-0 items-center gap-1.5 rounded-2xl bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800"
         >
           <Plus className="h-4 w-4" />
-          เพิ่มพืช
+          เพิ่มแปลง GIS
         </Link>
       </div>
 
+      {/* สรุป KPI แปลงเกษตร */}
+      {!isLoading && !isError && summary.totalPlots > 0 && (
+        <div className="grid grid-cols-3 gap-2.5">
+          <div className="rounded-2xl border border-stone-200 bg-white p-3 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+            <span className="flex items-center gap-1 text-[11px] text-stone-500">
+              <Sprout className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+              แปลงทั้งหมด
+            </span>
+            <p className="mt-1 text-lg font-bold text-stone-900 dark:text-stone-100">
+              {summary.totalPlots} แปลง
+            </p>
+          </div>
+          <div className="rounded-2xl border border-stone-200 bg-white p-3 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+            <span className="flex items-center gap-1 text-[11px] text-stone-500">
+              <Ruler className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+              พื้นที่รวม
+            </span>
+            <p className="mt-1 text-lg font-bold text-emerald-700 dark:text-emerald-400">
+              {summary.totalRai.toLocaleString()} ไร่
+            </p>
+          </div>
+          <div className="rounded-2xl border border-stone-200 bg-white p-3 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+            <span className="flex items-center gap-1 text-[11px] text-stone-500">
+              <Layers className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+              ปักพิกัดแล้ว
+            </span>
+            <p className="mt-1 text-lg font-bold text-stone-900 dark:text-stone-100">
+              {summary.gisCount}/{summary.totalPlots}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* กำลังโหลด */}
       {isLoading && (
-        <div className="space-y-3" aria-label="กำลังโหลดข้อมูลสวน">
+        <div className="space-y-3" aria-label="กำลังโหลดข้อมูลแปลงเกษตร">
           {[1, 2, 3].map((n) => (
             <div
               key={n}
@@ -65,33 +141,46 @@ export function GardenListPage() {
         </div>
       )}
 
-      {/* ยังไม่มีพืชในสวน */}
+      {/* ยังไม่มีแปลงเกษตร */}
       {!isLoading && !isError && (gardens?.length ?? 0) === 0 && (
         <div className="rounded-3xl border border-stone-200 bg-white p-8 text-center dark:border-stone-800 dark:bg-stone-900">
-          <Sprout className="mx-auto h-10 w-10 text-emerald-700/70 dark:text-emerald-400/70" />
+          <MapPin className="mx-auto h-10 w-10 text-emerald-700/70 dark:text-emerald-400/70" />
           <p className="mt-3 text-base font-semibold text-stone-800 dark:text-stone-200">
-            ยังไม่มีพืชในสวนของคุณเลย
+            ยังไม่มีแปลงเกษตรในระบบ
           </p>
           <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-            เริ่มเพิ่มพืชต้นแรกเพื่อบันทึกการรดน้ำและดูแลสวนกันเถอะ
+            เริ่มเพิ่มแปลงแรกและวาดขอบเขตบนแผนที่ดาวเทียมเพื่อเตรียมพร้อมวิเคราะห์สุขภาพพืช
           </p>
           <Link
             to="/garden/new"
             className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-emerald-700 px-5 text-sm font-semibold text-white hover:bg-emerald-800"
           >
             <Plus className="h-4 w-4" />
-            เพิ่มพืชต้นแรก
+            เพิ่มแปลงแรกบนแผนที่
           </Link>
         </div>
       )}
 
-      {/* รายการพืชในสวน */}
+      {/* แผนที่ภาพรวม + รายการแปลง */}
       {!isLoading && !isError && (gardens?.length ?? 0) > 0 && (
-        <div className="space-y-3">
-          {gardens!.map((item) => (
-            <GardenCard key={item.id} item={item} />
-          ))}
-        </div>
+        <>
+          <div className="rounded-3xl border border-stone-200 bg-white p-3.5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+            <Suspense
+              fallback={<div className="h-[260px] animate-pulse rounded-2xl bg-stone-200 dark:bg-stone-800" />}
+            >
+              <PlotOverviewMap
+                plots={summary.mapPlots}
+                onSelectGarden={(gid) => navigate(`/garden/${gid}`)}
+              />
+            </Suspense>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {gardens!.map((item) => (
+              <GardenCard key={item.id} item={item} />
+            ))}
+          </div>
+        </>
       )}
     </section>
   )

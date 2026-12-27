@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { BackButton } from '../../../components/ui/BackButton'
+import { trackEvent } from '../../../lib/telemetry'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { mapChatError } from '../api'
 import {
@@ -55,6 +56,7 @@ export function ChatPage() {
           setStreamingReply(accumulated)
         },
       })
+      void trackEvent('ai_query', 'chat', { aiReady: res.aiReady }, res.aiReady ? 'ok' : 'warn')
       if (!res.aiReady) {
         setAiWarning(res.reply)
       }

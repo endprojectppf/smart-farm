@@ -1,6 +1,6 @@
 // Edge Function: แยกรายการบัญชีครัวเรือนจากข้อความหรือเสียงภาษาไทยด้วย Gemini API (ไม่บันทึกลง DB)
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const GEMINI_MODEL = 'gemini-4-hydrogen'
 const FALLBACK_MODELS = [
@@ -74,7 +74,7 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
   })
 }
 
-function checkRateLimit(userId: string): boolean {
+function checkMemoryRateLimit(userId: string): boolean {
   const now = Date.now()
   const history = (rateLimitMap.get(userId) ?? []).filter((t) => now - t < RATE_LIMIT_WINDOW_MS)
   if (history.length >= RATE_LIMIT_MAX_REQUESTS) {
@@ -84,6 +84,52 @@ function checkRateLimit(userId: string): boolean {
   history.push(now)
   rateLimitMap.set(userId, history)
   return true
+}
+
+async function isRateLimited(
+  authClient: SupabaseClient,
+  userId: string,
+): Promise<boolean> {
+  try {
+    const cutoff = new Date(Date.now() - RATE_LIMIT_WINDOW_MS).toISOString()
+    const { count, error } = await authClient
+      .from('ai_request_logs')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('function_name', 'parse-ledger')
+      .gte('created_at', cutoff)
+
+    if (!error && typeof count === 'number') {
+      return count >= RATE_LIMIT_MAX_REQUESTS
+    }
+  } catch {
+    // Fallback ลงหน่วยความจำหากยังไม่ได้สร้าง ai_request_logs
+  }
+  return !checkMemoryRateLimit(userId)
+}
+
+async function recordAiLog(
+  authClient: SupabaseClient,
+  params: {
+    userId: string
+    modelUsed: string | null
+    status: 'ok' | 'rate_limited' | 'error'
+    latencyMs: number
+    errorCode?: string | null
+  },
+): Promise<void> {
+  try {
+    await authClient.from('ai_request_logs').insert({
+      user_id: params.userId,
+      function_name: 'parse-ledger',
+      model_used: params.modelUsed,
+      status: params.status,
+      latency_ms: Math.max(0, Math.round(params.latencyMs)),
+      error_code: params.errorCode ?? null,
+    })
+  } catch {
+    // ไม่กระทบการตอบกลับผู้ใช้
+  }
 }
 
 function buildGenerationConfig(model: string): Record<string, unknown> {
@@ -156,6 +202,7 @@ serve(async (req) => {
     return new Response('ok', { headers: corsHeaders })
   }
 
+  const reqStart = Date.now()
   const timerLabel = `gemini-parse-ledger-${crypto.randomUUID().slice(0, 8)}`
   let timerStarted = false
 
@@ -181,8 +228,17 @@ serve(async (req) => {
       return jsonResponse({ error: 'UNAUTHORIZED', message: 'สิทธิ์การใช้งานหมดอายุ กรุณาเข้าสู่ระบบใหม่' }, 401)
     }
 
-    // 2. Rate limit ต่อผู้ใช้
-    if (!checkRateLimit(userData.user.id)) {
+    const userId = userData.user.id
+
+    // 2. Rate limit ต่อผู้ใช้ (DB + fallback memory)
+    if (await isRateLimited(authClient, userId)) {
+      await recordAiLog(authClient, {
+        userId,
+        modelUsed: null,
+        status: 'rate_limited',
+        latencyMs: Date.now() - reqStart,
+        errorCode: 'RATE_LIMITED',
+      })
       return jsonResponse(
         { error: 'RATE_LIMITED', message: 'ใช้งานถี่เกินไป กรุณารอสักครู่แล้วลองใหม่นะ' },
         429,
@@ -258,8 +314,22 @@ ${cleanText ? `\nข้อความจากผู้ใช้:\n${cleanText}
     timerStarted = false
 
     if (!result.ok) {
+      await recordAiLog(authClient, {
+        userId,
+        modelUsed: null,
+        status: 'error',
+        latencyMs: Date.now() - reqStart,
+        errorCode: `GEMINI_${result.status}`,
+      })
       return jsonResponse({ error: 'GEMINI_ERROR', message: 'ระบบ AI ยังไม่พร้อมใช้งาน' }, 502)
     }
+
+    await recordAiLog(authClient, {
+      userId,
+      modelUsed: result.model,
+      status: 'ok',
+      latencyMs: Date.now() - reqStart,
+    })
 
     const rawText = (result.data.candidates?.[0]?.content?.parts ?? [])
       .filter((p) => !p.thought && typeof p.text === 'string')

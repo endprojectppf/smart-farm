@@ -6,35 +6,42 @@ import {
   CloudSun,
   Droplets,
   LogIn,
+  MapPin,
   MessageCircle,
   Plus,
   RefreshCw,
-  Sprout,
-  Stethoscope,
+  Satellite,
+  Wallet,
 } from 'lucide-react'
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { describeWeatherCode } from '../../lib/weather'
 import { useAuth } from '../../features/auth/hooks/useAuth'
 import { getWaterReminderText } from '../../features/garden/api'
 import { useMyGardensQuery } from '../../features/garden/hooks/useGardens'
 import { getSavedWeatherLocation, mapWeatherError } from '../../features/weather/api'
 import { useWeatherQuery } from '../../features/weather/hooks/useWeather'
+import { trackSessionActive } from '../../lib/telemetry'
+import { describeWeatherCode } from '../../lib/weather'
 
 const QUICK_ACTIONS = [
-  { to: '/library', label: 'คลังความรู้พืช', icon: BookOpen },
-  { to: '/garden', label: 'สวนของฉัน', icon: Sprout },
-  { to: '/doctor', label: 'หมอพืช AI', icon: Stethoscope },
-  { to: '/chat', label: 'แชตผู้ช่วย', icon: MessageCircle },
+  { to: '/garden', label: 'แปลงเกษตร / GIS', icon: MapPin },
+  { to: '/library', label: 'คลังพืชภาคใต้', icon: BookOpen },
+  { to: '/chat', label: 'ผู้ช่วย AI', icon: MessageCircle },
   { to: '/weather', label: 'พยากรณ์อากาศ', icon: CloudSun },
   { to: '/calculator', label: 'เครื่องคำนวณ', icon: Calculator },
+  { to: '/ledger', label: 'บัญชีครัวเรือน', icon: Wallet },
 ] as const
 
-// หน้าแรกของแอป (/): สรุปสภาพอากาศ สวนของฉัน แจ้งเตือน และเมนูลัด
+// หน้าแรกของแอป (/): ศูนย์รวมภาพรวมแปลงเกษตร สภาพอากาศ และทางลัดเข้าสู่ระบบ GIS/วิเคราะห์พื้นที่
 export function HomePage() {
   const { user, profile } = useAuth()
   const weatherLocation = getSavedWeatherLocation()
   const weatherQuery = useWeatherQuery(weatherLocation)
   const gardensQuery = useMyGardensQuery()
+
+  useEffect(() => {
+    trackSessionActive('home')
+  }, [])
 
   const gardens = gardensQuery.data ?? []
   const wateringAlerts = gardens
@@ -49,16 +56,22 @@ export function HomePage() {
 
   return (
     <section className="space-y-4">
-      {/* ทักทายผู้ใช้ */}
+      {/* ทักทายผู้ใช้ + ภาพรวมแพลตฟอร์ม */}
       <div className="rounded-3xl border border-emerald-200 bg-emerald-50/80 p-5 dark:border-emerald-900/60 dark:bg-emerald-950/30">
-        <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300">
-          ผู้ช่วยประจำสวน
-        </p>
-        <h2 className="mt-1 text-lg font-bold text-stone-900 dark:text-stone-100">
-          {displayName ? `สวัสดีคุณ${displayName}` : 'ยินดีต้อนรับสู่ผู้ช่วยประจำสวน'}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+            Smart Farm Intelligence • พืชนำร่อง: ยางพาราภาคใต้
+          </p>
+          <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-stone-900 dark:text-emerald-300">
+            <Satellite className="h-3 w-3" />
+            Phase 1: โครงสร้างหลัก
+          </span>
+        </div>
+        <h2 className="mt-1.5 text-lg font-bold text-stone-900 dark:text-stone-100">
+          {displayName ? `สวัสดีคุณ${displayName}` : 'ยินดีต้อนรับสู่ Smart Farm Intelligence'}
         </h2>
         <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">
-          ติดตามสภาพอากาศ ดูแลสวน ตรวจโรคพืช และคำนวณต้นทุนได้ในที่เดียว
+          จัดการแปลงเกษตร ตรวจสภาพอากาศระดับพื้นที่ และเตรียมความพร้อมติดตามสุขภาพพืชด้วย GIS และดาวเทียม
         </p>
 
         {!user && (
@@ -70,6 +83,17 @@ export function HomePage() {
             เข้าสู่ระบบ / สมัครสมาชิก
           </Link>
         )}
+      </div>
+
+      {/* สถานะการพัฒนา Satellite & GeoAI อย่างตรงไปตรงมา (ไม่มีข้อมูลจำลอง) */}
+      <div className="flex items-start gap-3 rounded-2xl border border-stone-200 bg-white p-3.5 text-xs text-stone-600 shadow-sm dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
+        <Satellite className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+        <p>
+          <strong className="font-semibold text-stone-900 dark:text-stone-100">
+            สถานะระบบวิเคราะห์ดาวเทียม (NDVI/NDMI) & GeoAI:
+          </strong>{' '}
+          ระบบประมวลผลภาพดาวเทียม Sentinel-2 และแผนที่ขอบเขตแปลงอยู่ระหว่างเชื่อมต่อในเฟส 2–5 คุณสามารถบันทึกแปลงเกษตรและใช้งานเครื่องมือสนับสนุนทั้งหมดได้ตามปกติ
+        </p>
       </div>
 
       {/* สรุปสภาพอากาศวันนี้ */}

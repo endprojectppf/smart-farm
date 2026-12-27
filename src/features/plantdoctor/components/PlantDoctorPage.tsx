@@ -9,6 +9,7 @@ import {
   Stethoscope,
 } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { BackButton } from '../../../components/ui/BackButton'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { usePlantOptionsQuery } from '../../garden/hooks/useGardens'
@@ -89,10 +90,34 @@ export function PlantDoctorPage() {
     <section className="space-y-4">
       <BackButton fallbackTo="/" hasUnsavedChanges={Boolean(file || symptoms.trim())} />
       <div>
-        <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">หมอพืช AI</h2>
+        <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">หมอพืช AI (รุ่นเดิม)</h2>
         <p className="text-sm text-stone-600 dark:text-stone-400">
           ถ่ายรูปใบหรืออาการผิดปกติเพื่อตรวจวิเคราะห์เบื้องต้น
         </p>
+      </div>
+
+      {/* แจ้งเตือนการลดบทบาท (Soft Deprecation) */}
+      <div className="space-y-2 rounded-2xl border border-blue-200 bg-blue-50 p-3.5 text-xs text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-200">
+        <p className="font-semibold">
+          หมายเหตุ: ระบบกำลังยกระดับสู่การติดตามสุขภาพแปลงด้วยดาวเทียม GIS และ GeoAI
+        </p>
+        <p>
+          หน้าหมอพืช AI แบบแนบรูปถูกลดบทบาทออกจากเมนูหลักเพื่อเน้นการวิเคราะห์เชิงพื้นที่ระดับแปลงเกษตรกร คุณยังดูเคสเดิมหรือสอบถามผู้ช่วยเกษตรกรได้ตามปกติ
+        </p>
+        <div className="flex flex-wrap gap-2 pt-0.5">
+          <Link
+            to="/garden"
+            className="inline-flex min-h-9 items-center rounded-xl bg-emerald-700 px-3 text-xs font-semibold text-white hover:bg-emerald-800"
+          >
+            ไปที่แปลงเกษตร / GIS
+          </Link>
+          <Link
+            to="/chat"
+            className="inline-flex min-h-9 items-center rounded-xl border border-blue-300 bg-white px-3 text-xs font-semibold text-blue-900 dark:border-blue-800 dark:bg-stone-900 dark:text-blue-200"
+          >
+            ถามผู้ช่วย AI
+          </Link>
+        </div>
       </div>
 
       {/* คำเตือนตามกฎความปลอดภัย */}

@@ -7,8 +7,10 @@ import {
   deleteAdminDisease,
   deleteAdminPlant,
   deleteAdminVariety,
+  fetchAdminAnalyticsSummary,
   fetchAdminDiseases,
   fetchAdminPlants,
+  fetchAdminSystemHealth,
   fetchAdminVarieties,
   fetchApprovalLogs,
   fetchApprovalQueue,
@@ -67,6 +69,20 @@ export function useApprovalLogsQuery(itemType: ApprovalItemType | null, itemId: 
     queryKey: [...ADMIN_KEY, 'logs', itemType ?? '', itemId ?? ''],
     queryFn: () => fetchApprovalLogs(itemType!, itemId!),
     enabled: Boolean(itemType && itemId),
+  })
+}
+
+export function useAdminAnalyticsQuery(days = 14) {
+  return useQuery({
+    queryKey: [...ADMIN_KEY, 'analytics', days],
+    queryFn: () => fetchAdminAnalyticsSummary(days),
+  })
+}
+
+export function useAdminHealthQuery() {
+  return useQuery({
+    queryKey: [...ADMIN_KEY, 'health'],
+    queryFn: fetchAdminSystemHealth,
   })
 }
 

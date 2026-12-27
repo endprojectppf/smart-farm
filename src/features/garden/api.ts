@@ -1,11 +1,12 @@
 import { isSupabaseConfigured, supabase } from '../../lib/supabase'
-import type { GardenLog } from '../../types/db'
+import type { FarmPlot, GardenLog } from '../../types/db'
 import type {
   CreateGardenLogInput,
   GardenDetail,
   GardenListItem,
   GardenPlantRef,
   SaveGardenInput,
+  SaveGardenResult,
 } from './types'
 
 const DEFAULT_WATER_INTERVAL_DAYS = 2
@@ -27,13 +28,28 @@ export function mapGardenError(err: unknown): string {
   if (msg.includes('failed to fetch') || msg.includes('network')) {
     return 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่นะ'
   }
-  if (msg.includes('column') && msg.includes('does not exist')) {
-    return 'ฐานข้อมูลยังไม่อัปเดต กรุณารันไฟล์ 003_garden.sql ใน Supabase ก่อนนะ'
+  if (msg.includes('invalid_geojson') || msg.includes('invalid_polygon')) {
+    return 'พิกัดขอบเขตแปลงไม่ถูกต้อง กรุณาวาดรูปหลายเหลี่ยมอย่างน้อย 3 จุดที่ไม่ทับซ้อนกัน'
+  }
+  if (msg.includes('farm_plots') || msg.includes('postgis') || (msg.includes('column') && msg.includes('does not exist'))) {
+    return 'ฐานข้อมูล GIS ยังไม่อัปเดต กรุณารันไฟล์ 008_phase2_gis_postgis.sql ใน Supabase ก่อนนะ'
   }
   if (msg.includes('bucket') || msg.includes('storage')) {
     return 'อัปโหลดรูปไม่สำเร็จ ตรวจว่าสร้าง bucket ชื่อ garden-photos แล้วหรือยัง'
   }
   return 'ไม่สามารถทำรายการได้ในขณะนี้ ลองใหม่อีกครั้งนะ'
+}
+
+function isMissingFarmPlotsRelation(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false
+  const msg = (error.message ?? '').toLowerCase()
+  return (
+    error.code === '42P01' ||
+    error.code === 'PGRST200' ||
+    error.code === 'PGRST205' ||
+    msg.includes('farm_plots') ||
+    msg.includes('could not find a relationship')
+  )
 }
 
 // คำนวณข้อความเตือนรดน้ำบนการ์ด (ซ่อนถ้ายังไม่ถึงกำหนด)
@@ -108,56 +124,156 @@ async function uploadGardenPhoto(userId: string, file: File): Promise<string> {
   return data.publicUrl
 }
 
-// ดึงรายการพืชจากคลังเพื่อใช้ในตัวเลือกฟอร์ม
+// ดึงรายการพืชและสายพันธุ์จากคลังเพื่อใช้ในตัวเลือกฟอร์ม
 export async function fetchPlantOptions(): Promise<GardenPlantRef[]> {
   if (!isSupabaseConfigured) return []
 
   const { data, error } = await supabase
     .from('plants')
-    .select('id, name, category, image_url')
+    .select('id, name, category, image_url, varieties(id, name, trees_per_rai)')
     .order('name', { ascending: true })
 
   if (error) throw error
   return (data ?? []) as GardenPlantRef[]
 }
 
-// ดึงรายการพืชในสวนของผู้ใช้ที่ล็อกอินอยู่
+// ดึงรายการแปลงเกษตรและข้อมูล GIS ของผู้ใช้ที่ล็อกอินอยู่
 export async function fetchMyGardens(userId: string): Promise<GardenListItem[]> {
   if (!isSupabaseConfigured) return []
 
-  const { data, error } = await supabase
+  const withPlots = await supabase
+    .from('gardens')
+    .select('*, plants(id, name, category, image_url), garden_logs(id, log_type, logged_at), farm_plots(*)')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+
+  if (!withPlots.error) {
+    return (withPlots.data ?? []) as GardenListItem[]
+  }
+
+  if (!isMissingFarmPlotsRelation(withPlots.error)) {
+    throw withPlots.error
+  }
+
+  // Fallback หากผู้ดูแลระบบยังไม่ได้รัน 008_phase2_gis_postgis.sql
+  const fallback = await supabase
     .from('gardens')
     .select('*, plants(id, name, category, image_url), garden_logs(id, log_type, logged_at)')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
 
-  if (error) throw error
-  return (data ?? []) as GardenListItem[]
+  if (fallback.error) throw fallback.error
+  return (fallback.data ?? []) as GardenListItem[]
 }
 
-// ดึงรายละเอียดพืชในสวน 1 รายการพร้อมประวัติกิจกรรมเรียงใหม่ไปเก่า
+// ดึงรายละเอียดแปลง 1 รายการพร้อมขอบเขต GIS และประวัติกิจกรรม
 export async function fetchGardenById(id: string, userId: string): Promise<GardenDetail | null> {
   if (!isSupabaseConfigured) return null
 
-  const { data, error } = await supabase
+  const withPlot = await supabase
     .from('gardens')
-    .select('*, plants(id, name, category, image_url), garden_logs(*)')
+    .select('*, plants(id, name, category, image_url), garden_logs(*), farm_plots(*)')
     .eq('id', id)
     .eq('user_id', userId)
     .maybeSingle()
 
-  if (error) throw error
-  if (!data) return null
+  let rawData = withPlot.data
+  if (withPlot.error) {
+    if (!isMissingFarmPlotsRelation(withPlot.error)) {
+      throw withPlot.error
+    }
+    const fallback = await supabase
+      .from('gardens')
+      .select('*, plants(id, name, category, image_url), garden_logs(*)')
+      .eq('id', id)
+      .eq('user_id', userId)
+      .maybeSingle()
+    if (fallback.error) throw fallback.error
+    rawData = fallback.data
+  }
 
-  const detail = data as GardenDetail
+  if (!rawData) return null
+
+  const detail = rawData as GardenDetail
   detail.garden_logs = [...(detail.garden_logs ?? [])].sort(
     (a, b) => new Date(b.logged_at).getTime() - new Date(a.logged_at).getTime(),
+  )
+  detail.farm_plots = [...(detail.farm_plots ?? [])].sort(
+    (a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime(),
   )
   return detail
 }
 
-// เพิ่มพืชลงสวน
-export async function createGarden(input: SaveGardenInput, plantName: string): Promise<string> {
+async function upsertPrimaryFarmPlot(
+  gardenId: string,
+  displayName: string,
+  input: SaveGardenInput,
+): Promise<string | null> {
+  const hasAnyGisData = Boolean(
+    input.boundaryGeoJson ||
+      (input.centroidLat != null && input.centroidLon != null) ||
+      input.province ||
+      input.district ||
+      input.cropType,
+  )
+  if (!hasAnyGisData) return null
+
+  const { data: existingPlots, error: fetchErr } = await supabase
+    .from('farm_plots')
+    .select('id')
+    .eq('garden_id', gardenId)
+    .eq('user_id', input.userId)
+    .order('created_at', { ascending: true })
+    .limit(1)
+
+  if (fetchErr) {
+    if (isMissingFarmPlotsRelation(fetchErr)) {
+      return 'บันทึกข้อมูลสวนแล้ว แต่ขอบเขต GIS ยังไม่ถูกบันทึกเนื่องจากยังไม่ได้รันไฟล์ 008_phase2_gis_postgis.sql ใน Supabase'
+    }
+    throw fetchErr
+  }
+
+  const plotPayload = {
+    garden_id: gardenId,
+    user_id: input.userId,
+    plot_name: displayName,
+    crop_type: input.cropType,
+    variety_name: input.varietyName?.trim() || null,
+    planting_year: input.plantingYear ?? null,
+    rubber_phase: input.rubberPhase,
+    province: input.province?.trim() || null,
+    district: input.district?.trim() || null,
+    subdistrict: input.subdistrict?.trim() || null,
+    boundary_geojson: input.boundaryGeoJson ?? null,
+    centroid_lat: input.centroidLat ?? null,
+    centroid_lon: input.centroidLon ?? null,
+    calculated_area_rai: input.areaRai ?? null,
+    area_source: input.areaSource ?? (input.boundaryGeoJson ? 'polygon' : 'manual'),
+  }
+
+  const existingId = (existingPlots as Pick<FarmPlot, 'id'>[] | null)?.[0]?.id
+  const { error: savePlotErr } = existingId
+    ? await supabase
+        .from('farm_plots')
+        .update(plotPayload)
+        .eq('id', existingId)
+        .eq('user_id', input.userId)
+    : await supabase.from('farm_plots').insert(plotPayload)
+
+  if (savePlotErr) {
+    if (isMissingFarmPlotsRelation(savePlotErr)) {
+      return 'บันทึกข้อมูลสวนแล้ว แต่ขอบเขต GIS ยังไม่ถูกบันทึกเนื่องจากยังไม่ได้รันไฟล์ 008_phase2_gis_postgis.sql ใน Supabase'
+    }
+    throw savePlotErr
+  }
+  return null
+}
+
+// เพิ่มแปลงเกษตร / สวนพร้อมขอบเขต GIS
+export async function createGarden(
+  input: SaveGardenInput,
+  plantName: string,
+): Promise<SaveGardenResult> {
   const photoUrl = input.photoFile
     ? await uploadGardenPhoto(input.userId, input.photoFile)
     : input.existingPhotoUrl ?? null
@@ -169,9 +285,13 @@ export async function createGarden(input: SaveGardenInput, plantName: string): P
     .insert({
       user_id: input.userId,
       plant_id: input.plantId,
+      variety_id: input.varietyId || null,
       name: displayName,
       planted_on: input.plantedOn,
       tree_count: input.treeCount,
+      area_rai: input.areaRai ?? null,
+      lat: input.centroidLat ?? null,
+      lon: input.centroidLon ?? null,
       location_note: input.locationNote.trim() || null,
       photo_url: photoUrl,
     })
@@ -179,15 +299,17 @@ export async function createGarden(input: SaveGardenInput, plantName: string): P
     .single()
 
   if (error) throw error
-  return (data as { id: string }).id
+  const id = (data as { id: string }).id
+  const gisWarning = await upsertPrimaryFarmPlot(id, displayName, input)
+  return { id, gisWarning }
 }
 
-// แก้ไขข้อมูลพืชในสวน
+// แก้ไขข้อมูลแปลงเกษตร / ขอบเขต GIS
 export async function updateGarden(
   gardenId: string,
   input: SaveGardenInput,
   plantName: string,
-): Promise<void> {
+): Promise<SaveGardenResult> {
   const photoUrl = input.photoFile
     ? await uploadGardenPhoto(input.userId, input.photoFile)
     : input.existingPhotoUrl ?? null
@@ -198,9 +320,13 @@ export async function updateGarden(
     .from('gardens')
     .update({
       plant_id: input.plantId,
+      variety_id: input.varietyId || null,
       name: displayName,
       planted_on: input.plantedOn,
       tree_count: input.treeCount,
+      area_rai: input.areaRai ?? null,
+      lat: input.centroidLat ?? null,
+      lon: input.centroidLon ?? null,
       location_note: input.locationNote.trim() || null,
       photo_url: photoUrl,
     })
@@ -208,6 +334,8 @@ export async function updateGarden(
     .eq('user_id', input.userId)
 
   if (error) throw error
+  const gisWarning = await upsertPrimaryFarmPlot(gardenId, displayName, input)
+  return { id: gardenId, gisWarning }
 }
 
 // ลบพืชออกจากสวน

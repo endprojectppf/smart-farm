@@ -263,3 +263,56 @@ export interface Crop {
   note: string | null
   created_at: string
 }
+
+export interface TelemetryEvent {
+  id: number
+  user_id: string | null
+  session_id: string
+  event_name: string
+  feature: string
+  status: 'ok' | 'warn' | 'error'
+  meta: Record<string, unknown>
+  created_at: string
+}
+
+export interface AiRequestLog {
+  id: string
+  user_id: string
+  function_name: 'chat' | 'diagnose' | 'parse-ledger' | 'satellite-sync' | 'geoai-analyze'
+  model_used: string | null
+  status: 'ok' | 'rate_limited' | 'error'
+  latency_ms: number | null
+  error_code: string | null
+  created_at: string
+}
+
+export interface GeoJsonPolygon {
+  type: 'Polygon'
+  coordinates: Array<Array<[number, number]>>
+}
+
+export type FarmCropType = 'rubber' | 'oil_palm' | 'durian' | 'fruit' | 'vegetable' | 'other'
+export type RubberPhase = 'immature' | 'tapping' | 'old' | 'other'
+export type AreaSource = 'polygon' | 'point_buffer' | 'manual'
+
+export interface FarmPlot {
+  id: string
+  garden_id: string
+  user_id: string
+  plot_name: string
+  crop_type: FarmCropType
+  variety_name: string | null
+  planting_year: number | null
+  rubber_phase: RubberPhase
+  province: string | null
+  district: string | null
+  subdistrict: string | null
+  boundary_geojson: GeoJsonPolygon | null
+  centroid_lat: number | null
+  centroid_lon: number | null
+  calculated_area_rai: number | null
+  area_source: AreaSource
+  notes: string | null
+  created_at: string
+  updated_at: string
+}

@@ -71,7 +71,10 @@ export async function sendChatMessage(params: {
     }
 
     const { data: sessionData } = await supabase.auth.getSession()
-    const token = sessionData.session?.access_token || supabaseAnonKey
+    const token = sessionData.session?.access_token
+    if (!token) {
+      return { aiReady: false, reply: 'กรุณาเข้าสู่ระบบก่อนใช้งานผู้ช่วย AI' }
+    }
 
     const res = await fetch(`${supabaseUrl}/functions/v1/chat`, {
       method: 'POST',
@@ -88,7 +91,11 @@ export async function sendChatMessage(params: {
     })
 
     if (!res.ok) {
-      return { aiReady: false, reply: 'ระบบ AI ยังไม่พร้อมใช้งาน' }
+      const errBody = (await res.json().catch(() => null)) as { message?: string } | null
+      return {
+        aiReady: false,
+        reply: errBody?.message || 'ระบบ AI ยังไม่พร้อมใช้งาน',
+      }
     }
 
     const contentType = res.headers.get('content-type') || ''

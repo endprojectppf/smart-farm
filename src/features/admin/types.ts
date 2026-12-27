@@ -1,6 +1,64 @@
 import type { ApprovalStatus, PlantCategory } from '../../types/db'
 
+export type AdminSection = 'analytics' | 'approvals' | 'satellite' | 'health'
+
+export function parseAdminSection(raw: string | null): AdminSection {
+  if (raw === 'analytics' || raw === 'approvals' || raw === 'satellite' || raw === 'health') {
+    return raw
+  }
+  return 'approvals'
+}
+
 export type AdminTab = 'approvals' | 'plants' | 'varieties' | 'diseases'
+
+export interface AdminFeatureBreakdown {
+  feature: string
+  total_events: number
+  unique_sessions: number
+}
+
+export interface AdminDailySeriesPoint {
+  date: string
+  active_sessions: number
+  total_events: number
+  errors: number
+}
+
+export interface AdminAnalyticsSummary {
+  window_days: number
+  dau: number
+  wau: number
+  mau: number
+  events_period: number
+  error_events_period: number
+  registered_users: number
+  total_gardens: number
+  total_area_rai: number
+  feature_breakdown: AdminFeatureBreakdown[]
+  daily_series: AdminDailySeriesPoint[]
+}
+
+export interface AdminAiFunctionStat {
+  function_name: string
+  total: number
+  errors: number
+  rate_limited: number
+  avg_latency_ms: number
+}
+
+export interface AdminSystemHealth {
+  checked_at: string
+  has_postgis: boolean
+  has_telemetry_table: boolean
+  pending_approvals: number
+  ai_24h: {
+    total: number
+    errors: number
+    rate_limited: number
+    avg_latency_ms: number
+    by_function: AdminAiFunctionStat[]
+  }
+}
 
 export type ApprovalItemType = 'variety' | 'disease' | 'diagnosis_case'
 

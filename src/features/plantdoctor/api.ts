@@ -156,10 +156,13 @@ export async function submitDiagnosisCase(params: {
   let errorMessage = 'ไม่สามารถวิเคราะห์ได้ กรุณาลองใหม่อีกครั้ง'
 
   try {
-    const imageBase64 = await blobToBase64(resized)
     const { data: sessionData } = await supabase.auth.getSession()
-    const token = sessionData.session?.access_token || supabaseAnonKey
+    const token = sessionData.session?.access_token
+    if (!token) {
+      return { aiReady: false, message: 'กรุณาเข้าสู่ระบบก่อนใช้งาน' }
+    }
 
+    const imageBase64 = await blobToBase64(resized)
     const res = await fetch(`${supabaseUrl}/functions/v1/diagnose`, {
       method: 'POST',
       headers: {

@@ -1,5 +1,6 @@
-// Edge Function: วินิจฉัยโรคพืชเบื้องต้นด้วย Google Gemini API (รองรับรูป + อาการเพิ่มเติม + JSON Schema)
+// Edge Function: วินิจฉัยโรคพืชเบื้องต้นด้วย Google Gemini API (รองรับรูป + อาการ + JSON Schema + JWT Guard + Rate Limit)
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
+import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const GEMINI_MODEL = 'gemini-4-hydrogen'
 const FALLBACK_MODELS = [
@@ -11,10 +12,72 @@ const FALLBACK_MODELS = [
 ]
 const MAX_OUTPUT_TOKENS = 2048
 const MAX_SYMPTOMS_LENGTH = 500
+const MAX_IMAGE_BASE64_LENGTH = 4_000_000
+const RATE_LIMIT_WINDOW_MS = 60_000
+const RATE_LIMIT_MAX_REQUESTS = 6
+const rateLimitMap = new Map<string, number[]>()
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+function checkMemoryRateLimit(userId: string): boolean {
+  const now = Date.now()
+  const history = (rateLimitMap.get(userId) ?? []).filter((t) => now - t < RATE_LIMIT_WINDOW_MS)
+  if (history.length >= RATE_LIMIT_MAX_REQUESTS) {
+    rateLimitMap.set(userId, history)
+    return false
+  }
+  history.push(now)
+  rateLimitMap.set(userId, history)
+  return true
+}
+
+async function isRateLimited(
+  authClient: SupabaseClient,
+  userId: string,
+): Promise<boolean> {
+  try {
+    const cutoff = new Date(Date.now() - RATE_LIMIT_WINDOW_MS).toISOString()
+    const { count, error } = await authClient
+      .from('ai_request_logs')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('function_name', 'diagnose')
+      .gte('created_at', cutoff)
+
+    if (!error && typeof count === 'number') {
+      return count >= RATE_LIMIT_MAX_REQUESTS
+    }
+  } catch {
+    // Fallback ลงหน่วยความจำหากยังไม่ได้รัน 007
+  }
+  return !checkMemoryRateLimit(userId)
+}
+
+async function recordAiLog(
+  authClient: SupabaseClient,
+  params: {
+    userId: string
+    modelUsed: string | null
+    status: 'ok' | 'rate_limited' | 'error'
+    latencyMs: number
+    errorCode?: string | null
+  },
+): Promise<void> {
+  try {
+    await authClient.from('ai_request_logs').insert({
+      user_id: params.userId,
+      function_name: 'diagnose',
+      model_used: params.modelUsed,
+      status: params.status,
+      latency_ms: Math.max(0, Math.round(params.latencyMs)),
+      error_code: params.errorCode ?? null,
+    })
+  } catch {
+    // ไม่กระทบการตอบกลับผู้ใช้
+  }
 }
 
 interface GeminiPart {
@@ -147,15 +210,61 @@ serve(async (req) => {
     return new Response('ok', { headers: corsHeaders })
   }
 
+  const reqStart = Date.now()
   const timerLabel = `gemini-diagnose-${crypto.randomUUID().slice(0, 8)}`
   let timerStarted = false
 
   try {
     const apiKey = Deno.env.get('GEMINI_API_KEY')
-    if (!apiKey) {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
+    if (!apiKey || !supabaseUrl || !supabaseAnonKey) {
       return new Response(
         JSON.stringify({ error: 'AI_NOT_CONFIGURED', message: 'ระบบ AI ยังไม่พร้อมใช้งาน' }),
         { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
+    }
+
+    // 1. ตรวจสิทธิ์ผู้ใช้ (JWT)
+    const authHeader = req.headers.get('Authorization') ?? ''
+    if (!authHeader.startsWith('Bearer ')) {
+      return new Response(
+        JSON.stringify({ error: 'UNAUTHORIZED', message: 'กรุณาเข้าสู่ระบบก่อนใช้งาน' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
+    }
+
+    const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    })
+    const { data: userData, error: userError } = await authClient.auth.getUser()
+    if (userError || !userData.user) {
+      return new Response(
+        JSON.stringify({
+          error: 'UNAUTHORIZED',
+          message: 'สิทธิ์การใช้งานหมดอายุ กรุณาเข้าสู่ระบบใหม่',
+        }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
+    }
+
+    const userId = userData.user.id
+
+    // 2. Rate limit ต่อผู้ใช้
+    if (await isRateLimited(authClient, userId)) {
+      await recordAiLog(authClient, {
+        userId,
+        modelUsed: null,
+        status: 'rate_limited',
+        latencyMs: Date.now() - reqStart,
+        errorCode: 'RATE_LIMITED',
+      })
+      return new Response(
+        JSON.stringify({
+          error: 'RATE_LIMITED',
+          message: 'ส่งวิเคราะห์ถี่เกินไป กรุณารอสักครู่แล้วลองใหม่นะ',
+        }),
+        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       )
     }
 
@@ -172,6 +281,12 @@ serve(async (req) => {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
+    }
+    if (imageBase64.length > MAX_IMAGE_BASE64_LENGTH) {
+      return new Response(
+        JSON.stringify({ error: 'IMAGE_TOO_LARGE', message: 'ไฟล์รูปภาพใหญ่เกินกำหนด กรุณาลองรูปที่เล็กลง' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
     }
 
     const cleanSymptoms = (symptoms || description || '').trim().slice(0, MAX_SYMPTOMS_LENGTH)
@@ -199,6 +314,13 @@ serve(async (req) => {
     timerStarted = false
 
     if (!result.ok) {
+      await recordAiLog(authClient, {
+        userId,
+        modelUsed: null,
+        status: 'error',
+        latencyMs: Date.now() - reqStart,
+        errorCode: `GEMINI_${result.status}`,
+      })
       return new Response(
         JSON.stringify({
           error: 'GEMINI_ERROR',
@@ -209,6 +331,13 @@ serve(async (req) => {
         { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       )
     }
+
+    await recordAiLog(authClient, {
+      userId,
+      modelUsed: result.model,
+      status: 'ok',
+      latencyMs: Date.now() - reqStart,
+    })
 
     const parts = result.data.candidates?.[0]?.content?.parts ?? []
     const rawText = parts

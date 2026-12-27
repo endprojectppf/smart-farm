@@ -1,11 +1,11 @@
-import { BookOpen, Home, Menu, MessageCircle, Stethoscope } from 'lucide-react'
+import { BookOpen, Home, MapPin, Menu, MessageCircle } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
 const NAV_ITEMS = [
   { to: '/', label: 'หน้าแรก', icon: Home },
-  { to: '/library', label: 'Library', icon: BookOpen },
-  { to: '/doctor', label: 'หมอพืช', icon: Stethoscope },
-  { to: '/chat', label: 'แชต', icon: MessageCircle },
+  { to: '/garden', label: 'แปลง GIS', icon: MapPin },
+  { to: '/library', label: 'คลังพืช', icon: BookOpen },
+  { to: '/chat', label: 'ผู้ช่วย AI', icon: MessageCircle },
   { to: '/more', label: 'เพิ่มเติม', icon: Menu },
 ] as const
 

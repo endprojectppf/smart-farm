@@ -1,6 +1,8 @@
-import { supabase } from '../../lib/supabase'
+import { isSupabaseConfigured, supabase } from '../../lib/supabase'
 import type { Disease, Plant } from '../../types/db'
 import type {
+  AdminAnalyticsSummary,
+  AdminSystemHealth,
   AdminVarietyRow,
   ApprovalItemType,
   ApprovalLogEntry,
@@ -31,9 +33,51 @@ export function mapAdminError(err: unknown): string {
     return 'กรุณาระบุเหตุผลเมื่อปฏิเสธรายการ'
   }
   if (msg.includes('get_admin_approval_queue') || msg.includes('could not find the function')) {
-    return 'ฐานข้อมูลยังไม่อัปเดต กรุณารันไฟล์ 006_admin_approvals.sql ใน Supabase ก่อนนะ'
+    return 'ฐานข้อมูลยังไม่อัปเดต กรุณารันไฟล์ SQL Migration ใน Supabase ก่อนนะ'
   }
   return 'ไม่สามารถทำรายการแอดมินได้ ลองใหม่อีกครั้งนะ'
+}
+
+export async function fetchAdminAnalyticsSummary(days = 14): Promise<AdminAnalyticsSummary> {
+  if (!isSupabaseConfigured) {
+    return {
+      window_days: days,
+      dau: 0,
+      wau: 0,
+      mau: 0,
+      events_period: 0,
+      error_events_period: 0,
+      registered_users: 0,
+      total_gardens: 0,
+      total_area_rai: 0,
+      feature_breakdown: [],
+      daily_series: [],
+    }
+  }
+  const { data, error } = await supabase.rpc('get_admin_analytics_summary', { p_days: days })
+  if (error) throw error
+  return data as AdminAnalyticsSummary
+}
+
+export async function fetchAdminSystemHealth(): Promise<AdminSystemHealth> {
+  if (!isSupabaseConfigured) {
+    return {
+      checked_at: new Date().toISOString(),
+      has_postgis: false,
+      has_telemetry_table: false,
+      pending_approvals: 0,
+      ai_24h: {
+        total: 0,
+        errors: 0,
+        rate_limited: 0,
+        avg_latency_ms: 0,
+        by_function: [],
+      },
+    }
+  }
+  const { data, error } = await supabase.rpc('get_admin_system_health')
+  if (error) throw error
+  return data as AdminSystemHealth
 }
 
 export async function fetchApprovalQueue(): Promise<ApprovalQueueItem[]> {
