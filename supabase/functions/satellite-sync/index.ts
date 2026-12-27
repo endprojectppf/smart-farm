@@ -287,7 +287,7 @@ serve(async (req) => {
           const cloudPct = roundNum(10 + ((seed + i * 7) % 24), 2) ?? 15
           const validRatio = roundNum(1 - cloudPct / 100, 4) ?? 0.85
 
-          const { data: scene } = await authClient
+          const { data: scene, error: sceneErr } = await authClient
             .from('satellite_scenes')
             .upsert(
               {
@@ -314,7 +314,12 @@ serve(async (req) => {
             .select('id')
             .single()
 
-          await authClient.from('vegetation_indices').upsert(
+          if (sceneErr || !scene) {
+            console.error('Demo scene upsert failed:', sceneErr?.message ?? 'missing scene id')
+            throw new Error(`DEMO_SCENE_UPSERT_FAILED: ${sceneErr?.message ?? 'unknown'}`)
+          }
+
+          const { error: idxErr } = await authClient.from('vegetation_indices').upsert(
             {
               plot_id: plotId,
               user_id: userId,
@@ -336,6 +341,11 @@ serve(async (req) => {
             },
             { onConflict: 'plot_id,observed_date,source_mode' },
           )
+
+          if (idxErr) {
+            console.error('Demo index upsert failed:', idxErr.message)
+            throw new Error(`DEMO_INDEX_UPSERT_FAILED: ${idxErr.message}`)
+          }
         }
 
         if (jobId) {
@@ -470,7 +480,7 @@ serve(async (req) => {
         const validRatio = totalPx > 0 ? Math.max(0, Math.min(1, validPx / totalPx)) : 0
         const cloudPct = roundNum((1 - validRatio) * 100, 2) ?? 0
 
-        const { data: scene } = await authClient
+        const { data: scene, error: sceneErr } = await authClient
           .from('satellite_scenes')
           .upsert(
             {
@@ -500,7 +510,12 @@ serve(async (req) => {
           .select('id')
           .single()
 
-        await authClient.from('vegetation_indices').upsert(
+        if (sceneErr || !scene) {
+          console.error('CDSE scene upsert failed:', sceneErr?.message ?? 'missing scene id')
+          throw new Error(`CDSE_SCENE_UPSERT_FAILED: ${sceneErr?.message ?? 'unknown'}`)
+        }
+
+        const { error: idxErr } = await authClient.from('vegetation_indices').upsert(
           {
             plot_id: plotId,
             user_id: userId,
@@ -522,6 +537,10 @@ serve(async (req) => {
           },
           { onConflict: 'plot_id,observed_date,source_mode' },
         )
+        if (idxErr) {
+          console.error('CDSE index upsert failed:', idxErr.message)
+          throw new Error(`CDSE_INDEX_UPSERT_FAILED: ${idxErr.message}`)
+        }
         syncedCount += 1
       }
 

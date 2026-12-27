@@ -13,7 +13,7 @@ import {
   SlidersHorizontal,
   Wallet,
 } from 'lucide-react'
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useOverlay } from '../../../components/overlay/OverlayManager'
 import { BackButton } from '../../../components/ui/BackButton'
@@ -64,6 +64,11 @@ export function PlotAnalysisPage() {
     const pts = extractLatLonPoints(activeSummary.plot.boundary_geojson)
     return getBboxFromPoints(pts)
   }, [activeSummary, overlayBbox])
+
+  const handlePreviewUrlChange = useCallback((url: string | null, bbox: number[] | null) => {
+    setOverlayUrl((prev) => (prev === url ? prev : url))
+    setOverlayBbox((prev) => (prev === bbox ? prev : bbox))
+  }, [])
 
   const latestIdx = activeSummary?.latestIndex ?? null
   const demoGridOverlay =
@@ -136,6 +141,32 @@ export function PlotAnalysisPage() {
             ไปวาดขอบเขตแปลงแรก
             <ArrowRight className="h-4 w-4" />
           </Link>
+        </div>
+      )}
+
+      {!isLoading && !isError && list.length > 0 && !activeSummary && (
+        <div className="rounded-3xl border border-stone-200 bg-white p-8 text-center dark:border-stone-800 dark:bg-stone-900">
+          <Satellite className="mx-auto h-9 w-9 text-emerald-700/70 dark:text-emerald-400/70" />
+          <p className="mt-2 text-base font-bold text-stone-900 dark:text-stone-100">
+            ไม่พบแปลงเกษตรที่เลือกในระบบ
+          </p>
+          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
+            แปลงนี้อาจถูกลบหรือยังไม่ได้บันทึกขอบเขต GIS กรุณาเลือกแปลงอื่นจากหน้ารวม
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <Link
+              to="/analysis"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl bg-emerald-700 px-4 text-xs font-semibold text-white hover:bg-emerald-800"
+            >
+              ดูแปลงทั้งหมด
+            </Link>
+            <Link
+              to="/garden"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-4 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
+            >
+              กลับหน้าแปลงเกษตร
+            </Link>
+          </div>
         </div>
       )}
 
@@ -424,10 +455,7 @@ export function PlotAnalysisPage() {
           <PlotAnalysisSection
             key={activeSummary.plot.id}
             plot={activeSummary.plot}
-            onPreviewUrlChange={(url, bbox) => {
-              if (url !== overlayUrl) setOverlayUrl(url)
-              if (bbox !== overlayBbox) setOverlayBbox(bbox)
-            }}
+            onPreviewUrlChange={handlePreviewUrlChange}
           />
         </>
       )}

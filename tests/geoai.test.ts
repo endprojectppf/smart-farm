@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { analyzePlotTimeSeries, buildDemoTimeSeries } from '../src/lib/geoai.ts'
+import { buildLocalDemoIndices, mapSatelliteError } from '../src/features/satellite/api.ts'
 
 test('geoai: skips cloudy scenes (< 40% valid pixels) as cloudy_uncertain with sufficientData=false', () => {
   const res = analyzePlotTimeSeries(
@@ -62,4 +63,25 @@ test('geoai: buildDemoTimeSeries produces deterministic outputs per plotId and v
   const b = buildDemoTimeSeries({ plotId: 'plot-demo-1', cropType: 'rubber', rubberPhase: 'tapping', days: 90 })
   assert.equal(a.length, 10)
   assert.deepEqual(a.map((r) => r.ndvi_mean), b.map((r) => r.ndvi_mean))
+})
+
+test('satellite: mapSatelliteError maps 401/JWT, NO_GEOMETRY, 502, and Thai messages clearly', () => {
+  assert.match(mapSatelliteError(new Error('Invalid JWT')), /เข้าสู่ระบบใหม่/)
+  assert.match(mapSatelliteError(new Error('HTTP 401')), /เข้าสู่ระบบใหม่/)
+  assert.match(mapSatelliteError(new Error('NO_GEOMETRY')), /ขอบเขตแปลง/)
+  assert.match(mapSatelliteError(new Error('HTTP 502')), /Sentinel-2|สาธิต/)
+  assert.equal(mapSatelliteError(new Error('ไม่พบแปลงเกษตรนี้')), 'ไม่พบแปลงเกษตรนี้')
+})
+
+test('satellite: buildLocalDemoIndices builds valid demo records for PlotAnalysisSection fallback', () => {
+  const rows = buildLocalDemoIndices({
+    plotId: 'plot-123',
+    userId: 'user-1',
+    cropType: 'rubber',
+    rubberPhase: 'tapping',
+    days: 90,
+  })
+  assert.ok(rows.length >= 6)
+  assert.equal(rows[0].plot_id, 'plot-123')
+  assert.equal(rows[0].is_demo, true)
 })

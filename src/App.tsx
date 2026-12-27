@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
-import { lazy, Suspense } from 'react'
+import { AlertCircle, Loader2, RefreshCw } from 'lucide-react'
+import { Component, lazy, Suspense, type ErrorInfo, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AdminLayout } from './components/layout/AdminLayout'
 import { ThemeProvider } from './components/layout/ThemeContext'
@@ -82,6 +82,63 @@ function RouteLoadingFallback() {
   )
 }
 
+interface RouteErrorBoundaryState {
+  hasError: boolean
+}
+
+class RouteErrorBoundary extends Component<{ children: ReactNode }, RouteErrorBoundaryState> {
+  state: RouteErrorBoundaryState = { hasError: false }
+
+  static getDerivedStateFromError(): RouteErrorBoundaryState {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('RouteErrorBoundary caught:', error.message, info.componentStack)
+  }
+
+  private handleHardReload = async () => {
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations()
+        await Promise.all(regs.map((r) => r.unregister()))
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys()
+        await Promise.all(keys.map((k) => caches.delete(k)))
+      }
+    } catch {
+      // ข้ามหากเบราว์เซอร์จำกัด Cache Storage
+    }
+    window.location.reload()
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="mx-auto my-10 max-w-md rounded-3xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900/60 dark:bg-red-950/40">
+          <AlertCircle className="mx-auto h-8 w-8 text-red-600 dark:text-red-400" />
+          <h2 className="mt-2 text-base font-bold text-red-900 dark:text-red-100">
+            ไม่สามารถโหลดหน้านี้ได้
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-red-800 dark:text-red-200">
+            ระบบอาจมีการอัปเดตเวอร์ชันใหม่ระหว่างเปิดหน้าเว็บ กดปุ่มด้านล่างเพื่อล้างแคชและโหลดใหม่อีกครั้ง
+          </p>
+          <button
+            type="button"
+            onClick={() => void this.handleHardReload()}
+            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-red-600 px-5 text-sm font-semibold text-white hover:bg-red-700"
+          >
+            <RefreshCw className="h-4 w-4" />
+            ล้างแคชและโหลดหน้าใหม่
+          </button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -98,6 +155,7 @@ export function App() {
         <AuthProvider>
           <BrowserRouter>
             <OverlayProvider>
+              <RouteErrorBoundary>
               <Routes>
               {/* User Workspace */}
               <Route element={<UserLayout />}>
@@ -284,6 +342,7 @@ export function App() {
                 />
               </Route>
             </Routes>
+              </RouteErrorBoundary>
             </OverlayProvider>
           </BrowserRouter>
         </AuthProvider>

@@ -40,24 +40,37 @@ function isMissingSatelliteTable(error: { code?: string; message?: string } | nu
 }
 
 export function mapSatelliteError(err: unknown): string {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่นะ'
   }
-  const msg =
+  const raw =
     err instanceof Error
-      ? err.message.toLowerCase()
+      ? err.message
       : typeof err === 'object' && err !== null && 'message' in err
-        ? String((err as { message?: unknown }).message ?? '').toLowerCase()
+        ? String((err as { message?: unknown }).message ?? '')
         : ''
+  const msg = raw.toLowerCase()
 
   if (msg.includes('failed to fetch') || msg.includes('network')) {
     return 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่นะ'
+  }
+  if (msg.includes('401') || msg.includes('unauthorized') || msg.includes('jwt')) {
+    return 'สิทธิ์การเข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง'
+  }
+  if (msg.includes('no_geometry') || msg.includes('ขอบเขตแปลง')) {
+    return 'กรุณาปักหมุดหรือวาดขอบเขตแปลงบนแผนที่ก่อนดึงข้อมูลดาวเทียม'
   }
   if (msg.includes('429') || msg.includes('rate_limited')) {
     return 'ใช้งานระบบดาวเทียม/GeoAI ถี่เกินไป กรุณารอสักครู่แล้วลองใหม่'
   }
   if (msg.includes('009_phase3_4_5') || msg.includes('does not exist')) {
     return 'ฐานข้อมูลดาวเทียมยังไม่อัปเดต กรุณารันไฟล์ 009_phase3_4_5_satellite_geoai.sql ก่อนนะ'
+  }
+  if (msg.includes('502') || msg.includes('satellite_error')) {
+    return 'ไม่สามารถดึงข้อมูลจากดาวเทียม Sentinel-2 ได้ชั่วคราว (สามารถกดทดลองโหมดสาธิตได้)'
+  }
+  if (/[\u0E00-\u0E7F]/.test(raw)) {
+    return raw
   }
   return 'ไม่สามารถโหลดหรือวิเคราะห์ข้อมูลดาวเทียมได้ในขณะนี้'
 }
@@ -217,6 +230,54 @@ export interface SyncSatelliteResult {
   localDemoIndices?: VegetationIndex[]
 }
 
+async function getFreshAccessToken(forceRefresh = false): Promise<string | null> {
+  if (!isSupabaseConfigured) return null
+
+  const { data: sessionData } = await supabase.auth.getSession()
+  const session = sessionData.session
+  const nowSec = Math.floor(Date.now() / 1000)
+  const needsRefresh =
+    forceRefresh || !session?.access_token || (session.expires_at != null && session.expires_at <= nowSec + 60)
+
+  if (!needsRefresh && session?.access_token) {
+    return session.access_token
+  }
+
+  const { data: refreshed, error } = await supabase.auth.refreshSession()
+  if (!error && refreshed.session?.access_token) {
+    return refreshed.session.access_token
+  }
+  return forceRefresh ? null : (session?.access_token ?? null)
+}
+
+async function postSatelliteEdgeJson<T extends { error?: string; message?: string }>(
+  functionName: 'satellite-sync' | 'geoai-analyze',
+  payload: Record<string, unknown>,
+  initialToken: string,
+): Promise<{ status: number; ok: boolean; json: T | null }> {
+  const send = async (accessToken: string) => {
+    const res = await fetch(`${supabaseUrl}/functions/v1/${functionName}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(payload),
+    })
+    const json = (await res.json().catch(() => null)) as T | null
+    return { status: res.status, ok: res.ok, json }
+  }
+
+  const first = await send(initialToken)
+  if (first.status !== 401) return first
+
+  // หาก Gateway หรือ Auth ตอบ 401 จาก token หมดอายุ ให้รีเฟรช session แล้วลองซ้ำ 1 ครั้ง
+  const refreshedToken = await getFreshAccessToken(true)
+  if (!refreshedToken || refreshedToken === initialToken) return first
+  return send(refreshedToken)
+}
+
 export async function syncSatelliteForPlot(params: {
   plotId: string
   userId: string
@@ -225,8 +286,7 @@ export async function syncSatelliteForPlot(params: {
   days: number
   allowDemo: boolean
 }): Promise<SyncSatelliteResult> {
-  const { data: sessionData } = await supabase.auth.getSession()
-  const token = sessionData.session?.access_token
+  const token = await getFreshAccessToken()
 
   if (!isSupabaseConfigured || !token) {
     if (!params.allowDemo) {
@@ -235,7 +295,7 @@ export async function syncSatelliteForPlot(params: {
         mode: 'unconfigured',
         isDemo: false,
         syncedCount: 0,
-        message: 'ยังไม่ได้ตั้งค่าเชื่อมต่อเซิร์ฟเวอร์ หรือยังไม่ได้เข้าสู่ระบบ',
+        message: 'ยังไม่ได้ตั้งค่าเชื่อมต่อเซิร์ฟเวอร์ หรือเซสชันหมดอายุ (สามารถทดลองใช้โหมดสาธิตได้)',
       }
     }
     const localRows = buildLocalDemoIndices(params)
@@ -250,25 +310,17 @@ export async function syncSatelliteForPlot(params: {
   }
 
   try {
-    const res = await fetch(`${supabaseUrl}/functions/v1/satellite-sync`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: supabaseAnonKey,
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
+    const { status, ok, json } = await postSatelliteEdgeJson<SyncSatelliteResult & { error?: string; message?: string }>(
+      'satellite-sync',
+      {
         plotId: params.plotId,
         days: params.days,
         allowDemo: params.allowDemo,
-      }),
-    })
+      },
+      token,
+    )
 
-    const json = (await res.json().catch(() => null)) as
-      | (SyncSatelliteResult & { error?: string; message?: string })
-      | null
-
-    if (res.status === 404 || !json) {
+    if (status === 404 || !json) {
       if (params.allowDemo) {
         return {
           satelliteReady: true,
@@ -288,8 +340,8 @@ export async function syncSatelliteForPlot(params: {
       }
     }
 
-    if (!res.ok) {
-      throw new Error(json.message || `HTTP ${res.status}`)
+    if (!ok) {
+      throw new Error(json.message || json.error || `HTTP ${status}`)
     }
 
     return json
@@ -308,7 +360,7 @@ export async function syncSatelliteForPlot(params: {
   }
 }
 
-function buildLocalDemoIndices(params: {
+export function buildLocalDemoIndices(params: {
   plotId: string
   userId: string
   cropType: FarmCropType
@@ -351,32 +403,25 @@ export async function runGeoAiAnalysis(params: {
   rubberPhase: RubberPhase
   localIndices: VegetationIndex[]
 }): Promise<{ event: AnomalyEvent; usedServerEdge: boolean; message: string }> {
-  const { data: sessionData } = await supabase.auth.getSession()
-  const token = sessionData.session?.access_token
+  const token = await getFreshAccessToken()
 
   if (isSupabaseConfigured && token) {
     try {
-      const res = await fetch(`${supabaseUrl}/functions/v1/geoai-analyze`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: supabaseAnonKey,
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ plotId: params.plotId }),
-      })
-      const json = (await res.json().catch(() => null)) as
-        | { event?: AnomalyEvent; error?: string; message?: string }
-        | null
-      if (res.ok && json?.event) {
+      const { status, ok, json } = await postSatelliteEdgeJson<{
+        event?: AnomalyEvent
+        error?: string
+        message?: string
+      }>('geoai-analyze', { plotId: params.plotId }, token)
+
+      if (ok && json?.event) {
         return {
           event: json.event,
           usedServerEdge: true,
           message: json.message ?? 'วิเคราะห์ข้อมูล GeoAI สำเร็จ',
         }
       }
-      if (res.status >= 400 && res.status !== 404 && json?.error !== 'NO_SATELLITE_DATA') {
-        throw new Error(json?.message || `HTTP ${res.status}`)
+      if (status >= 400 && status !== 404 && json?.error !== 'NO_SATELLITE_DATA') {
+        throw new Error(json?.message || `HTTP ${status}`)
       }
     } catch (err) {
       if (params.localIndices.length === 0) throw err

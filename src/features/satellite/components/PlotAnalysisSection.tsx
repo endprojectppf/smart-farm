@@ -45,7 +45,7 @@ import type {
   VegetationIndex,
 } from '../../../types/db'
 import { useAuth } from '../../auth/hooks/useAuth'
-import { mapSatelliteError } from '../api'
+import { buildLocalDemoIndices, mapSatelliteError } from '../api'
 import {
   useFieldObservationMutation,
   usePlotAnalysisQuery,
@@ -207,14 +207,34 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
       if (res.localDemoIndices) {
         setLocalDemoIndices(res.localDemoIndices)
       } else {
-        setLocalDemoIndices(null)
+        const refetched = await analysisQuery.refetch()
+        const refreshedIndices = refetched.data?.indices ?? []
+        if (allowDemo && refreshedIndices.length === 0) {
+          // กรณี Edge สำเร็จแต่ยังไม่มีแถวในฐานข้อมูล (เช่น ยังไม่รัน SQL 009) ให้แสดงชุดสาธิตบนหน้าเว็บทันที
+          setLocalDemoIndices(
+            buildLocalDemoIndices({
+              plotId: plot.id,
+              userId: user.id,
+              cropType: plot.crop_type,
+              rubberPhase: plot.rubber_phase,
+              days: daysWindow,
+            }),
+          )
+        } else {
+          setLocalDemoIndices(null)
+        }
       }
       setSyncNotice({
         type: res.isDemo ? 'warn' : 'info',
         text: res.message,
       })
     } catch (err) {
-      setSyncNotice({ type: 'warn', text: mapSatelliteError(err) })
+      const friendly = mapSatelliteError(err)
+      const isMissingGeometry = friendly.includes('ขอบเขตแปลง')
+      setSyncNotice({
+        type: isMissingGeometry ? 'warn' : 'need_demo',
+        text: friendly,
+      })
     }
   }
 
@@ -422,12 +442,36 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
       )}
 
       {/* Error */}
-      {!analysisQuery.isLoading && analysisQuery.isError && (
+      {!analysisQuery.isLoading && analysisQuery.isError && indices.length === 0 && (
         <div className="rounded-3xl border border-red-200 bg-red-50 p-5 text-center dark:border-red-900/60 dark:bg-red-950/40">
           <AlertCircle className="mx-auto h-7 w-7 text-red-600" />
           <p className="mt-1 text-sm text-red-800 dark:text-red-200">
             {mapSatelliteError(analysisQuery.error)}
           </p>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => void analysisQuery.refetch()}
+              disabled={analysisQuery.isFetching}
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+            >
+              {analysisQuery.isFetching ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4" />
+              )}
+              ลองใหม่
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSync(true)}
+              disabled={syncMutation.isPending}
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border border-amber-300 bg-amber-50 px-4 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              <Sparkles className="h-4 w-4" />
+              ทดลองโหมดสาธิต (Demo)
+            </button>
+          </div>
         </div>
       )}
 
