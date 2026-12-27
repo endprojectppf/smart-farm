@@ -63,5 +63,8 @@
 ---
 
 ## 4) ผลตรวจและสถานะทางเทคนิค
+- **Centralized Overlay & Navigation (Phase 0.5)**:
+  - `OverlayProvider` (`src/components/overlay/OverlayManager.tsx`) + `FloatingWindow.tsx` คุม Single Active Overlay, Browser Back/Forward (`popstate`), Route Auto-close, Focus Restore, Escape, Scroll Lock และ Z-index เหนือ Leaflet (`1100–1500`)
+  - Desktop Collapsible Sidebar ใน `UserLayout` & `AdminLayout`, Mobile Bottom Sheet (`QuickMenuOverlay`), และ GIS Contextual Tool Drawer ใน `PlotAnalysisPage`
 - **Code Splitting (`src/App.tsx`)**: แยก lazy-load ทุกหน้าย่อยและหน้าหนัก (`AdminPage`, `DocsPage`, `PlotAnalysisPage`, `GardenFormPage`, `GardenListPage`, `GardenDetailPage`, `ChatPage`, `LedgerPage`, `PlannerPage`, `CalculatorPage`, `WeatherPage`, `SettingsPage`, `MorePage`, `PlantDetailPage`, `PlantDoctorPage`) เพื่อลดขนาด Bundle เริ่มต้น
 - **ข้อสังเกตเดิม**: LINE/SMS notification ใน `/settings` เป็นโหมดจำลอง (`mock_notifications`), ข้อมูลดาวเทียมจริงจาก CDSE ต้องตั้ง `CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET` เพิ่มหากต้องการใช้งานข้อมูลภาพจริงแทน Demo Synthetic

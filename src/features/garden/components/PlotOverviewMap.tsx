@@ -45,6 +45,9 @@ interface PlotOverviewMapProps {
   rasterOverlayBounds?: [[number, number], [number, number]] | null
   demoGridOverlay?: DemoGridOverlayConfig | null
   showHealthLegend?: boolean
+  basemapOverride?: BasemapKind
+  showLabelsOverride?: boolean
+  hideMapControls?: boolean
   onSelectGarden?: (gardenId: string) => void
   onAnalyzePlot?: (plotId: string) => void
 }
@@ -182,6 +185,9 @@ export function PlotOverviewMap({
   rasterOverlayBounds = null,
   demoGridOverlay = null,
   showHealthLegend = false,
+  basemapOverride,
+  showLabelsOverride,
+  hideMapControls = false,
   onSelectGarden,
   onAnalyzePlot,
 }: PlotOverviewMapProps) {
@@ -189,8 +195,10 @@ export function PlotOverviewMap({
   const mapRef = useRef<L.Map | null>(null)
   const tileLayersRef = useRef<L.TileLayer[]>([])
   const featureLayerRef = useRef<L.LayerGroup | null>(null)
-  const [basemap, setBasemap] = useState<BasemapKind>('satellite')
-  const [showLabels, setShowLabels] = useState(true)
+  const [internalBasemap, setInternalBasemap] = useState<BasemapKind>('satellite')
+  const [internalShowLabels, setInternalShowLabels] = useState(true)
+  const basemap = basemapOverride ?? internalBasemap
+  const showLabels = showLabelsOverride ?? internalShowLabels
   const selectRef = useRef(onSelectGarden)
   const analyzeRef = useRef(onAnalyzePlot)
 
@@ -314,45 +322,47 @@ export function PlotOverviewMap({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">
-          แผนที่ขอบเขตแปลง ({plots.filter((p) => p.lat != null || p.boundaryGeoJson).length} แปลงที่มีพิกัด)
-        </span>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {basemap === 'satellite' && (
-            <button
-              type="button"
-              onClick={() => setShowLabels((v) => !v)}
-              className={[
-                'min-h-8 rounded-lg border px-2.5 text-xs font-semibold',
-                showLabels
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
-                  : 'border-stone-200 bg-white text-stone-600 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300',
-              ].join(' ')}
-            >
-              {showLabels ? 'ซ่อนชื่อถนน/สถานที่' : 'แสดงชื่อถนน/สถานที่'}
-            </button>
-          )}
-          <div className="flex rounded-xl border border-stone-200 bg-white p-0.5 dark:border-stone-700 dark:bg-stone-900">
-            {(['satellite', 'street'] as const).map((kind) => (
+      {!hideMapControls && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">
+            แผนที่ขอบเขตแปลง ({plots.filter((p) => p.lat != null || p.boundaryGeoJson).length} แปลงที่มีพิกัด)
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {basemap === 'satellite' && (
               <button
-                key={kind}
                 type="button"
-                onClick={() => setBasemap(kind)}
+                onClick={() => setInternalShowLabels((v) => !v)}
                 className={[
-                  'inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold',
-                  basemap === kind
-                    ? 'bg-emerald-700 text-white'
-                    : 'text-stone-600 dark:text-stone-300',
+                  'min-h-8 rounded-lg border px-2.5 text-xs font-semibold',
+                  showLabels
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                    : 'border-stone-200 bg-white text-stone-600 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300',
                 ].join(' ')}
               >
-                <Layers className="h-3 w-3" />
-                {BASEMAP_TILES[kind].label}
+                {showLabels ? 'ซ่อนชื่อถนน/สถานที่' : 'แสดงชื่อถนน/สถานที่'}
               </button>
-            ))}
+            )}
+            <div className="flex rounded-xl border border-stone-200 bg-white p-0.5 dark:border-stone-700 dark:bg-stone-900">
+              {(['satellite', 'street'] as const).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => setInternalBasemap(kind)}
+                  className={[
+                    'inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold',
+                    basemap === kind
+                      ? 'bg-emerald-700 text-white'
+                      : 'text-stone-600 dark:text-stone-300',
+                  ].join(' ')}
+                >
+                  <Layers className="h-3 w-3" />
+                  {BASEMAP_TILES[kind].label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       <div
         ref={containerRef}

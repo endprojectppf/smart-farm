@@ -110,6 +110,19 @@ export function PlotBoundaryEditor({
   const [importText, setImportText] = useState('')
   const [mapNotice, setMapNotice] = useState<{ type: 'info' | 'warn'; text: string } | null>(null)
 
+  // ปิดกล่องนำเข้า / ตัวอย่างสวนด้วยปุ่ม Escape (ไม่ค้างซ้อน)
+  useEffect(() => {
+    if (!showImportBox && !showPresetBox) return
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowImportBox(false)
+        setShowPresetBox(false)
+      }
+    }
+    window.addEventListener('keydown', handleEsc)
+    return () => window.removeEventListener('keydown', handleEsc)
+  }, [showImportBox, showPresetBox])
+
   const clickHandlerRef = useRef<(lat: number, lon: number) => void>(() => {})
 
   useEffect(() => {

@@ -1,6 +1,8 @@
 import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useOverlayOptional } from '../overlay/OverlayManager'
+import { ConfirmDialog } from './FloatingWindow'
 
 interface BackButtonProps {
   /** เส้นทางปลายทางกรณีเปิดลิงก์ตรงและไม่มีประวัติเบราว์เซอร์ */
@@ -13,7 +15,7 @@ interface BackButtonProps {
   ariaLabel?: string
 }
 
-// ปุ่มย้อนกลับมาตรฐาน (มุมบนซ้ายของเนื้อหา ขนาดแตะ >= 44px รองรับคีย์บอร์ด Tab/Enter)
+// ปุ่มย้อนกลับมาตรฐาน (ประสานงานกับ OverlayManager: ปิดหน้าต่างลอยก่อน -> ถอยขั้นย่อย -> ถามยืนยัน -> ย้อนหน้า)
 export function BackButton({
   fallbackTo = '/',
   onStepBack,
@@ -22,9 +24,12 @@ export function BackButton({
   ariaLabel = 'ย้อนกลับไปหน้าก่อนหน้า',
 }: BackButtonProps) {
   const navigate = useNavigate()
+  const overlay = useOverlayOptional()
   const [askingConfirm, setAskingConfirm] = useState(false)
 
   const performBack = () => {
+    setAskingConfirm(false)
+    overlay?.closeAllOverlays({ skipHistoryBack: true })
     const historyIdx =
       typeof window !== 'undefined' &&
       window.history.state &&
@@ -40,6 +45,13 @@ export function BackButton({
   }
 
   const handleClick = () => {
+    if (askingConfirm) {
+      setAskingConfirm(false)
+      return
+    }
+    if (overlay && overlay.dismissTopOverlay()) {
+      return
+    }
     if (onStepBack && onStepBack()) {
       return
     }
@@ -51,7 +63,7 @@ export function BackButton({
   }
 
   return (
-    <div className="space-y-2">
+    <>
       <button
         type="button"
         onClick={handleClick}
@@ -62,33 +74,16 @@ export function BackButton({
         <span>ย้อนกลับ</span>
       </button>
 
-      {askingConfirm && (
-        <div
-          role="alertdialog"
-          aria-label="ยืนยันการออกจากหน้า"
-          className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/40"
-        >
-          <p className="text-xs font-medium text-amber-900 dark:text-amber-200">
-            {confirmMessage}
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setAskingConfirm(false)}
-              className="min-h-[44px] flex-1 rounded-xl border border-stone-300 bg-white text-xs font-semibold text-stone-700 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
-            >
-              อยู่หน้านี้ต่อ
-            </button>
-            <button
-              type="button"
-              onClick={performBack}
-              className="min-h-[44px] flex-1 rounded-xl bg-amber-600 text-xs font-semibold text-white hover:bg-amber-700"
-            >
-              ยืนยันออก
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+      <ConfirmDialog
+        open={askingConfirm}
+        title="ยืนยันการออกจากหน้า"
+        description={confirmMessage}
+        cancelLabel="อยู่หน้านี้ต่อ"
+        confirmLabel="ยืนยันออก"
+        tone="warning"
+        onCancel={() => setAskingConfirm(false)}
+        onConfirm={performBack}
+      />
+    </>
   )
 }

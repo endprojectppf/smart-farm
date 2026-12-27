@@ -21,6 +21,7 @@ import {
 import { lazy, Suspense, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BackButton } from '../../../components/ui/BackButton'
+import { ConfirmDialog } from '../../../components/ui/FloatingWindow'
 import { formatThaiRaiText } from '../../../lib/geo'
 import { ANOMALY_TYPE_LABELS, SEVERITY_META } from '../../../lib/geoai'
 import { useAuth } from '../../auth/hooks/useAuth'
@@ -313,56 +314,59 @@ export function GardenDetailPage() {
                 </div>
               )}
 
-              <div className="flex flex-wrap gap-2">
+              <div className="space-y-2.5">
                 {primaryPlot && (
                   <Link
                     to={`/plots/${primaryPlot.id}/analysis`}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800"
                   >
                     <Satellite className="h-4 w-4" />
-                    วิเคราะห์ดาวเทียม & GeoAI
+                    วิเคราะห์ดาวเทียม & GeoAI รายแปลง
                   </Link>
                 )}
-                {areaRai != null && Number(areaRai) > 0 && (
-                  <>
-                    <Link
-                      to={`/calculator?areaRai=${encodeURIComponent(String(Number(areaRai).toFixed(2)))}&crop=${encodeURIComponent(garden.plants?.name ?? '')}`}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
-                    >
-                      <Calculator className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                      คำนวณปุ๋ย/น้ำแปลงนี้
-                    </Link>
-                    <Link
-                      to={`/planner?areaRai=${encodeURIComponent(String(Number(areaRai).toFixed(2)))}&name=${encodeURIComponent(garden.name)}&trees=${encodeURIComponent(String(garden.tree_count ?? 100))}`}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
-                    >
-                      <CalendarRange className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                      วางแผนต้นทุน/กำไร
-                    </Link>
-                  </>
-                )}
-                <Link
-                  to={`/ledger?gardenId=${garden.id}`}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
-                >
-                  <Wallet className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                  บัญชีรับ-จ่ายแปลงนี้
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleCheckPlotWeather}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
-                >
-                  <CloudSun className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                  ดูพยากรณ์อากาศจุดแปลงนี้
-                </button>
-                <Link
-                  to="/chat"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
-                >
-                  <MessageCircle className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                  ปรึกษาผู้ช่วย AI
-                </Link>
+
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                  {areaRai != null && Number(areaRai) > 0 && (
+                    <>
+                      <Link
+                        to={`/calculator?areaRai=${encodeURIComponent(String(Number(areaRai).toFixed(2)))}&crop=${encodeURIComponent(garden.plants?.name ?? '')}`}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-medium text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+                      >
+                        <Calculator className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                        คำนวณปุ๋ย/น้ำ
+                      </Link>
+                      <Link
+                        to={`/planner?areaRai=${encodeURIComponent(String(Number(areaRai).toFixed(2)))}&name=${encodeURIComponent(garden.name)}&trees=${encodeURIComponent(String(garden.tree_count ?? 100))}`}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-medium text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+                      >
+                        <CalendarRange className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                        วางแผนต้นทุน
+                      </Link>
+                    </>
+                  )}
+                  <Link
+                    to={`/ledger?gardenId=${garden.id}`}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-medium text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+                  >
+                    <Wallet className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                    บัญชีแปลงนี้
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleCheckPlotWeather}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-medium text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+                  >
+                    <CloudSun className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                    อากาศจุดนี้
+                  </button>
+                  <Link
+                    to="/chat"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-medium text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                    ถาม AI
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
@@ -435,30 +439,17 @@ export function GardenDetailPage() {
                   </button>
                 </div>
 
-                {confirmDelete && (
-                  <div className="space-y-2 rounded-2xl border border-red-200 bg-red-50 p-3.5 dark:border-red-900/60 dark:bg-red-950/40">
-                    <p className="text-sm font-medium text-red-800 dark:text-red-200">
-                      ยืนยันลบ "{garden.name}" ขอบเขต GIS และประวัติกิจกรรมทั้งหมดใช่ไหม?
-                    </p>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDelete(false)}
-                        className="min-h-[44px] flex-1 rounded-xl border border-stone-300 bg-white text-sm font-semibold text-stone-700 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
-                      >
-                        ยกเลิก
-                      </button>
-                      <button
-                        type="button"
-                        disabled={deleteGardenMutation.isPending}
-                        onClick={() => void handleDeleteGarden()}
-                        className="min-h-[44px] flex-1 rounded-xl bg-red-600 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
-                      >
-                        {deleteGardenMutation.isPending ? 'กำลังลบ...' : 'ยืนยันลบ'}
-                      </button>
-                    </div>
-                  </div>
-                )}
+                <ConfirmDialog
+                  open={confirmDelete}
+                  title="ยืนยันการลบแปลงเกษตร"
+                  description={`ต้องการลบ "${garden.name}" พร้อมขอบเขต GIS และประวัติกิจกรรมทั้งหมดใช่ไหม? การกระทำนี้ไม่สามารถกู้คืนได้`}
+                  cancelLabel="ยกเลิก"
+                  confirmLabel="ยืนยันลบ"
+                  tone="danger"
+                  isSubmitting={deleteGardenMutation.isPending}
+                  onCancel={() => setConfirmDelete(false)}
+                  onConfirm={() => void handleDeleteGarden()}
+                />
               </div>
             </div>
 

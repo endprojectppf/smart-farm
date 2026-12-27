@@ -1,6 +1,7 @@
 import { AlertCircle, CheckCircle2, Clock, Eye, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useOverlay } from '../../../components/overlay/OverlayManager'
 import type { PlantCategory } from '../../../types/db'
 import { mapAdminError } from '../api'
 import { useAdminData, useAdminMutations } from '../hooks/useAdmin'
@@ -29,9 +30,12 @@ export function AdminPage() {
   const [formError, setFormError] = useState<string | null>(null)
 
   const [selectedQueueList, setSelectedQueueList] = useState<ApprovalQueueItem[]>([])
-  const [selectedKey, setSelectedKey] = useState<{ type: ApprovalItemType; id: string } | null>(
-    null,
-  )
+  const { activeOverlay, openOverlay, closeOverlay } = useOverlay()
+  const detailPayload =
+    activeOverlay?.id === 'approval-detail'
+      ? (activeOverlay.payload as { type: ApprovalItemType; id: string } | undefined)
+      : undefined
+  const selectedKey = detailPayload ?? null
 
   const queueItems = approvalsQuery.data ?? []
   const activeList = selectedQueueList.length > 0 ? selectedQueueList : queueItems
@@ -49,7 +53,12 @@ export function AdminPage() {
 
   const openDetailById = (type: ApprovalItemType, id: string) => {
     setSelectedQueueList(queueItems)
-    setSelectedKey({ type, id })
+    openOverlay({
+      id: 'approval-detail',
+      surface: 'modal',
+      payload: { type, id },
+      instanceToken: `${type}:${id}`,
+    })
   }
 
   const handleAddPlant = async (e: FormEvent) => {
@@ -270,7 +279,12 @@ export function AdminPage() {
           items={queueItems}
           onSelectDetail={(item, list) => {
             setSelectedQueueList(list)
-            setSelectedKey({ type: item.item_type, id: item.item_id })
+            openOverlay({
+              id: 'approval-detail',
+              surface: 'modal',
+              payload: { type: item.item_type, id: item.item_id },
+              instanceToken: `${item.item_type}:${item.item_id}`,
+            })
           }}
         />
       )}
@@ -400,13 +414,13 @@ export function AdminPage() {
           isSubmitting={mutations.processApproval.isPending}
           onPrev={() => {
             const prev = activeList[selectedIndex - 1]
-            if (prev) setSelectedKey({ type: prev.item_type, id: prev.item_id })
+            if (prev) openDetailById(prev.item_type, prev.item_id)
           }}
           onNext={() => {
             const next = activeList[selectedIndex + 1]
-            if (next) setSelectedKey({ type: next.item_type, id: next.item_id })
+            if (next) openDetailById(next.item_type, next.item_id)
           }}
-          onClose={() => setSelectedKey(null)}
+          onClose={() => closeOverlay('approval-detail')}
           onDecision={(params) => mutations.processApproval.mutateAsync(params)}
         />
       )}

@@ -1,4 +1,4 @@
-import { AlertTriangle, Loader2, Mic, MicOff, Send, Sparkles, X } from 'lucide-react'
+import { AlertTriangle, Loader2, Mic, MicOff, Send } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { parseLedgerByVoice } from '../api'
 import type { ParsedLedgerDraft, VoiceMicStatus } from '../types'
@@ -259,27 +259,7 @@ export function VoiceEntryDialog({
   }
 
   return (
-    <div className="space-y-3 rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm dark:border-emerald-900/60 dark:bg-stone-900">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
-          <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
-            พูดเพื่อบันทึกรายการ
-          </h3>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            stopAllRecording()
-            onClose()
-          }}
-          aria-label="ปิดหน้าต่างพูด"
-          className="touch-target flex items-center justify-center rounded-xl text-stone-400 hover:text-stone-700"
-        >
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-
+    <div className="space-y-3">
       {!speechCtor && (
         <p className="rounded-2xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
           เบราว์เซอร์นี้ไม่รองรับการถอดเสียงสด ระบบจะใช้อัดเสียงส่ง AI หรือพิมพ์ข้อความแทนได้

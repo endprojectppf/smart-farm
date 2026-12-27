@@ -69,3 +69,21 @@
 5. **Automated Test Suite (`tests/*.test.ts`, `npm test`)**:
    - เพิ่มการทดสอบอัตโนมัติด้วย `node --test` ครอบคลุม `calc`, `geo`, `geolocation`, `storageUrl`, `geoai`, และ Security/RLS Contract (14 กรณี)
 6. **Doc-Code Consistency (`plants`)**: ยืนยันตามโค้ดและ SQL จริงว่าฐานข้อมูลคลังความรู้ใช้พืช 4 ชนิด (`ยางพารา`, `ปาล์มน้ำมัน`, `ทุเรียน`, `มะม่วง`) และอัปเดตสถานะ `011` กับ `012` ให้ตรงกัน
+
+---
+
+## 12.6 Phase 0.5 — UI/UX Refinement, Navigation & Centralized Overlay Management
+1. **Centralized Overlay Manager (`src/lib/overlayState.ts`, `src/components/overlay/OverlayManager.tsx`)**:
+   - ใช้หลัก Single Active Overlay คุม Modal, Drawer, Mobile Bottom Sheet, Lightbox และ Dialog ผ่านศูนย์กลางเดียว
+   - จัดการ Browser History (`popstate`) อย่างปลอดภัย: กด Back เพื่อปิด Overlay, กด Forward ไม่เปิดซ้ำ (ghost state cleared), ปิดอัตโนมัติเมื่อเปลี่ยน Route, จับ Escape รวมศูนย์, คืน Focus ให้ปุ่ม Trigger เดิม และ Lock Body Scroll แบบมี Cleanup เสมอ
+2. **Standard Floating Windows & Z-Index Scale (`src/components/ui/FloatingWindow.tsx`, `src/styles/index.css`)**:
+   - ออกแบบ `FloatingModal`, `FloatingDrawer`, `MobileBottomSheet` (รองรับปัดลงปิดบนมือถือ) และ `ConfirmDialog` ด้วยระดับ Z-index เหนือ Leaflet Map Panes (`1100–1500`)
+   - ปรับ `BackButton` ให้ประสานงานกับ `OverlayManager` และใช้ `ConfirmDialog` แทนกล่องยืนยันแยก
+3. **Navigation Restructure (Desktop & Mobile & Admin)**:
+   - `UserLayout` เพิ่ม Desktop Collapsible Sidebar ทางซ้ายแสดงเมนูหลัก + ปุ่มเปิด Drawer เครื่องมือทั้งหมด และซ่อน `BottomNav` บนหน้าจอกว้าง (`lg:`)
+   - `BottomNav` บนมือถือเปลี่ยนปุ่ม `"เพิ่มเติม"` ให้เปิด `QuickMenuOverlay` (`MobileBottomSheet`) โดยคง Route `/more` ไว้
+   - `AdminLayout` เพิ่ม Collapsible Sidebar พร้อมจัดกลุ่มเมนู (`Analytics`, `Management`, `Satellite & GeoAI`, `System`)
+4. **GIS Contextual Tool Panel & Visual Cleanup (`PlotAnalysisPage`, `GardenDetailPage`, `ApprovalDetailModal`, `DocsPage`, `LedgerPage`, `CropPicker`, `PlotBoundaryEditor`)**:
+   - รวมเครื่องมือแผนที่ (`Basemap`, `Labels`, `Demo Grid`) และทางลัดแปลงใน `PlotAnalysisPage` ไว้ใน `Contextual Tool Drawer` แทนการวางปุ่มเรียงรกใต้แผนที่
+   - รวมศูนย์ Modals/Lightbox/Voice Dialog/CropPicker ให้รองรับ Escape, Backdrop click และ Scroll Lock สม่ำเสมอทั้งหมด
+5. **Automated Overlay Tests (`tests/overlay.test.ts`)**: เพิ่ม 12 Test Cases ทดสอบการเปิด/ปิดซ้ำ, Back/Forward, Route Change, Escape/Backdrop, Mobile Bottom Sheet และ Z-index contract

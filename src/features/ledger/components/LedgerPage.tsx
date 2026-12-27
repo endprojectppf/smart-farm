@@ -1,7 +1,9 @@
 import { AlertCircle, Loader2, MapPin, Mic, Plus, RefreshCw, Trash2, Wallet } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useOverlay } from '../../../components/overlay/OverlayManager'
 import { BackButton } from '../../../components/ui/BackButton'
+import { FloatingModal } from '../../../components/ui/FloatingWindow'
 import type { LedgerEntryType } from '../../../types/db'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { useMyGardensQuery } from '../../garden/hooks/useGardens'
@@ -30,7 +32,8 @@ export function LedgerPage() {
   const [gardenFilter, setGardenFilter] = useState<string>(initialGardenId || 'all')
   const [selectedGardenId, setSelectedGardenId] = useState<string>(initialGardenId)
   const [showForm, setShowForm] = useState(() => Boolean(initialGardenId))
-  const [showVoice, setShowVoice] = useState(false)
+  const { isOpen, openOverlay, closeOverlay } = useOverlay()
+  const showVoice = isOpen('voice-entry')
   const [voiceSaving, setVoiceSaving] = useState(false)
   const [voiceBanner, setVoiceBanner] = useState<string | null>(null)
   const [entryType, setEntryType] = useState<LedgerEntryType>('expense')
@@ -115,7 +118,7 @@ export function LedgerPage() {
           source: 'voice',
         })
       }
-      setShowVoice(false)
+      closeOverlay('voice-entry')
       setVoiceBanner(`บันทึกรายการด้วยเสียงเรียบร้อยแล้ว ${drafts.length} รายการ`)
     } catch (err) {
       setFormError(mapLedgerError(err))
@@ -133,7 +136,7 @@ export function LedgerPage() {
         hasUnsavedChanges={Boolean(showForm && (amount.trim() || note.trim()))}
         onStepBack={() => {
           if (showVoice) {
-            setShowVoice(false)
+            closeOverlay('voice-entry')
             return true
           }
           if (showForm && !amount.trim() && !note.trim()) {
@@ -153,10 +156,14 @@ export function LedgerPage() {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
               setVoiceBanner(null)
               setShowForm(false)
-              setShowVoice((v) => !v)
+              openOverlay({
+                id: 'voice-entry',
+                surface: 'modal',
+                triggerElement: e.currentTarget,
+              })
             }}
             aria-label="พูดบันทึกรายการด้วยเสียง"
             className="touch-target inline-flex items-center gap-1.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300"
@@ -167,7 +174,7 @@ export function LedgerPage() {
           <button
             type="button"
             onClick={() => {
-              setShowVoice(false)
+              closeOverlay('voice-entry')
               setShowForm((v) => !v)
             }}
             className="touch-target inline-flex items-center gap-1.5 rounded-2xl bg-emerald-700 px-3.5 text-sm font-semibold text-white hover:bg-emerald-800"
@@ -184,10 +191,16 @@ export function LedgerPage() {
         </div>
       )}
 
-      {showVoice && (
-        <div className="space-y-2.5">
+      <FloatingModal
+        open={showVoice}
+        title="บันทึกบัญชีครัวเรือนด้วยเสียง"
+        subtitle="พูดหรือแก้ไขข้อความ แล้วตรวจสอบรายการก่อนบันทึก"
+        maxWidthClass="max-w-xl"
+        onClose={() => closeOverlay('voice-entry')}
+      >
+        <div className="space-y-3">
           {gardens.length > 0 && (
-            <div className="rounded-2xl border border-stone-200 bg-white p-3 text-xs dark:border-stone-800 dark:bg-stone-900">
+            <div className="rounded-2xl border border-stone-200 bg-stone-50 p-3 text-xs dark:border-stone-800 dark:bg-stone-950">
               <label className="mb-1 flex items-center gap-1.5 font-semibold text-stone-700 dark:text-stone-300">
                 <MapPin className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
                 ผูกชุดรายการจากเสียงนี้กับแปลงเกษตร (ไม่บังคับ)
@@ -195,7 +208,7 @@ export function LedgerPage() {
               <select
                 value={selectedGardenId}
                 onChange={(e) => setSelectedGardenId(e.target.value)}
-                className="min-h-9 w-full rounded-xl border border-stone-300 bg-stone-50 px-2.5 text-xs text-stone-900 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                className="min-h-9 w-full rounded-xl border border-stone-300 bg-white px-2.5 text-xs text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
               >
                 <option value="">-- ไม่ระบุแปลง (รวมทั่วไป) --</option>
                 {gardens.map((g) => (
@@ -209,10 +222,10 @@ export function LedgerPage() {
           <VoiceEntryDialog
             isSaving={voiceSaving}
             onConfirmSave={handleVoiceConfirmSave}
-            onClose={() => setShowVoice(false)}
+            onClose={() => closeOverlay('voice-entry')}
           />
         </div>
-      )}
+      </FloatingModal>
 
       {/* การ์ดสรุปยอด */}
       {gardenFilter !== 'all' && (

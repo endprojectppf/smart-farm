@@ -5,6 +5,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AdminLayout } from './components/layout/AdminLayout'
 import { ThemeProvider } from './components/layout/ThemeContext'
 import { UserLayout } from './components/layout/UserLayout'
+import { OverlayProvider } from './components/overlay/OverlayManager'
 import { HomePage } from './components/ui/HomePage'
 import { RequireAdmin, RequireAuth } from './features/auth/components/AuthGuards'
 import { AuthPage } from './features/auth/components/AuthPage'
@@ -96,7 +97,8 @@ export function App() {
       <ThemeProvider>
         <AuthProvider>
           <BrowserRouter>
-            <Routes>
+            <OverlayProvider>
+              <Routes>
               {/* User Workspace */}
               <Route element={<UserLayout />}>
                 <Route index element={<HomePage />} />
@@ -282,6 +284,7 @@ export function App() {
                 />
               </Route>
             </Routes>
+            </OverlayProvider>
           </BrowserRouter>
         </AuthProvider>
       </ThemeProvider>

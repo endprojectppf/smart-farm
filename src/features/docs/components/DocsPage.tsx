@@ -15,8 +15,10 @@ import {
   Webhook,
   X,
 } from 'lucide-react'
-import { useEffect, useState, type ComponentType } from 'react'
+import { useState, type ComponentType } from 'react'
+import { useOverlay } from '../../../components/overlay/OverlayManager'
 import { BackButton } from '../../../components/ui/BackButton'
+import { FloatingModal } from '../../../components/ui/FloatingWindow'
 import { PROJECT_METADATA } from '../data/overviewAndArchData'
 import type { DocsTabId } from '../types'
 import { ApiAndEdgeSection, DatabaseSection } from './DocsSectionsDbApi'
@@ -49,20 +51,20 @@ export function DocsPage() {
   const [tab, setTab] = useState<DocsTabId>('overview')
   const [viewAll, setViewAll] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [lightbox, setLightbox] = useState<LightboxState | null>(null)
   const [preparingPrint, setPreparingPrint] = useState(false)
-
-  useEffect(() => {
-    if (!lightbox) return
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLightbox(null)
-    }
-    window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
-  }, [lightbox])
+  const { activeOverlay, openOverlay, closeOverlay } = useOverlay()
+  const lightbox =
+    activeOverlay?.id === 'docs-lightbox'
+      ? (activeOverlay.payload as LightboxState | undefined) ?? null
+      : null
 
   const openLightbox = (src: string, title: string, sourceHref?: string) => {
-    setLightbox({ src, title, sourceHref })
+    openOverlay({
+      id: 'docs-lightbox',
+      surface: 'modal',
+      payload: { src, title, sourceHref },
+      instanceToken: src,
+    })
   }
 
   const handlePrintReport = () => {
@@ -86,7 +88,7 @@ export function DocsPage() {
           fallbackTo="/"
           onStepBack={() => {
             if (lightbox) {
-              setLightbox(null)
+              closeOverlay('docs-lightbox')
               return true
             }
             if (searchQuery.trim()) {
@@ -219,25 +221,20 @@ export function DocsPage() {
         {(viewAll || tab === 'testing_ops') && <TestingAndOpsSection searchQuery={searchQuery} />}
       </div>
 
-      {/* Lightbox ขยายภาพ SVG เต็มจอ */}
-      {lightbox && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={lightbox.title}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setLightbox(null)
-          }}
-          className="fixed inset-0 z-50 flex flex-col bg-black/90 p-3 print:hidden sm:p-5"
-        >
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-white">
-            <h3 className="text-sm font-bold">{lightbox.title}</h3>
-            <div className="flex flex-wrap gap-2">
+      {/* Lightbox ขยายภาพ SVG เต็มจอ (ใช้ OverlayManager + FloatingModal มาตรฐานเดียวกับทั้งแอป) */}
+      <FloatingModal
+        open={Boolean(lightbox)}
+        title={lightbox?.title ?? 'ขยายภาพแผนภาพ'}
+        maxWidthClass="max-w-5xl"
+        onClose={() => closeOverlay('docs-lightbox')}
+        headerActions={
+          lightbox && (
+            <div className="flex flex-wrap gap-1.5">
               <a
                 href={lightbox.src}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-white/25 px-3 text-xs font-semibold text-white hover:bg-white/10"
+                className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-stone-200 px-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 เปิดไฟล์ SVG
@@ -247,26 +244,22 @@ export function DocsPage() {
                   href={lightbox.sourceHref}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-white/25 px-3 text-xs font-semibold text-white hover:bg-white/10"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-stone-200 px-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  ดูโค้ดต้นฉบับ
+                  โค้ดต้นฉบับ
                 </a>
               )}
-              <button
-                type="button"
-                onClick={() => setLightbox(null)}
-                className="min-h-[40px] rounded-xl bg-red-600 px-3.5 text-xs font-bold text-white hover:bg-red-700"
-              >
-                ปิด (ESC)
-              </button>
             </div>
-          </div>
-          <div className="flex-1 overflow-auto rounded-2xl bg-white p-2">
+          )
+        }
+      >
+        {lightbox && (
+          <div className="rounded-2xl bg-white p-2">
             <img src={lightbox.src} alt={lightbox.title} className="mx-auto h-auto max-w-full" />
           </div>
-        </div>
-      )}
+        )}
+      </FloatingModal>
     </section>
   )
 }

@@ -1,6 +1,5 @@
 import {
   AlertTriangle,
-  ArrowLeft,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -9,10 +8,10 @@ import {
   Loader2,
   Maximize2,
   User as UserIcon,
-  X,
   XCircle,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { FloatingModal } from '../../../components/ui/FloatingWindow'
 import { mapAdminError } from '../api'
 import { useApprovalLogsQuery } from '../hooks/useAdmin'
 import {
@@ -123,32 +122,39 @@ export function ApprovalDetailModal({
 
   const payloadEntries = Object.entries(item.payload ?? {})
 
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`รายละเอียด ${item.title}`}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-    >
-      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:rounded-3xl dark:bg-stone-900">
-        {/* ส่วนหัว Modal + ปุ่มย้อนกลับ / ปิด */}
-        <div className="flex items-center justify-between gap-2 border-b border-stone-200 px-4 py-3 dark:border-stone-800">
-          <button
-            type="button"
-            onClick={onClose}
-            className="touch-target inline-flex items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            ย้อนกลับ
-          </button>
+  // ซ้อนจับปุ่ม Escape เพื่อปิดรูปขยาย / กล่องยืนยันก่อนปิด Modal หลัก
+  useEffect(() => {
+    if (!zoomImage && !pendingAction) return
+    const handleNestedEscape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopImmediatePropagation()
+      e.preventDefault()
+      if (zoomImage) {
+        setZoomImage(false)
+      } else if (pendingAction) {
+        setPendingAction(null)
+        setErrorMsg(null)
+      }
+    }
+    window.addEventListener('keydown', handleNestedEscape, { capture: true })
+    return () => window.removeEventListener('keydown', handleNestedEscape, { capture: true })
+  }, [zoomImage, pendingAction])
 
+  return (
+    <>
+      <FloatingModal
+        open
+        title={item.title}
+        subtitle={`${APPROVAL_TYPE_LABELS[item.item_type]} • ส่งเมื่อ ${formatDateTime(item.submitted_at)}`}
+        onClose={onClose}
+        headerActions={
           <div className="flex items-center gap-1">
             <button
               type="button"
               disabled={!hasPrev || isSubmitting}
               onClick={onPrev}
               aria-label="รายการก่อนหน้า"
-              className="touch-target inline-flex items-center gap-1 rounded-xl border border-stone-200 px-2.5 text-xs font-semibold text-stone-700 disabled:opacity-40 dark:border-stone-700 dark:text-stone-200"
+              className="touch-target inline-flex items-center gap-1 rounded-xl border border-stone-200 px-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 dark:border-stone-700 dark:text-stone-200"
             >
               <ChevronLeft className="h-4 w-4" />
               ก่อนหน้า
@@ -158,35 +164,57 @@ export function ApprovalDetailModal({
               disabled={!hasNext || isSubmitting}
               onClick={onNext}
               aria-label="รายการถัดไป"
-              className="touch-target inline-flex items-center gap-1 rounded-xl border border-stone-200 px-2.5 text-xs font-semibold text-stone-700 disabled:opacity-40 dark:border-stone-700 dark:text-stone-200"
+              className="touch-target inline-flex items-center gap-1 rounded-xl border border-stone-200 px-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 dark:border-stone-700 dark:text-stone-200"
             >
               ถัดไป
               <ChevronRight className="h-4 w-4" />
             </button>
+          </div>
+        }
+        footer={
+          <div className="flex gap-2">
             <button
               type="button"
-              onClick={onClose}
-              aria-label="ปิดหน้าต่าง"
-              className="touch-target flex items-center justify-center rounded-xl text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"
+              disabled={isSubmitting}
+              onClick={() => {
+                setPendingAction('rejected')
+                setErrorMsg(null)
+              }}
+              className="min-h-[44px] inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-red-200 bg-red-50 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
             >
-              <X className="h-5 w-5" />
+              <XCircle className="h-4 w-4" />
+              ปฏิเสธ
+            </button>
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => {
+                setPendingAction('approved')
+                setErrorMsg(null)
+              }}
+              className="min-h-[44px] inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-emerald-700 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              อนุมัติ
+            </button>
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={onClose}
+              className="min-h-[44px] rounded-2xl border border-stone-300 bg-white px-4 text-xs font-semibold text-stone-700 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
+            >
+              ปิด
             </button>
           </div>
-        </div>
-
+        }
+      >
         {/* เนื้อหารายละเอียด */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-4 text-sm">
+        <div className="space-y-4 text-sm">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <span className="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                 {APPROVAL_TYPE_LABELS[item.item_type]}
               </span>
-              <h3 className="mt-1 text-lg font-bold text-stone-900 dark:text-stone-100">
-                {item.title}
-              </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                ส่งเมื่อ {formatDateTime(item.submitted_at)}
-              </p>
             </div>
 
             <span
@@ -396,65 +424,26 @@ export function ApprovalDetailModal({
             </div>
           )}
         </div>
+      </FloatingModal>
 
-        {/* แถบปุ่มด้านล่าง */}
-        <div className="flex gap-2 border-t border-stone-200 p-3 dark:border-stone-800">
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={() => {
-              setPendingAction('rejected')
-              setErrorMsg(null)
-            }}
-            className="min-h-[44px] inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-red-200 bg-red-50 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
-          >
-            <XCircle className="h-4 w-4" />
-            ปฏิเสธ
-          </button>
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={() => {
-              setPendingAction('approved')
-              setErrorMsg(null)
-            }}
-            className="min-h-[44px] inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-emerald-700 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            อนุมัติ
-          </button>
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={onClose}
-            className="min-h-[44px] rounded-2xl border border-stone-300 bg-white px-4 text-xs font-semibold text-stone-700 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
-          >
-            ปิด
-          </button>
-        </div>
-      </div>
-
-      {/* Modal ขยายรูปภาพ */}
-      {zoomImage && item.image_url && (
-        <div
-          onClick={() => setZoomImage(false)}
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4"
-        >
-          <button
-            type="button"
-            aria-label="ปิดรูปขยาย"
-            onClick={() => setZoomImage(false)}
-            className="touch-target fixed top-4 right-4 flex items-center justify-center rounded-full bg-white/20 text-white"
-          >
-            <X className="h-6 w-6" />
-          </button>
-          <img
-            src={item.image_url}
-            alt={item.title}
-            className="max-h-[85dvh] max-w-full rounded-2xl object-contain"
-          />
-        </div>
-      )}
-    </div>
+      {/* Modal ขยายรูปภาพ (ระดับความสำคัญสูงกว่า Modal หลัก) */}
+      <FloatingModal
+        open={Boolean(zoomImage && item.image_url)}
+        title={`ภาพประกอบ: ${item.title}`}
+        maxWidthClass="max-w-4xl"
+        zLevel="confirm"
+        onClose={() => setZoomImage(false)}
+      >
+        {item.image_url && (
+          <div className="flex justify-center">
+            <img
+              src={item.image_url}
+              alt={item.title}
+              className="max-h-[75dvh] max-w-full rounded-2xl object-contain"
+            />
+          </div>
+        )}
+      </FloatingModal>
+    </>
   )
 }

@@ -4,18 +4,23 @@ import {
   Calculator,
   CalendarRange,
   CloudSun,
+  Layers,
   MapPin,
   Plus,
   RefreshCw,
   Ruler,
   Satellite,
+  SlidersHorizontal,
   Wallet,
 } from 'lucide-react'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useOverlay } from '../../../components/overlay/OverlayManager'
 import { BackButton } from '../../../components/ui/BackButton'
+import { FloatingDrawer } from '../../../components/ui/FloatingWindow'
 import { getBboxFromPoints, extractLatLonPoints, formatThaiRaiText } from '../../../lib/geo'
 import { ANOMALY_TYPE_LABELS, SEVERITY_META } from '../../../lib/geoai'
+import { BASEMAP_TILES, type BasemapKind } from '../../../lib/leafletHelpers'
 import { FARM_CROP_LABELS } from '../../garden/types'
 import { saveWeatherLocation } from '../../weather/api'
 import { mapSatelliteError } from '../api'
@@ -35,6 +40,10 @@ export function PlotAnalysisPage() {
   const [overlayUrl, setOverlayUrl] = useState<string | null>(null)
   const [overlayBbox, setOverlayBbox] = useState<number[] | null>(null)
   const [showDemoGrid, setShowDemoGrid] = useState(true)
+  const [basemap, setBasemap] = useState<BasemapKind>('satellite')
+  const [showLabels, setShowLabels] = useState(true)
+  const { isOpen, toggleOverlay, closeOverlay } = useOverlay()
+  const toolPanelOpen = isOpen('tool-menu')
 
   const list = summaries ?? []
   const activeSummary = useMemo(() => {
@@ -198,42 +207,57 @@ export function PlotAnalysisPage() {
             </div>
           )}
 
-          {/* แผนที่ขอบเขต + NDVI Raster Overlay (ถ้ามี) */}
+          {/* แผนที่ขอบเขต + ปุ่มเปิด Contextual Tool Panel (ไม่วางหลายปุ่มรกบังพื้นที่) */}
           <div className="rounded-3xl border border-stone-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2 font-semibold text-stone-800 dark:text-stone-200">
-                <MapPin className="h-4 w-4 text-emerald-700" />
-                <span>{activeSummary.plot.plot_name}</span>
-                <span className="text-stone-500">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-stone-800 dark:text-stone-200">
+                <MapPin className="h-4 w-4 shrink-0 text-emerald-700" />
+                <span className="truncate">{activeSummary.plot.plot_name}</span>
+                <span className="shrink-0 text-stone-500">
                   ({formatThaiRaiText(activeSummary.plot.calculated_area_rai)})
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
-                {!overlayUrl && latestIdx?.is_demo && latestIdx.ndvi_mean != null && (
-                  <button
-                    type="button"
-                    onClick={() => setShowDemoGrid((v) => !v)}
-                    className="rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
-                  >
-                    {showDemoGrid ? 'ซ่อนจำลองโซน NDVI' : 'แสดงจำลองโซน NDVI'}
-                  </button>
-                )}
+              <div className="flex flex-wrap items-center gap-2">
                 <Link
                   to={`/garden/${activeSummary.plot.garden_id}`}
-                  className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
                 >
-                  เปิดประวัติกิจกรรมแปลง -&gt;
+                  รายละเอียดแปลง
                 </Link>
+                <button
+                  type="button"
+                  aria-expanded={toolPanelOpen}
+                  aria-haspopup="dialog"
+                  onClick={(e) =>
+                    toggleOverlay({
+                      id: 'tool-menu',
+                      surface: 'drawer',
+                      triggerElement: e.currentTarget,
+                    })
+                  }
+                  className={[
+                    'inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-colors',
+                    toolPanelOpen
+                      ? 'bg-emerald-700 text-white'
+                      : 'border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200',
+                  ].join(' ')}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  ชั้นข้อมูล & เครื่องมือ
+                </button>
               </div>
             </div>
             <Suspense
               fallback={<div className="h-[260px] animate-pulse rounded-2xl bg-stone-200 dark:bg-stone-800" />}
             >
               <PlotOverviewMap
-                heightClassName="h-[240px] sm:h-[300px]"
+                heightClassName="h-[260px] sm:h-[340px]"
                 rasterOverlayUrl={overlayUrl}
                 rasterOverlayBounds={rasterBounds}
                 demoGridOverlay={demoGridOverlay}
+                basemapOverride={basemap}
+                showLabelsOverride={showLabels}
+                hideMapControls
                 showHealthLegend
                 plots={[
                   {
@@ -257,67 +281,144 @@ export function PlotAnalysisPage() {
                 ]}
               />
             </Suspense>
-
-            <div className="mt-3 flex flex-wrap gap-2 border-t border-stone-100 pt-3 dark:border-stone-800">
-              <Link
-                to={`/garden/${activeSummary.plot.garden_id}`}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
-              >
-                <MapPin className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
-                รายละเอียดแปลง GIS
-              </Link>
-              <Link
-                to={
-                  activeSummary.plot.calculated_area_rai != null &&
-                  Number(activeSummary.plot.calculated_area_rai) > 0
-                    ? `/calculator?areaRai=${encodeURIComponent(Number(activeSummary.plot.calculated_area_rai).toFixed(2))}`
-                    : '/calculator'
-                }
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
-              >
-                <Calculator className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
-                คำนวณปุ๋ย/น้ำ
-              </Link>
-              <Link
-                to={`/planner?areaRai=${encodeURIComponent(activeSummary.plot.calculated_area_rai != null && Number(activeSummary.plot.calculated_area_rai) > 0 ? Number(activeSummary.plot.calculated_area_rai).toFixed(2) : '1')}&name=${encodeURIComponent(activeSummary.plot.plot_name)}`}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
-              >
-                <CalendarRange className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
-                วางแผนทำไร่
-              </Link>
-              <Link
-                to={`/ledger?gardenId=${activeSummary.plot.garden_id}`}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
-              >
-                <Wallet className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
-                บัญชีรับ-จ่าย
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  const p = activeSummary.plot
-                  if (p.centroid_lat != null && p.centroid_lon != null) {
-                    saveWeatherLocation({
-                      name: [p.district, p.province].filter(Boolean).join(', ') || p.plot_name,
-                      lat: Number(p.centroid_lat),
-                      lon: Number(p.centroid_lon),
-                      placeDetails: {
-                        subdistrict: p.subdistrict,
-                        district: p.district,
-                        province: p.province,
-                        country: 'ประเทศไทย',
-                      },
-                    })
-                  }
-                  navigate('/weather')
-                }}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
-              >
-                <CloudSun className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
-                พยากรณ์อากาศจุดนี้
-              </button>
-            </div>
           </div>
+
+          {/* Contextual Tool Panel (Map Layers + Linked Farm Tools) */}
+          <FloatingDrawer
+            open={toolPanelOpen}
+            title="เครื่องมือแผนที่และแปลงเกษตร"
+            subtitle={activeSummary.plot.plot_name}
+            side="right"
+            onClose={() => closeOverlay('tool-menu')}
+          >
+            <div className="space-y-5">
+              <div className="space-y-2.5">
+                <p className="text-xs font-bold text-stone-500 uppercase dark:text-stone-400">
+                  ชั้นข้อมูลแผนที่ (Map Layers)
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['satellite', 'street'] as const).map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      onClick={() => setBasemap(kind)}
+                      className={[
+                        'min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-2xl border px-3 text-xs font-semibold',
+                        basemap === kind
+                          ? 'border-emerald-700 bg-emerald-700 text-white'
+                          : 'border-stone-200 bg-white text-stone-700 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200',
+                      ].join(' ')}
+                    >
+                      <Layers className="h-4 w-4" />
+                      {BASEMAP_TILES[kind].label}
+                    </button>
+                  ))}
+                </div>
+
+                {basemap === 'satellite' && (
+                  <button
+                    type="button"
+                    onClick={() => setShowLabels((v) => !v)}
+                    className={[
+                      'flex min-h-[44px] w-full items-center justify-between rounded-2xl border px-3.5 text-xs font-semibold',
+                      showLabels
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
+                        : 'border-stone-200 bg-white text-stone-700 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300',
+                    ].join(' ')}
+                  >
+                    <span>ซ้อนชื่อถนนและหมู่บ้าน (Hybrid Labels)</span>
+                    <span>{showLabels ? 'เปิด' : 'ปิด'}</span>
+                  </button>
+                )}
+
+                {!overlayUrl && latestIdx?.is_demo && latestIdx.ndvi_mean != null && (
+                  <button
+                    type="button"
+                    onClick={() => setShowDemoGrid((v) => !v)}
+                    className={[
+                      'flex min-h-[44px] w-full items-center justify-between rounded-2xl border px-3.5 text-xs font-semibold',
+                      showDemoGrid
+                        ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
+                        : 'border-stone-200 bg-white text-stone-700 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300',
+                    ].join(' ')}
+                  >
+                    <span>ชั้นจำลองโซน NDVI (Demo Grid)</span>
+                    <span>{showDemoGrid ? 'เปิด' : 'ปิด'}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-stone-500 uppercase dark:text-stone-400">
+                  เครื่องมือวิเคราะห์และจัดการแปลงนี้
+                </p>
+                <div className="grid grid-cols-1 gap-2">
+                  <Link
+                    to={`/garden/${activeSummary.plot.garden_id}`}
+                    onClick={() => closeOverlay('tool-menu', { skipHistoryBack: true })}
+                    className="touch-target flex items-center gap-2.5 rounded-2xl border border-stone-200 bg-white px-3.5 text-xs font-semibold text-stone-800 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-200"
+                  >
+                    <MapPin className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                    รายละเอียดและประวัติกิจกรรมแปลง GIS
+                  </Link>
+                  <Link
+                    to={
+                      activeSummary.plot.calculated_area_rai != null &&
+                      Number(activeSummary.plot.calculated_area_rai) > 0
+                        ? `/calculator?areaRai=${encodeURIComponent(Number(activeSummary.plot.calculated_area_rai).toFixed(2))}`
+                        : '/calculator'
+                    }
+                    onClick={() => closeOverlay('tool-menu', { skipHistoryBack: true })}
+                    className="touch-target flex items-center gap-2.5 rounded-2xl border border-stone-200 bg-white px-3.5 text-xs font-semibold text-stone-800 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-200"
+                  >
+                    <Calculator className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                    คำนวณปุ๋ย/น้ำจากพื้นที่แปลงนี้
+                  </Link>
+                  <Link
+                    to={`/planner?areaRai=${encodeURIComponent(activeSummary.plot.calculated_area_rai != null && Number(activeSummary.plot.calculated_area_rai) > 0 ? Number(activeSummary.plot.calculated_area_rai).toFixed(2) : '1')}&name=${encodeURIComponent(activeSummary.plot.plot_name)}`}
+                    onClick={() => closeOverlay('tool-menu', { skipHistoryBack: true })}
+                    className="touch-target flex items-center gap-2.5 rounded-2xl border border-stone-200 bg-white px-3.5 text-xs font-semibold text-stone-800 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-200"
+                  >
+                    <CalendarRange className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                    วางแผนต้นทุน-รายได้และกำไรสุทธิ
+                  </Link>
+                  <Link
+                    to={`/ledger?gardenId=${activeSummary.plot.garden_id}`}
+                    onClick={() => closeOverlay('tool-menu', { skipHistoryBack: true })}
+                    className="touch-target flex items-center gap-2.5 rounded-2xl border border-stone-200 bg-white px-3.5 text-xs font-semibold text-stone-800 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-200"
+                  >
+                    <Wallet className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                    บันทึกรายรับ-รายจ่ายของแปลงนี้
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const p = activeSummary.plot
+                      if (p.centroid_lat != null && p.centroid_lon != null) {
+                        saveWeatherLocation({
+                          name: [p.district, p.province].filter(Boolean).join(', ') || p.plot_name,
+                          lat: Number(p.centroid_lat),
+                          lon: Number(p.centroid_lon),
+                          placeDetails: {
+                            subdistrict: p.subdistrict,
+                            district: p.district,
+                            province: p.province,
+                            country: 'ประเทศไทย',
+                          },
+                        })
+                      }
+                      closeOverlay('tool-menu', { skipHistoryBack: true })
+                      navigate('/weather')
+                    }}
+                    className="touch-target flex items-center gap-2.5 rounded-2xl border border-stone-200 bg-white px-3.5 text-left text-xs font-semibold text-stone-800 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-200"
+                  >
+                    <CloudSun className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                    เช็กพยากรณ์อากาศ 7 วัน ณ จุดแปลงนี้
+                  </button>
+                </div>
+              </div>
+            </div>
+          </FloatingDrawer>
 
           {/* แผงวิเคราะห์ดาวเทียม + GeoAI */}
           <PlotAnalysisSection

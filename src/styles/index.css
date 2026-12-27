@@ -5,6 +5,65 @@
 
 :root {
   --font-scale: 1;
+  /* มาตรฐานลำดับชั้น Z-index ทั้งระบบ (สูงกว่า Leaflet Map Panes 400-1000) */
+  --z-sticky-header: 1100;
+  --z-bottom-nav: 1150;
+  --z-popover: 1200;
+  --z-drawer: 1300;
+  --z-sheet: 1300;
+  --z-modal: 1400;
+  --z-confirm: 1500;
+}
+
+@keyframes sfFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sfScaleIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sfSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sf-fade-in {
+  animation: sfFadeIn 140ms ease-out;
+}
+
+.sf-scale-in {
+  animation: sfScaleIn 160ms ease-out;
+}
+
+.sf-sheet-in {
+  animation: sfSheetIn 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-fade-in,
+  .sf-scale-in,
+  .sf-sheet-in {
+    animation: none;
+  }
 }
 
 html {

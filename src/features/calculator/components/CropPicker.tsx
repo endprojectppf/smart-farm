@@ -1,5 +1,5 @@
 import { ChevronDown, Search, Sparkles, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Crop } from '../../../types/db'
 
 interface CropPickerProps {
@@ -22,6 +22,29 @@ export function CropPicker({
 }: CropPickerProps) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const handlePointer = (ev: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(ev.target as Node)) {
+        setOpen(false)
+      }
+    }
+    const handleKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        setOpen(false)
+        triggerRef.current?.focus()
+      }
+    }
+    document.addEventListener('mousedown', handlePointer)
+    window.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('mousedown', handlePointer)
+      window.removeEventListener('keydown', handleKey)
+    }
+  }, [open])
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -32,7 +55,7 @@ export function CropPicker({
   }, [crops, search])
 
   return (
-    <div className="space-y-2">
+    <div ref={containerRef} className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <label className="text-sm font-semibold text-stone-800 dark:text-stone-200">
           เลือกพืชเพื่อใส่ค่าแนะนำอัตโนมัติ
@@ -53,6 +76,7 @@ export function CropPicker({
       </div>
 
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
