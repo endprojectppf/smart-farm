@@ -1,8 +1,25 @@
-import { AlertCircle, Layers, MapPin, Plus, RefreshCw, Ruler, Sprout } from 'lucide-react'
-import { lazy, Suspense, useMemo } from 'react'
+import {
+  AlertCircle,
+  BookOpen,
+  Calculator,
+  CalendarRange,
+  CloudSun,
+  Layers,
+  MapPin,
+  MessageCircle,
+  Plus,
+  RefreshCw,
+  Ruler,
+  Satellite,
+  Sprout,
+  Wallet,
+} from 'lucide-react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BackButton } from '../../../components/ui/BackButton'
+import { ANOMALY_TYPE_LABELS } from '../../../lib/geoai'
 import { useMyPlotsSummaryQuery } from '../../satellite/hooks/useSatellite'
+import { saveWeatherLocation } from '../../weather/api'
 import { mapGardenError } from '../api'
 import { useMyGardensQuery } from '../hooks/useGardens'
 import { GardenCard, type GardenSatelliteSummary } from './GardenCard'
@@ -12,11 +29,12 @@ const PlotOverviewMap = lazy(() =>
   import('./PlotOverviewMap').then((m) => ({ default: m.PlotOverviewMap })),
 )
 
-// หน้าหลักจัดการฟาร์มและแปลง GIS (/garden)
+// หน้าหลักจัดการฟาร์มและแปลง GIS (/garden) + แถบปุ่มฟังก์ชันเชื่อมโยงใช้งานร่วมกัน
 export function GardenListPage() {
   const navigate = useNavigate()
   const { data: gardens, isLoading, isError, error, refetch } = useMyGardensQuery()
   const { data: plotSummaries } = useMyPlotsSummaryQuery()
+  const [selectedGardenId, setSelectedGardenId] = useState<string>('')
 
   const summary = useMemo(() => {
     const list = gardens ?? []
@@ -43,6 +61,7 @@ export function GardenListPage() {
 
       mapPlots.push({
         id: p?.id ?? g.id,
+        plotId: p?.id ?? null,
         gardenId: g.id,
         name: g.name,
         subtitle: g.plants?.name ?? null,
@@ -67,6 +86,43 @@ export function GardenListPage() {
     }
   }, [gardens, plotSummaries])
 
+  const gardenList = gardens ?? []
+  const activeGarden =
+    gardenList.find((g) => g.id === selectedGardenId) ?? gardenList[0] ?? null
+  const activePlot = activeGarden?.farm_plots?.[0] ?? null
+  const activeSummary = activePlot
+    ? (plotSummaries ?? []).find((s) => s.plot.id === activePlot.id) ?? null
+    : null
+  const activeAreaRai = activePlot?.calculated_area_rai ?? activeGarden?.area_rai ?? null
+  const activeAreaNum =
+    activeAreaRai != null && Number(activeAreaRai) > 0 ? Number(activeAreaRai) : null
+
+  const activeChatQuestion = activeGarden
+    ? `แปลง "${activeGarden.name}" (${activeGarden.plants?.name ?? 'ยางพารา'}${activeAreaNum != null ? `, ${activeAreaNum.toFixed(2)} ไร่` : ''}${activeSummary?.latestIndex?.ndvi_mean != null ? `, NDVI=${Number(activeSummary.latestIndex.ndvi_mean).toFixed(2)}` : ''}${activeSummary?.latestAnomaly ? `, สถานะ: ${ANOMALY_TYPE_LABELS[activeSummary.latestAnomaly.anomaly_type]}` : ''}) ควรดูแลหรือตรวจสอบอะไรเพิ่มเติม`
+    : ''
+
+  const handleOpenActiveWeather = () => {
+    const lat = activePlot?.centroid_lat ?? activeGarden?.lat
+    const lon = activePlot?.centroid_lon ?? activeGarden?.lon
+    if (activeGarden && lat != null && lon != null) {
+      const adminLabel = [activePlot?.district, activePlot?.province].filter(Boolean).join(', ')
+      saveWeatherLocation({
+        name: adminLabel || activeGarden.name,
+        lat: Number(lat),
+        lon: Number(lon),
+        placeDetails: activePlot
+          ? {
+              subdistrict: activePlot.subdistrict,
+              district: activePlot.district,
+              province: activePlot.province,
+              country: 'ประเทศไทย',
+            }
+          : null,
+      })
+    }
+    navigate('/weather')
+  }
+
   return (
     <section className="space-y-4">
       <BackButton fallbackTo="/" />
@@ -76,7 +132,7 @@ export function GardenListPage() {
             ฟาร์มและแปลง GIS ของฉัน
           </h2>
           <p className="text-sm text-stone-600 dark:text-stone-400">
-            ปักหมุด วาดขอบเขตแปลงเกษตร คำนวณพื้นที่ไร่ และบันทึกการดูแลรายแปลง
+            ปักหมุด วาดขอบเขตแปลงเกษตร คำนวณพื้นที่ไร่ และเชื่อมใช้เครื่องมือทั้งหมดจากหน้านี้
           </p>
         </div>
 
@@ -118,6 +174,102 @@ export function GardenListPage() {
             <p className="mt-1 text-lg font-bold text-stone-900 dark:text-stone-100">
               {summary.gisCount}/{summary.totalPlots}
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* แถบปุ่มฟังก์ชันเชื่อมโยงใช้ควบคู่กับหน้า GIS */}
+      {!isLoading && !isError && (
+        <div className="space-y-2.5 rounded-3xl border border-emerald-200 bg-emerald-50/60 p-3.5 shadow-sm dark:border-emerald-900/60 dark:bg-emerald-950/20">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold text-stone-900 dark:text-stone-100">
+              ใช้งานฟังก์ชันต่าง ๆ ควบคู่กับแปลง GIS
+            </p>
+            {gardenList.length > 0 && (
+              <select
+                aria-label="เลือกแปลงที่ต้องการเชื่อมโยงฟังก์ชัน"
+                value={activeGarden?.id ?? ''}
+                onChange={(e) => setSelectedGardenId(e.target.value)}
+                className="min-h-9 max-w-full rounded-xl border border-emerald-200 bg-white px-2.5 text-xs font-semibold text-stone-800 outline-none focus:border-emerald-600 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+              >
+                {gardenList.map((g) => {
+                  const gRai = g.farm_plots?.[0]?.calculated_area_rai ?? g.area_rai
+                  return (
+                    <option key={g.id} value={g.id}>
+                      แปลง: {g.name}
+                      {gRai != null && Number(gRai) > 0 ? ` (${Number(gRai).toFixed(2)} ไร่)` : ''}
+                    </option>
+                  )
+                })}
+              </select>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            <Link
+              to={activePlot ? `/plots/${activePlot.id}/analysis` : '/analysis'}
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-2xl bg-emerald-700 px-3 text-xs font-semibold text-white hover:bg-emerald-800"
+            >
+              <Satellite className="h-4 w-4 shrink-0" />
+              <span className="truncate">วิเคราะห์ดาวเทียม</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={handleOpenActiveWeather}
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+            >
+              <CloudSun className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+              <span className="truncate">พยากรณ์อากาศ</span>
+            </button>
+
+            <Link
+              to={
+                activeAreaNum != null
+                  ? `/calculator?areaRai=${encodeURIComponent(activeAreaNum.toFixed(2))}&crop=${encodeURIComponent(activeGarden?.plants?.name ?? '')}`
+                  : '/calculator'
+              }
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+            >
+              <Calculator className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+              <span className="truncate">คำนวณปุ๋ย/น้ำ</span>
+            </Link>
+
+            <Link
+              to={
+                activeGarden
+                  ? `/planner?areaRai=${encodeURIComponent(activeAreaNum != null ? activeAreaNum.toFixed(2) : '1')}&name=${encodeURIComponent(activeGarden.name)}&trees=${encodeURIComponent(String(activeGarden.tree_count ?? 100))}`
+                  : '/planner'
+              }
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+            >
+              <CalendarRange className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+              <span className="truncate">วางแผนทำไร่</span>
+            </Link>
+
+            <Link
+              to={activeGarden ? `/ledger?gardenId=${activeGarden.id}` : '/ledger'}
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+            >
+              <Wallet className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+              <span className="truncate">บัญชีรับ-จ่าย</span>
+            </Link>
+
+            <Link
+              to={activeChatQuestion ? `/chat?q=${encodeURIComponent(activeChatQuestion)}` : '/chat'}
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+            >
+              <MessageCircle className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+              <span className="truncate">ปรึกษาผู้ช่วย AI</span>
+            </Link>
+
+            <Link
+              to={activeGarden?.plant_id ? `/library/${activeGarden.plant_id}` : '/library'}
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+            >
+              <BookOpen className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+              <span className="truncate">คลังความรู้พืช</span>
+            </Link>
           </div>
         </div>
       )}
@@ -189,6 +341,7 @@ export function GardenListPage() {
                 plots={summary.mapPlots}
                 showHealthLegend
                 onSelectGarden={(gid) => navigate(`/garden/${gid}`)}
+                onAnalyzePlot={(pid) => navigate(`/plots/${pid}/analysis`)}
               />
             </Suspense>
           </div>

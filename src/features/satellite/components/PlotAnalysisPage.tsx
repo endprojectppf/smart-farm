@@ -1,10 +1,23 @@
-import { AlertCircle, ArrowRight, MapPin, Plus, RefreshCw, Ruler, Satellite } from 'lucide-react'
+import {
+  AlertCircle,
+  ArrowRight,
+  Calculator,
+  CalendarRange,
+  CloudSun,
+  MapPin,
+  Plus,
+  RefreshCw,
+  Ruler,
+  Satellite,
+  Wallet,
+} from 'lucide-react'
 import { lazy, Suspense, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BackButton } from '../../../components/ui/BackButton'
 import { getBboxFromPoints, extractLatLonPoints, formatThaiRaiText } from '../../../lib/geo'
 import { ANOMALY_TYPE_LABELS, SEVERITY_META } from '../../../lib/geoai'
 import { FARM_CROP_LABELS } from '../../garden/types'
+import { saveWeatherLocation } from '../../weather/api'
 import { mapSatelliteError } from '../api'
 import { useMyPlotsSummaryQuery } from '../hooks/useSatellite'
 import { PlotAnalysisSection } from './PlotAnalysisSection'
@@ -15,6 +28,7 @@ const PlotOverviewMap = lazy(() =>
 
 // หน้าวิเคราะห์ดาวเทียม & GeoAI (/analysis และ /plots/:plotId/analysis)
 export function PlotAnalysisPage() {
+  const navigate = useNavigate()
   const { plotId } = useParams<{ plotId: string }>()
   const { data: summaries, isLoading, isError, error, refetch } = useMyPlotsSummaryQuery()
   const [selectedPlotId, setSelectedPlotId] = useState<string>('')
@@ -224,6 +238,7 @@ export function PlotAnalysisPage() {
                 plots={[
                   {
                     id: activeSummary.plot.id,
+                    plotId: activeSummary.plot.id,
                     gardenId: activeSummary.plot.garden_id,
                     name: activeSummary.plot.plot_name,
                     subtitle: FARM_CROP_LABELS[activeSummary.plot.crop_type],
@@ -242,6 +257,66 @@ export function PlotAnalysisPage() {
                 ]}
               />
             </Suspense>
+
+            <div className="mt-3 flex flex-wrap gap-2 border-t border-stone-100 pt-3 dark:border-stone-800">
+              <Link
+                to={`/garden/${activeSummary.plot.garden_id}`}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+              >
+                <MapPin className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                รายละเอียดแปลง GIS
+              </Link>
+              <Link
+                to={
+                  activeSummary.plot.calculated_area_rai != null &&
+                  Number(activeSummary.plot.calculated_area_rai) > 0
+                    ? `/calculator?areaRai=${encodeURIComponent(Number(activeSummary.plot.calculated_area_rai).toFixed(2))}`
+                    : '/calculator'
+                }
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+              >
+                <Calculator className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                คำนวณปุ๋ย/น้ำ
+              </Link>
+              <Link
+                to={`/planner?areaRai=${encodeURIComponent(activeSummary.plot.calculated_area_rai != null && Number(activeSummary.plot.calculated_area_rai) > 0 ? Number(activeSummary.plot.calculated_area_rai).toFixed(2) : '1')}&name=${encodeURIComponent(activeSummary.plot.plot_name)}`}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+              >
+                <CalendarRange className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                วางแผนทำไร่
+              </Link>
+              <Link
+                to={`/ledger?gardenId=${activeSummary.plot.garden_id}`}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+              >
+                <Wallet className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                บัญชีรับ-จ่าย
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  const p = activeSummary.plot
+                  if (p.centroid_lat != null && p.centroid_lon != null) {
+                    saveWeatherLocation({
+                      name: [p.district, p.province].filter(Boolean).join(', ') || p.plot_name,
+                      lat: Number(p.centroid_lat),
+                      lon: Number(p.centroid_lon),
+                      placeDetails: {
+                        subdistrict: p.subdistrict,
+                        district: p.district,
+                        province: p.province,
+                        country: 'ประเทศไทย',
+                      },
+                    })
+                  }
+                  navigate('/weather')
+                }}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+              >
+                <CloudSun className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                พยากรณ์อากาศจุดนี้
+              </button>
+            </div>
           </div>
 
           {/* แผงวิเคราะห์ดาวเทียม + GeoAI */}

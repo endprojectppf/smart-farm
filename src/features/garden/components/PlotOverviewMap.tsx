@@ -17,6 +17,7 @@ import type { AnomalySeverity, GeoJsonPolygon } from '../../../types/db'
 
 export interface OverviewPlotFeature {
   id: string
+  plotId?: string | null
   gardenId: string
   name: string
   subtitle?: string | null
@@ -45,6 +46,7 @@ interface PlotOverviewMapProps {
   demoGridOverlay?: DemoGridOverlayConfig | null
   showHealthLegend?: boolean
   onSelectGarden?: (gardenId: string) => void
+  onAnalyzePlot?: (plotId: string) => void
 }
 
 function resolvePlotHealthStyle(plot: OverviewPlotFeature): {
@@ -86,6 +88,7 @@ function ndviToGridColor(val: number): string {
 function createSafePopupNode(
   plot: OverviewPlotFeature,
   onSelect?: (gardenId: string) => void,
+  onAnalyze?: (plotId: string) => void,
 ): HTMLElement {
   const wrap = document.createElement('div')
   wrap.style.fontSize = '12px'
@@ -127,20 +130,45 @@ function createSafePopupNode(
     wrap.appendChild(loc)
   }
 
-  if (onSelect) {
-    const btn = document.createElement('button')
-    btn.type = 'button'
-    btn.textContent = 'เปิดรายละเอียดแปลง ->'
-    btn.style.marginTop = '6px'
-    btn.style.padding = '4px 8px'
-    btn.style.borderRadius = '8px'
-    btn.style.border = 'none'
-    btn.style.background = '#047857'
-    btn.style.color = '#ffffff'
-    btn.style.fontWeight = '600'
-    btn.style.cursor = 'pointer'
-    btn.addEventListener('click', () => onSelect(plot.gardenId))
-    wrap.appendChild(btn)
+  if (onSelect || (onAnalyze && plot.plotId)) {
+    const btnRow = document.createElement('div')
+    btnRow.style.display = 'flex'
+    btnRow.style.flexWrap = 'wrap'
+    btnRow.style.gap = '6px'
+    btnRow.style.marginTop = '6px'
+
+    if (onSelect) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.textContent = 'รายละเอียดแปลง'
+      btn.style.padding = '4px 8px'
+      btn.style.borderRadius = '8px'
+      btn.style.border = '1px solid #d6d3d1'
+      btn.style.background = '#ffffff'
+      btn.style.color = '#1c1917'
+      btn.style.fontWeight = '600'
+      btn.style.cursor = 'pointer'
+      btn.addEventListener('click', () => onSelect(plot.gardenId))
+      btnRow.appendChild(btn)
+    }
+
+    if (onAnalyze && plot.plotId) {
+      const targetPlotId = plot.plotId
+      const analyzeBtn = document.createElement('button')
+      analyzeBtn.type = 'button'
+      analyzeBtn.textContent = 'วิเคราะห์ดาวเทียม ->'
+      analyzeBtn.style.padding = '4px 8px'
+      analyzeBtn.style.borderRadius = '8px'
+      analyzeBtn.style.border = 'none'
+      analyzeBtn.style.background = '#047857'
+      analyzeBtn.style.color = '#ffffff'
+      analyzeBtn.style.fontWeight = '600'
+      analyzeBtn.style.cursor = 'pointer'
+      analyzeBtn.addEventListener('click', () => onAnalyze(targetPlotId))
+      btnRow.appendChild(analyzeBtn)
+    }
+
+    wrap.appendChild(btnRow)
   }
 
   return wrap
@@ -155,6 +183,7 @@ export function PlotOverviewMap({
   demoGridOverlay = null,
   showHealthLegend = false,
   onSelectGarden,
+  onAnalyzePlot,
 }: PlotOverviewMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<L.Map | null>(null)
@@ -163,10 +192,15 @@ export function PlotOverviewMap({
   const [basemap, setBasemap] = useState<BasemapKind>('satellite')
   const [showLabels, setShowLabels] = useState(true)
   const selectRef = useRef(onSelectGarden)
+  const analyzeRef = useRef(onAnalyzePlot)
 
   useEffect(() => {
     selectRef.current = onSelectGarden
   }, [onSelectGarden])
+
+  useEffect(() => {
+    analyzeRef.current = onAnalyzePlot
+  }, [onAnalyzePlot])
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
@@ -205,6 +239,7 @@ export function PlotOverviewMap({
     plots.forEach((plot) => {
       const ring = extractLatLonPoints(plot.boundaryGeoJson)
       const onOpen = selectRef.current
+      const onAnalyze = analyzeRef.current
       const healthStyle = resolvePlotHealthStyle(plot)
 
       if (ring.length >= 3) {
@@ -214,7 +249,7 @@ export function PlotOverviewMap({
           fillColor: healthStyle.fill,
           fillOpacity: demoGridOverlay ? 0.12 : 0.32,
         }).addTo(group)
-        poly.bindPopup(() => createSafePopupNode(plot, onOpen))
+        poly.bindPopup(() => createSafePopupNode(plot, onOpen, onAnalyze))
         allCoords.push(...ring)
       }
 
@@ -222,7 +257,7 @@ export function PlotOverviewMap({
         const marker = L.marker([plot.lat, plot.lon], {
           icon: createPlotPinIcon(ring.length >= 3, healthStyle.stroke),
         }).addTo(group)
-        marker.bindPopup(() => createSafePopupNode(plot, onOpen))
+        marker.bindPopup(() => createSafePopupNode(plot, onOpen, onAnalyze))
         allCoords.push([plot.lat, plot.lon])
       }
     })

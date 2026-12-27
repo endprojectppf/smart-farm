@@ -68,6 +68,7 @@ export function HomePage() {
       const areaRai = p?.calculated_area_rai ?? g.area_rai ?? null
       return {
         id: p?.id ?? g.id,
+        plotId: p?.id ?? null,
         gardenId: g.id,
         name: g.name,
         subtitle: p ? FARM_CROP_LABELS[p.crop_type] : g.plants?.name ?? null,
@@ -273,6 +274,7 @@ export function HomePage() {
                     plots={overviewPlots}
                     showHealthLegend
                     onSelectGarden={(gid) => navigate(`/garden/${gid}`)}
+                    onAnalyzePlot={(pid) => navigate(`/plots/${pid}/analysis`)}
                   />
                 </Suspense>
               )}
