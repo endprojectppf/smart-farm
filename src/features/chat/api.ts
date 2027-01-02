@@ -62,8 +62,13 @@ async function buildSmartFarmContext(userId: string, queryText: string): Promise
       ])
 
       const plotLines = plots.map((p) => {
-        const latestIdx = (idxRes.data ?? []).find((r) => r.plot_id === p.id)
-        const latestAnom = (anomRes.data ?? []).find((a) => a.plot_id === p.id)
+        const latestIdx =
+          (idxRes.data ?? []).find((r) => r.plot_id === p.id && !r.is_demo) ??
+          (idxRes.data ?? []).find((r) => r.plot_id === p.id)
+        const latestAnom =
+          latestIdx && !latestIdx.is_demo
+            ? (anomRes.data ?? []).find((a) => a.plot_id === p.id && !a.is_demo)
+            : (anomRes.data ?? []).find((a) => a.plot_id === p.id)
         const idxText = latestIdx
           ? `ล่าสุด ${latestIdx.observed_date}: NDVI=${latestIdx.ndvi_mean ?? '-'}, NDMI=${latestIdx.ndmi_mean ?? '-'}, เมฆ=${latestIdx.cloud_cover_pct ?? '-'}%, ฝน7วัน=${latestIdx.rainfall_mm_7d ?? '-'}มม.${latestIdx.is_demo ? ' [Demo]' : ''}`
           : 'ยังไม่ซิงค์ดาวเทียม'

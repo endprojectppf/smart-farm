@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { analyzePlotTimeSeries, buildDemoTimeSeries } from '../src/lib/geoai.ts'
-import { buildLocalDemoIndices, mapSatelliteError, preferRealCdseRows } from '../src/features/satellite/api.ts'
+import {
+  buildLocalDemoIndices,
+  mapSatelliteError,
+  preferRealCdseRows,
+  selectSatelliteBundleBySource,
+} from '../src/features/satellite/api.ts'
 
 test('geoai: skips cloudy scenes (< 40% valid pixels) as cloudy_uncertain with sufficientData=false', () => {
   const res = analyzePlotTimeSeries(
@@ -92,6 +97,23 @@ test('satellite: preferRealCdseRows prioritizes real Sentinel-2 rows over earlie
     preferRealCdseRows(demoOnly).map((r) => r.id),
     ['d1'],
   )
+})
+
+test('satellite: selectSatelliteBundleBySource clears stale demo anomalies when real Sentinel-2 data arrives', () => {
+  const res = selectSatelliteBundleBySource(
+    [
+      { id: 'd-idx', source_mode: 'demo_synthetic' },
+      { id: 'r-idx', source_mode: 'cdse' },
+    ],
+    [
+      { id: 'd-scene', source_mode: 'demo_synthetic' },
+      { id: 'r-scene', source_mode: 'cdse' },
+    ],
+    [{ id: 'd-anom', source_mode: 'demo_synthetic' }],
+  )
+  assert.deepEqual(res.indices.map((i) => i.id), ['r-idx'])
+  assert.deepEqual(res.scenes.map((s) => s.id), ['r-scene'])
+  assert.deepEqual(res.anomalies, [])
 })
 
 test('satellite: buildLocalDemoIndices builds valid demo records for PlotAnalysisSection fallback', () => {

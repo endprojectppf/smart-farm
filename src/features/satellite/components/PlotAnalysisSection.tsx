@@ -207,6 +207,10 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
       if (res.localDemoIndices) {
         setLocalDemoIndices(res.localDemoIndices)
       } else {
+        setLocalDemoIndices(null)
+        if (!res.isDemo) {
+          setLocalDemoAnomaly(null)
+        }
         const refetched = await analysisQuery.refetch()
         const refreshedIndices = refetched.data?.indices ?? []
         if (allowDemo && refreshedIndices.length === 0) {
@@ -220,8 +224,6 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
               days: daysWindow,
             }),
           )
-        } else {
-          setLocalDemoIndices(null)
         }
       }
       setSyncNotice({
@@ -343,10 +345,16 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
                 <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
                   ติดตามสุขภาพพืชด้วยดาวเทียม (Sentinel-2) & GeoAI
                 </h3>
-                {isAnyDemo && (
+                {isAnyDemo ? (
                   <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
                     โหมดสาธิต (Demo Mode)
                   </span>
+                ) : (
+                  latestIndex && (
+                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                      ข้อมูลดาวเทียมจริง Sentinel-2 (CDSE)
+                    </span>
+                  )
                 )}
               </div>
               <p className="text-xs text-stone-500 dark:text-stone-400">

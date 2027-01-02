@@ -44,6 +44,35 @@ export function preferRealCdseRows<T extends { source_mode?: string }>(rows: T[]
   return realRows.length > 0 ? realRows : rows
 }
 
+export function selectSatelliteBundleBySource<
+  TIdx extends { source_mode?: string },
+  TScene extends { source_mode?: string },
+  TAnom extends { source_mode?: string },
+>(rawIndices: TIdx[], rawScenes: TScene[], rawAnomalies: TAnom[]): {
+  indices: TIdx[]
+  scenes: TScene[]
+  anomalies: TAnom[]
+} {
+  const hasRealCdse =
+    rawIndices.some((row) => row.source_mode === 'cdse') ||
+    rawScenes.some((scene) => scene.source_mode === 'cdse')
+
+  if (!hasRealCdse) {
+    return {
+      indices: rawIndices,
+      scenes: rawScenes,
+      anomalies: rawAnomalies,
+    }
+  }
+
+  return {
+    indices: rawIndices.filter((row) => row.source_mode === 'cdse'),
+    scenes: rawScenes.filter((scene) => scene.source_mode === 'cdse'),
+    // หากแปลงมีข้อมูล Sentinel-2 จริงแล้ว ให้ตัดผล GeoAI จากโหมดสาธิตเดิมออกทันทีเพื่อไม่ให้ปนกัน
+    anomalies: rawAnomalies.filter((anomaly) => anomaly.source_mode === 'cdse'),
+  }
+}
+
 export function mapSatelliteError(err: unknown): string {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่นะ'
@@ -125,6 +154,10 @@ export async function fetchUserPlotsWithLatestStats(userId: string): Promise<Plo
   const latestAnomByPlot = new Map<string, AnomalyEvent>()
   if (!anomRes.error && anomRes.data) {
     for (const row of anomRes.data as AnomalyEvent[]) {
+      const plotHasRealIdx = latestIdxByPlot.get(row.plot_id)?.source_mode === 'cdse'
+      if (plotHasRealIdx && row.source_mode !== 'cdse') {
+        continue
+      }
       const existing = latestAnomByPlot.get(row.plot_id)
       if (!existing || (existing.source_mode !== 'cdse' && row.source_mode === 'cdse')) {
         latestAnomByPlot.set(row.plot_id, row)
@@ -206,9 +239,11 @@ export async function fetchPlotAnalysisBundle(
   if (anomRes.error) throw anomRes.error
   if (obsRes.error) throw obsRes.error
 
-  const indices = preferRealCdseRows((idxRes.data ?? []) as VegetationIndex[])
-  const scenes = preferRealCdseRows((sceneRes.data ?? []) as SatelliteScene[])
-  const anomalies = preferRealCdseRows((anomRes.data ?? []) as AnomalyEvent[])
+  const { indices, scenes, anomalies } = selectSatelliteBundleBySource(
+    (idxRes.data ?? []) as VegetationIndex[],
+    (sceneRes.data ?? []) as SatelliteScene[],
+    (anomRes.data ?? []) as AnomalyEvent[],
+  )
   const latestScene = scenes[0] ?? null
   let previewSignedUrl: string | null = null
 
