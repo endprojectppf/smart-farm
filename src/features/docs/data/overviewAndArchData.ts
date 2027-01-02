@@ -134,7 +134,7 @@ export const FEATURE_MATURITY_TABLE = [
   { name: 'เครื่องคำนวณและคำนวณน้ำ (/calculator)', level: 'ใช้งานจริง', note: 'ดึงพืชแนะนำ 22 ชนิดจาก crops, คำนวณจำนวนต้น/ปุ๋ย/น้ำ (ตัดส่วนผสมสารเคมีออกแล้ว)' },
   { name: 'บัญชีครัวเรือน + ปุ่มพูด (/ledger)', level: 'ใช้งานจริง (ผ่าน EF)', note: 'CRUD ledger_entries + Web Speech/MediaRecorder + EF parse-ledger + ตารางตรวจก่อนบันทึก' },
   { name: 'วางแผนทำไร่ (/planner)', level: 'ใช้งานจริง', note: 'ดึง varieties คำนวณทุน/รายได้/กำไรสุทธิ + สวิตช์ซ่อนกำไรสุทธิ + พิมพ์/คัดลอกรายงาน' },
-  { name: 'ตั้งค่า & แจ้งเตือน (/settings)', level: 'จริง + จำลองบางส่วน', note: 'ธีม/ฟอนต์/แก้โปรไฟล์ทำงานจริง; ช่องทาง LINE/SMS บันทึกลง mock_notifications (โหมดสาธิต)' },
+  { name: 'ตั้งค่า & โปรไฟล์ (/settings)', level: 'ใช้งานจริง', note: 'ธีม/ฟอนต์/แก้โปรไฟล์ทำงานจริง (ตัดระบบแจ้งเตือน LINE/SMS จำลองออกแล้วเพื่อลดงบประมาณ)' },
   { name: 'ระบบจัดการแอดมิน (/admin)', level: 'ใช้งานจริง (Realtime + RPC)', note: 'คิวอนุมัติ 3 ประเภท, Modal ดูรายละเอียด/ก่อน-หลัง, approval_logs และ process_approval()' },
   { name: 'ศูนย์เอกสารระบบ (/docs)', level: 'ใช้งานจริง', note: 'แสดงครบ 9 หมวด, Mermaid Interactive, UML/Process SVGs, Wireframes และโหมดรวมเล่มพิมพ์ PDF' },
   { name: 'มาสคอต & กราฟการเติบโต', level: 'Placeholder / ตารางรองรับ', note: 'Mascot.tsx เป็นปุ่มไอคอนมุมขวาล่าง และตาราง growth_metrics ยังไม่ได้ต่อกราฟ Recharts บน UI' },

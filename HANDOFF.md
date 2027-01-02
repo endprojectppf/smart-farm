@@ -24,7 +24,7 @@
 - **`Calculator` (`/calculator`)**: คำนวณจำนวนต้น, ปุ๋ย, น้ำ + `CropPicker` จากตาราง `crops` (`005`) + ดึงพื้นที่จากแปลง GIS ของฉัน (และรับ `?areaRai=`)
 - **`Ledger` (`/ledger`)**: บัญชีรายรับ-รายจ่าย + ปุ่มพูด AI (`parse-ledger`) + ผูก/กรองรายการตามแปลงเกษตร (`garden_id`, รองรับ `?gardenId=`)
 - **`Planner` (`/planner`)**: วางแผนต้นทุน-รายได้ + สวิตช์เปิด/ปิดกำไรสุทธิ + ดึงพื้นที่/จำนวนต้นจากแปลง GIS (และรับ `?areaRai=&name=&trees=`)
-- **`Settings` (`/settings`)**: ธีมมืด/สว่าง, ขนาดตัวอักษร (`--font-scale`), แก้ไข `profiles`, แจ้งเตือนจำลอง LINE/SMS
+- **`Settings` (`/settings`)**: ธีมมืด/สว่าง, ขนาดตัวอักษร (`--font-scale`), แก้ไข `profiles` (ตัดช่องทาง LINE/SMS และตัวทดสอบแจ้งเตือนจำลองออกเพื่อลดภาระงบประมาณ)
 - **`Docs` (`/docs`) & `PlantDoctor` (`/doctor` Legacy)**: `/docs` แยก lazy-load พร้อมแผนภาพ Mermaid & SVG; `/doctor` ถอดจาก BottomNav/Home เพื่อลดบทบาทตามแผน แต่ยังคง route และตารางเดิมไว้เพื่อความเข้ากันได้
 
 ---
@@ -67,4 +67,4 @@
   - `OverlayProvider` (`src/components/overlay/OverlayManager.tsx`) + `FloatingWindow.tsx` คุม Single Active Overlay, Browser Back/Forward (`popstate`), Route Auto-close, Focus Restore, Escape, Scroll Lock และ Z-index เหนือ Leaflet (`1100–1500`)
   - Desktop Collapsible Sidebar ใน `UserLayout` & `AdminLayout`, Mobile Bottom Sheet (`QuickMenuOverlay`), และ GIS Contextual Tool Drawer ใน `PlotAnalysisPage`
 - **Code Splitting (`src/App.tsx`)**: แยก lazy-load ทุกหน้าย่อยและหน้าหนัก (`AdminPage`, `DocsPage`, `PlotAnalysisPage`, `GardenFormPage`, `GardenListPage`, `GardenDetailPage`, `ChatPage`, `LedgerPage`, `PlannerPage`, `CalculatorPage`, `WeatherPage`, `SettingsPage`, `MorePage`, `PlantDetailPage`, `PlantDoctorPage`) เพื่อลดขนาด Bundle เริ่มต้น
-- **ข้อสังเกตเดิม**: LINE/SMS notification ใน `/settings` เป็นโหมดจำลอง (`mock_notifications`), ข้อมูลดาวเทียมจริงจาก CDSE ต้องตั้ง `CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET` เพิ่มหากต้องการใช้งานข้อมูลภาพจริงแทน Demo Synthetic
+- **ข้อสังเกตเดิม**: ข้อมูลดาวเทียมจริงจาก CDSE ต้องตั้ง `CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET` เพิ่มหากต้องการใช้งานข้อมูลภาพจริงแทน Demo Synthetic (ส่วนระบบแจ้งเตือน LINE/SMS ใน `/settings` ถูกตัดออกแล้ว เพื่อลดค่าใช้จ่ายระบบภายนอก)

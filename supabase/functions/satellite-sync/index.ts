@@ -226,8 +226,8 @@ serve(async (req) => {
       return jsonResponse({ error: 'NO_GEOMETRY', message: 'กรุณาปักหมุดหรือวาดขอบเขตแปลงบนแผนที่ก่อนดึงข้อมูลดาวเทียม' }, 400)
     }
 
-    const cdseClientId = Deno.env.get('CDSE_CLIENT_ID')
-    const cdseClientSecret = Deno.env.get('CDSE_CLIENT_SECRET')
+    const cdseClientId = Deno.env.get('CDSE_CLIENT_ID')?.trim()
+    const cdseClientSecret = Deno.env.get('CDSE_CLIENT_SECRET')?.trim()
     const hasCdse = Boolean(cdseClientId && cdseClientSecret)
 
     if (!hasCdse && !allowDemo) {
@@ -440,7 +440,19 @@ serve(async (req) => {
             Accept: 'image/png',
           },
           body: JSON.stringify({
-            input: statPayload.input,
+            input: {
+              bounds: statPayload.input.bounds,
+              data: [
+                {
+                  type: 'sentinel-2-l2a',
+                  dataFilter: {
+                    timeRange: { from: `${fromDate}T00:00:00Z`, to: `${toDate}T23:59:59Z` },
+                    maxCloudCoverage: 75,
+                    mosaickingOrder: 'leastCC',
+                  },
+                },
+              ],
+            },
             output: {
               width: 384,
               height: 384,
@@ -569,7 +581,16 @@ serve(async (req) => {
           .eq('id', jobId)
       }
       await recordAiLog(authClient, { userId, status: 'error', latencyMs: Date.now() - reqStart, errorCode: msg.slice(0, 64) })
-      return jsonResponse({ error: 'SATELLITE_ERROR', message: 'ไม่สามารถดึงข้อมูลดาวเทียมได้ในขณะนี้ ลองใหม่อีกครั้งนะ' }, 502)
+      const isCdseAuthError = msg.startsWith('CDSE_AUTH_FAILED_') || msg === 'CDSE_TOKEN_MISSING'
+      return jsonResponse(
+        {
+          error: isCdseAuthError ? 'CDSE_AUTH_FAILED' : 'SATELLITE_ERROR',
+          message: isCdseAuthError
+            ? 'ยืนยันตัวตน Copernicus CDSE ไม่สำเร็จ กรุณาตรวจสอบ CDSE_CLIENT_ID และ CDSE_CLIENT_SECRET ใน Supabase Secrets'
+            : 'ไม่สามารถดึงข้อมูลดาวเทียมได้ในขณะนี้ ลองใหม่อีกครั้งนะ',
+        },
+        502,
+      )
     }
   } catch (err) {
     console.error('satellite-sync error:', err instanceof Error ? err.message : err)

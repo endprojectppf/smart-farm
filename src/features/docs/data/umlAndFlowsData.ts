@@ -240,7 +240,7 @@ export const USE_CASES_LIST: UseCaseItemDoc[] = [
 
 export const USE_CASE_ASSUMPTIONS: string[] = [
   'รหัส UC-19 ถูกเว้นว่างไว้โดยตั้งใจ หากในอนาคตต้องการแยก Use Case การตั้งค่าโปรไฟล์ส่วนบุคคลออกจาก UC-07',
-  'การแจ้งเตือน LINE / SMS ใน /settings ปัจจุบันจำลองการบันทึกลงตาราง mock_notifications เท่านั้น ยังไม่ได้ส่งเข้า LINE OA หรือ SMS จริง',
+  'ระบบแจ้งเตือน LINE / SMS ใน /settings ถูกนำออกจากหน้าจอแล้ว (คงตาราง mock_notifications เดิมใน DB เพื่อไม่กระทบ migration 001/006)',
   'มาสคอต (Mascot.tsx) ยังเป็นไอคอน placeholder และกราฟเติบโตจากตาราง growth_metrics ยังไม่ได้สร้างหน้าจอแสดงผลใน /library/:id',
   'ตัวเตือนรดน้ำใช้ค่าเริ่มต้น 2 วันทุกชนิดพืช (DEFAULT_WATER_INTERVAL_DAYS = 2) เนื่องจากตาราง plants เดิมไม่มีคอลัมน์ความถี่รดน้ำรายพืช',
   'Bucket case-photos ต้องถูกสร้างเป็น Public Bucket บน Supabase Storage และรัน 004_storage_case_photos.sql เพื่อให้บันทึกรูปหมอพืชถาวรสมบูรณ์ (หากยังไม่มี โค้ดยังคงวิเคราะห์ AI ต่อได้พร้อมข้อความเตือน)',
@@ -400,9 +400,9 @@ export const IMPLEMENTED_VS_RECOMMENDED = [
     recommended: 'เพิ่มวิดเจ็ตสรุปบัญชีครัวเรือนหรือกราฟรวมบนหน้าแรกในอนาคตหากต้องการ',
   },
   {
-    topic: 'การแจ้งเตือน LINE / SMS',
-    implemented: 'แสดงเตือนรดน้ำใน /garden & /, แสดงผลอนุมัติ/เหตุผลปฏิเสธใน /doctor, และบันทึกแจ้งเตือนลง mock_notifications ใน /settings',
-    recommended: 'เชื่อมต่อ LINE Messaging API Webhook หรือผู้ให้บริการ SMS จริงสำหรับส่งแจ้งเตือนนอกแอป',
+    topic: 'การแจ้งเตือนผู้ใช้งาน',
+    implemented: 'แสดงเตือนรดน้ำใน /garden & /, แจ้งเตือน GeoAI บนหน้าแรก, และแสดงผลอนุมัติ/เหตุผลปฏิเสธใน /doctor (ตัดระบบส่ง LINE / SMS ออกจาก /settings แล้ว)',
+    recommended: 'ใช้การแจ้งเตือนในแอปเพื่อประหยัดค่าใช้จ่าย (ไม่เชื่อม SMS Gateway / LINE OA ที่มีค่าบริการรายข้อความ)',
   },
   {
     topic: 'Bucket case-photos (หมอพืช)',

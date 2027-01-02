@@ -49,8 +49,8 @@
 ---
 
 ## 1.4 ระดับความสมบูรณ์ของฟังก์ชันปัจจุบัน
-- **ใช้งานจริงร่วมกับ Supabase + Edge Functions**: `auth`, `garden` (GIS Polygon + PostGIS), `library` (พืชนำร่องยางพารา + Recharts `growth_metrics`), `satellite`/`geoai` (`/analysis` + `satellite-sync` + `geoai-analyze` รองรับโหมดสาธิตชัดเจนเมื่อยังไม่ตั้ง `CDSE` Secret), `chat` (บริบทแปลง), `ledger` (รวมปุ่มพูด), `planner`, `settings`, `admin` (Workspace แยก + Analytics + Health)
+- **ใช้งานจริงร่วมกับ Supabase + Edge Functions**: `auth`, `garden` (GIS Polygon + PostGIS), `library` (พืชนำร่องยางพารา + Recharts `growth_metrics`), `satellite`/`geoai` (`/analysis` + `satellite-sync` + `geoai-analyze` รองรับโหมดสาธิตชัดเจนเมื่อยังไม่ตั้ง `CDSE` Secret), `chat` (บริบทแปลง), `ledger` (รวมปุ่มพูด), `planner`, `settings` (ธีม ขนาดตัวอักษร และข้อมูลส่วนตัว), `admin` (Workspace แยก + Analytics + Health)
 - **Soft Deprecated (กำลังทยอยปลดระวาง)**: `plantdoctor` (`/doctor`, `/plantdoctor`) ถูกนำออกจาก `BottomNav` และ `HomePage` แล้ว โดยคง Route เดิมไว้ชั่วคราวไม่ให้คิวอนุมัติ `006` เสียหาย
 - **โหมดสาธิตที่มีป้ายแจ้งชัดเจน**:
   - หากยังไม่ได้ตั้ง `CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET` ระบบดาวเทียมมีปุ่ม **โหมดสาธิต (Demo Mode)** ที่ติดป้ายสีเหลืองกำกับทุกจุด
-  - การแจ้งเตือน LINE / SMS ใน `/settings` ยังคงใช้ตาราง `mock_notifications`
+  - ระบบแจ้งเตือน LINE / SMS ใน `/settings` ถูกนำออกจากหน้าจอแล้ว (คงเฉพาะการแจ้งเตือนในแอปตามหน้าใช้งานจริงเพื่อลดงบประมาณค่าส่งภายนอก)

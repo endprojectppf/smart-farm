@@ -1,12 +1,11 @@
-import { Bell, Check, Loader2, Moon, Save, Sun } from 'lucide-react'
+import { Check, Loader2, Moon, Save, Sun } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { BackButton } from '../../../components/ui/BackButton'
 import { useTheme, type FontScalePreset } from '../../../hooks/useTheme'
-import type { NotifyChannel } from '../../../types/db'
 import { ProfileView } from '../../auth/components/ProfileView'
 import { useAuth } from '../../auth/hooks/useAuth'
-import { createMockNotification, fetchMyNotifications, updateProfileSettings } from '../api'
+import { updateProfileSettings } from '../api'
 
 const FONT_SCALE_NUM: Record<FontScalePreset, number> = { small: 0.9, medium: 1, large: 1.15 }
 
@@ -18,28 +17,15 @@ export function SettingsPage() {
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
-  const [notifyChannel, setNotifyChannel] = useState<NotifyChannel>('app')
   const [saving, setSaving] = useState(false)
   const [savedMsg, setSavedMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
-  const [mockPreview, setMockPreview] = useState<string | null>(null)
-  const [notifications, setNotifications] = useState<
-    Array<{ id: string; message: string | null; created_at: string }>
-  >([])
-
-  useEffect(() => {
-    if (!user) return
-    void fetchMyNotifications(user.id)
-      .then(setNotifications)
-      .catch(() => {})
-  }, [user])
 
   useEffect(() => {
     if (!profile) return
     setFullName(profile.full_name ?? '')
     setPhone(profile.phone ?? '')
     setAddress(profile.address ?? '')
-    if (profile.notify_channel) setNotifyChannel(profile.notify_channel)
   }, [profile])
 
   const handleSave = async (e: FormEvent) => {
@@ -54,7 +40,6 @@ export function SettingsPage() {
         fullName,
         phone,
         address,
-        notifyChannel,
         theme,
         fontScale: FONT_SCALE_NUM[fontScale],
       })
@@ -67,27 +52,12 @@ export function SettingsPage() {
     }
   }
 
-  const handleTestMockNotify = async () => {
-    const channelName =
-      notifyChannel === 'line' ? 'LINE' : notifyChannel === 'sms' ? 'SMS' : 'ในแอป'
-    const text = `[ตัวอย่างแจ้งเตือน ${channelName}] วันนี้ถึงกำหนดตรวจเช็กและรดน้ำแปลงปลูกของคุณแล้ว`
-    setMockPreview(text)
-    if (user) {
-      try {
-        await createMockNotification(user.id, notifyChannel, text)
-      } catch {
-        // แสดงตัวอย่างได้แม้บันทึกไม่สำเร็จ
-      }
-    }
-  }
-
   const hasUnsavedChanges = Boolean(
     user &&
       profile &&
       (fullName !== (profile.full_name ?? '') ||
         phone !== (profile.phone ?? '') ||
-        address !== (profile.address ?? '') ||
-        notifyChannel !== (profile.notify_channel ?? 'app')),
+        address !== (profile.address ?? '')),
   )
 
   return (
@@ -175,14 +145,14 @@ export function SettingsPage() {
         </div>
       </div>
 
-      {/* ข้อมูลส่วนตัวและแจ้งเตือน */}
+      {/* ข้อมูลส่วนตัว */}
       {user && (
         <form
           onSubmit={handleSave}
           className="space-y-3 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900"
         >
           <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
-            ข้อมูลส่วนตัวและการแจ้งเตือน
+            ข้อมูลส่วนตัว
           </h3>
 
           <div>
@@ -215,19 +185,6 @@ export function SettingsPage() {
             />
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-medium">ช่องทางรับแจ้งเตือน</label>
-            <select
-              value={notifyChannel}
-              onChange={(e) => setNotifyChannel(e.target.value as NotifyChannel)}
-              className="min-h-[44px] w-full rounded-2xl border border-stone-300 bg-white px-3 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
-            >
-              <option value="app">แจ้งเตือนในแอป (จริง)</option>
-              <option value="line">LINE (โหมดสาธิต / จำลองข้อความ)</option>
-              <option value="sms">SMS (โหมดสาธิต / จำลองข้อความ)</option>
-            </select>
-          </div>
-
           {savedMsg && (
             <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
               <Check className="h-4 w-4" />
@@ -246,46 +203,6 @@ export function SettingsPage() {
           </button>
         </form>
       )}
-
-      {/* ทดสอบแจ้งเตือนจำลอง */}
-      <div className="space-y-2.5 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
-            ตัวอย่างแจ้งเตือน LINE / SMS
-          </h3>
-          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-            โหมดสาธิต
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={() => void handleTestMockNotify()}
-          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
-        >
-          <Bell className="h-4 w-4" />
-          ทดสอบแจ้งเตือนจำลอง
-        </button>
-        {mockPreview && (
-          <p className="rounded-2xl bg-stone-50 p-3 text-xs text-stone-700 dark:bg-stone-950 dark:text-stone-300">
-            {mockPreview}
-          </p>
-        )}
-        {user && notifications.length > 0 && (
-          <div className="space-y-1.5 pt-1">
-            <p className="text-xs font-semibold text-stone-600 dark:text-stone-400">
-              การแจ้งเตือนล่าสุดในระบบ
-            </p>
-            {notifications.map((n) => (
-              <p
-                key={n.id}
-                className="rounded-xl bg-stone-50 px-3 py-2 text-xs text-stone-700 dark:bg-stone-950 dark:text-stone-300"
-              >
-                {n.message}
-              </p>
-            ))}
-          </div>
-        )}
-      </div>
     </section>
   )
 }

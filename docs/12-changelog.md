@@ -87,3 +87,12 @@
    - รวมเครื่องมือแผนที่ (`Basemap`, `Labels`, `Demo Grid`) และทางลัดแปลงใน `PlotAnalysisPage` ไว้ใน `Contextual Tool Drawer` แทนการวางปุ่มเรียงรกใต้แผนที่
    - รวมศูนย์ Modals/Lightbox/Voice Dialog/CropPicker ให้รองรับ Escape, Backdrop click และ Scroll Lock สม่ำเสมอทั้งหมด
 5. **Automated Overlay Tests (`tests/overlay.test.ts`)**: เพิ่ม 12 Test Cases ทดสอบการเปิด/ปิดซ้ำ, Back/Forward, Route Change, Escape/Backdrop, Mobile Bottom Sheet และ Z-index contract
+
+---
+
+## 12.7 การปรับปรุงเสถียรภาพดาวเทียม CDSE จริง และตัดระบบแจ้งเตือนภายนอก
+1. **ตัดระบบแจ้งเตือน LINE / SMS และตัวทดสอบแจ้งเตือนจำลอง (`/settings`)**: นำช่องเลือก `notify_channel` และการ์ด `"ตัวอย่างแจ้งเตือน LINE / SMS"` ออกจาก `SettingsPage.tsx` และ `settings/api.ts` เพื่อลดภาระค่าใช้จ่ายและคงเฉพาะการแจ้งเตือนในแอป (ไม่ลบคอลัมน์/ตารางฐานข้อมูลเดิม)
+2. **รองรับ Copernicus CDSE เต็มรูปแบบ (`satellite-sync`, `geoai-analyze`, `satellite/api.ts`)**:
+   - เพิ่ม `timeRange` ใน Process API (`EVALSCRIPT_PREVIEW_PNG`) เพื่อให้ดึงภาพพรีวิว NDVI PNG จริงร่วมกับ Statistical API ได้
+   - Trim ช่องว่างออกจาก `CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET`, แจ้ง Error ภาษาไทยชัดเจนหาก CDSE Auth (`401`) ไม่ผ่าน, และคัดแยกแถว `source_mode = 'cdse'` ออกจากข้อมูล `demo_synthetic` เดิมโดยอัตโนมัติ
+   - เพิ่มการรีเฟรช Session token อัตโนมัติเมื่อ `401`, ปุ่ม `"ลองใหม่"` + `"ทดลองโหมดสาธิต"`, และ `RouteErrorBoundary` ช่วยล้างแคช PWA เมื่อ Chunk เปลี่ยนหลัง Deploy

@@ -457,16 +457,20 @@ serve(async (req) => {
       return jsonResponse({ error: 'PLOT_NOT_FOUND', message: 'ไม่พบแปลงเกษตรนี้' }, 404)
     }
 
-    const { data: indices, error: idxErr } = await authClient
+    const { data: rawIndices, error: idxErr } = await authClient
       .from('vegetation_indices')
       .select('observed_date, ndvi_mean, ndvi_std, ndmi_mean, cloud_cover_pct, valid_pixel_ratio, rainfall_mm_7d, source_mode, is_demo')
       .eq('plot_id', plotId)
       .order('observed_date', { ascending: true })
       .limit(24)
 
-    if (idxErr || !indices || indices.length === 0) {
+    if (idxErr || !rawIndices || rawIndices.length === 0) {
       return jsonResponse({ error: 'NO_SATELLITE_DATA', message: 'กรุณากดซิงค์ข้อมูลดาวเทียมก่อนวิเคราะห์ GeoAI' }, 400)
     }
+
+    const typedRaw = rawIndices as IndexRow[]
+    const realOnly = typedRaw.filter((row) => row.source_mode === 'cdse')
+    const indices = realOnly.length > 0 ? realOnly : typedRaw
 
     const { data: recentLogs } = await authClient
       .from('garden_logs')

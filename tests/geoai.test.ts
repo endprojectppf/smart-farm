@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { analyzePlotTimeSeries, buildDemoTimeSeries } from '../src/lib/geoai.ts'
-import { buildLocalDemoIndices, mapSatelliteError } from '../src/features/satellite/api.ts'
+import { buildLocalDemoIndices, mapSatelliteError, preferRealCdseRows } from '../src/features/satellite/api.ts'
 
 test('geoai: skips cloudy scenes (< 40% valid pixels) as cloudy_uncertain with sufficientData=false', () => {
   const res = analyzePlotTimeSeries(
@@ -71,6 +71,27 @@ test('satellite: mapSatelliteError maps 401/JWT, NO_GEOMETRY, 502, and Thai mess
   assert.match(mapSatelliteError(new Error('NO_GEOMETRY')), /ขอบเขตแปลง/)
   assert.match(mapSatelliteError(new Error('HTTP 502')), /Sentinel-2|สาธิต/)
   assert.equal(mapSatelliteError(new Error('ไม่พบแปลงเกษตรนี้')), 'ไม่พบแปลงเกษตรนี้')
+  assert.match(
+    mapSatelliteError(new Error('ยืนยันตัวตน Copernicus CDSE ไม่สำเร็จ')),
+    /Copernicus CDSE/,
+  )
+})
+
+test('satellite: preferRealCdseRows prioritizes real Sentinel-2 rows over earlier demo rows', () => {
+  const mixed = [
+    { id: 'd1', source_mode: 'demo_synthetic' },
+    { id: 'r1', source_mode: 'cdse' },
+    { id: 'd2', source_mode: 'demo_synthetic' },
+  ]
+  assert.deepEqual(
+    preferRealCdseRows(mixed).map((r) => r.id),
+    ['r1'],
+  )
+  const demoOnly = [{ id: 'd1', source_mode: 'demo_synthetic' }]
+  assert.deepEqual(
+    preferRealCdseRows(demoOnly).map((r) => r.id),
+    ['d1'],
+  )
 })
 
 test('satellite: buildLocalDemoIndices builds valid demo records for PlotAnalysisSection fallback', () => {

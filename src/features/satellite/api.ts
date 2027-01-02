@@ -39,6 +39,11 @@ function isMissingSatelliteTable(error: { code?: string; message?: string } | nu
   )
 }
 
+export function preferRealCdseRows<T extends { source_mode?: string }>(rows: T[]): T[] {
+  const realRows = rows.filter((row) => row.source_mode === 'cdse')
+  return realRows.length > 0 ? realRows : rows
+}
+
 export function mapSatelliteError(err: unknown): string {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่นะ'
@@ -66,11 +71,11 @@ export function mapSatelliteError(err: unknown): string {
   if (msg.includes('009_phase3_4_5') || msg.includes('does not exist')) {
     return 'ฐานข้อมูลดาวเทียมยังไม่อัปเดต กรุณารันไฟล์ 009_phase3_4_5_satellite_geoai.sql ก่อนนะ'
   }
-  if (msg.includes('502') || msg.includes('satellite_error')) {
-    return 'ไม่สามารถดึงข้อมูลจากดาวเทียม Sentinel-2 ได้ชั่วคราว (สามารถกดทดลองโหมดสาธิตได้)'
-  }
   if (/[\u0E00-\u0E7F]/.test(raw)) {
     return raw
+  }
+  if (msg.includes('502') || msg.includes('satellite_error')) {
+    return 'ไม่สามารถดึงข้อมูลจากดาวเทียม Sentinel-2 ได้ชั่วคราว (สามารถกดทดลองโหมดสาธิตได้)'
   }
   return 'ไม่สามารถโหลดหรือวิเคราะห์ข้อมูลดาวเทียมได้ในขณะนี้'
 }
@@ -110,7 +115,8 @@ export async function fetchUserPlotsWithLatestStats(userId: string): Promise<Plo
   const latestIdxByPlot = new Map<string, VegetationIndex>()
   if (!idxRes.error && idxRes.data) {
     for (const row of idxRes.data as VegetationIndex[]) {
-      if (!latestIdxByPlot.has(row.plot_id)) {
+      const existing = latestIdxByPlot.get(row.plot_id)
+      if (!existing || (existing.source_mode !== 'cdse' && row.source_mode === 'cdse')) {
         latestIdxByPlot.set(row.plot_id, row)
       }
     }
@@ -119,7 +125,8 @@ export async function fetchUserPlotsWithLatestStats(userId: string): Promise<Plo
   const latestAnomByPlot = new Map<string, AnomalyEvent>()
   if (!anomRes.error && anomRes.data) {
     for (const row of anomRes.data as AnomalyEvent[]) {
-      if (!latestAnomByPlot.has(row.plot_id)) {
+      const existing = latestAnomByPlot.get(row.plot_id)
+      if (!existing || (existing.source_mode !== 'cdse' && row.source_mode === 'cdse')) {
         latestAnomByPlot.set(row.plot_id, row)
       }
     }
@@ -160,7 +167,7 @@ export async function fetchPlotAnalysisBundle(
       .eq('plot_id', plotId)
       .eq('user_id', userId)
       .order('acquired_date', { ascending: false })
-      .limit(1),
+      .limit(10),
     supabase
       .from('anomaly_events')
       .select('*')
@@ -199,7 +206,10 @@ export async function fetchPlotAnalysisBundle(
   if (anomRes.error) throw anomRes.error
   if (obsRes.error) throw obsRes.error
 
-  const latestScene = ((sceneRes.data ?? []) as SatelliteScene[])[0] ?? null
+  const indices = preferRealCdseRows((idxRes.data ?? []) as VegetationIndex[])
+  const scenes = preferRealCdseRows((sceneRes.data ?? []) as SatelliteScene[])
+  const anomalies = preferRealCdseRows((anomRes.data ?? []) as AnomalyEvent[])
+  const latestScene = scenes[0] ?? null
   let previewSignedUrl: string | null = null
 
   if (latestScene?.preview_storage_path) {
@@ -213,10 +223,10 @@ export async function fetchPlotAnalysisBundle(
 
   return {
     migrationReady: true,
-    indices: (idxRes.data ?? []) as VegetationIndex[],
+    indices,
     latestScene,
     previewSignedUrl,
-    anomalies: (anomRes.data ?? []) as AnomalyEvent[],
+    anomalies,
     observations: (obsRes.data ?? []) as FieldObservation[],
   }
 }
