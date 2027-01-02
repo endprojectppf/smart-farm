@@ -1,5 +1,5 @@
 import { resolvePrivateStorageUrl } from '../../lib/storageUrl'
-import { isSupabaseConfigured, supabase, supabaseAnonKey, supabaseUrl } from '../../lib/supabase'
+import { fetchEdgeWithAuth, getFreshAccessToken, isSupabaseConfigured, supabase } from '../../lib/supabase'
 import type { SeverityLevel, TreatmentPlanStep } from '../../types/db'
 import type {
   DiagnoseResponse,
@@ -165,27 +165,22 @@ export async function submitDiagnosisCase(params: {
   let errorMessage = 'ไม่สามารถวิเคราะห์ได้ กรุณาลองใหม่อีกครั้ง'
 
   try {
-    const { data: sessionData } = await supabase.auth.getSession()
-    const token = sessionData.session?.access_token
+    const token = await getFreshAccessToken()
     if (!token) {
       return { aiReady: false, message: 'กรุณาเข้าสู่ระบบก่อนใช้งาน' }
     }
 
     const imageBase64 = await blobToBase64(resized)
-    const res = await fetch(`${supabaseUrl}/functions/v1/diagnose`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: supabaseAnonKey,
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
+    const res = await fetchEdgeWithAuth(
+      'diagnose',
+      {
         imageBase64,
         mimeType: 'image/jpeg',
         plantName: params.plantName,
         symptoms: cleanSymptoms || undefined,
-      }),
-    })
+      },
+      token,
+    )
 
     const rawText = await res.text()
     let rawJson: unknown = null

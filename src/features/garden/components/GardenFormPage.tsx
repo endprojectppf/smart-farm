@@ -2,6 +2,7 @@ import { Camera, Loader2, Save } from 'lucide-react'
 import { lazy, Suspense, useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { BackButton } from '../../../components/ui/BackButton'
+import { getBangkokDateString } from '../../../lib/date'
 import {
   buildGeoJsonPolygon,
   calculatePolygonAreaSqm,
@@ -21,6 +22,7 @@ import {
 } from '../hooks/useGardens'
 import {
   FARM_CROP_LABELS,
+  inferCropTypeFromPlantName,
   RUBBER_PHASE_LABELS,
   type GardenDetail,
   type GardenPlantRef,
@@ -29,18 +31,6 @@ import {
 const PlotBoundaryEditor = lazy(() =>
   import('./PlotBoundaryEditor').then((m) => ({ default: m.PlotBoundaryEditor })),
 )
-
-function getTodayDateString() {
-  return new Date().toISOString().slice(0, 10)
-}
-
-function inferCropTypeFromPlantName(name: string | undefined): FarmCropType {
-  if (!name) return 'rubber'
-  if (name.includes('ยาง')) return 'rubber'
-  if (name.includes('ปาล์ม')) return 'oil_palm'
-  if (name.includes('ทุเรียน')) return 'durian'
-  return 'other'
-}
 
 interface GardenFormInnerProps {
   isEdit: boolean
@@ -85,7 +75,7 @@ function GardenFormInner({
     existingPlot?.planting_year != null ? String(existingPlot.planting_year) : '',
   )
   const [nickname, setNickname] = useState(existing?.name ?? '')
-  const [plantedOn, setPlantedOn] = useState(existing?.planted_on ?? getTodayDateString)
+  const [plantedOn, setPlantedOn] = useState(existing?.planted_on ?? getBangkokDateString)
   const [treeCount, setTreeCount] = useState(
     existing?.tree_count != null ? String(existing.tree_count) : '1',
   )

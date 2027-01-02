@@ -1,5 +1,5 @@
 import { Check, Loader2, Moon, Save, Sun } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { BackButton } from '../../../components/ui/BackButton'
 import { useTheme, type FontScalePreset } from '../../../hooks/useTheme'
@@ -14,19 +14,16 @@ export function SettingsPage() {
   const { user, profile, refreshProfile } = useAuth()
   const { theme, fontScale, setTheme, setFontScale } = useTheme()
 
-  const [fullName, setFullName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [address, setAddress] = useState('')
+  const [fullNameDraft, setFullNameDraft] = useState<string | null>(null)
+  const [phoneDraft, setPhoneDraft] = useState<string | null>(null)
+  const [addressDraft, setAddressDraft] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [savedMsg, setSavedMsg] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!profile) return
-    setFullName(profile.full_name ?? '')
-    setPhone(profile.phone ?? '')
-    setAddress(profile.address ?? '')
-  }, [profile])
+  const fullName = fullNameDraft ?? profile?.full_name ?? ''
+  const phone = phoneDraft ?? profile?.phone ?? ''
+  const address = addressDraft ?? profile?.address ?? ''
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault()
@@ -44,6 +41,9 @@ export function SettingsPage() {
         fontScale: FONT_SCALE_NUM[fontScale],
       })
       await refreshProfile()
+      setFullNameDraft(null)
+      setPhoneDraft(null)
+      setAddressDraft(null)
       setSavedMsg('บันทึกการตั้งค่าเรียบร้อยแล้ว')
     } catch {
       setErrorMsg('บันทึกการตั้งค่าไม่สำเร็จ ลองใหม่อีกครั้งนะ')
@@ -160,7 +160,7 @@ export function SettingsPage() {
             <input
               type="text"
               value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
+              onChange={(e) => setFullNameDraft(e.target.value)}
               className="min-h-[44px] w-full rounded-2xl border border-stone-300 bg-white px-3.5 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
             />
           </div>
@@ -170,7 +170,7 @@ export function SettingsPage() {
             <input
               type="tel"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setPhoneDraft(e.target.value)}
               className="min-h-[44px] w-full rounded-2xl border border-stone-300 bg-white px-3.5 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
             />
           </div>
@@ -180,7 +180,7 @@ export function SettingsPage() {
             <input
               type="text"
               value={address}
-              onChange={(e) => setAddress(e.target.value)}
+              onChange={(e) => setAddressDraft(e.target.value)}
               className="min-h-[44px] w-full rounded-2xl border border-stone-300 bg-white px-3.5 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
             />
           </div>

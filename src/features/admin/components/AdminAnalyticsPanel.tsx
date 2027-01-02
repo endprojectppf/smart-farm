@@ -8,6 +8,8 @@ import { useAdminAnalyticsQuery } from '../hooks/useAdmin'
 const FEATURE_LABELS: Record<string, string> = {
   home: 'หน้าแรก / ภาพรวม',
   garden: 'แปลงเกษตร / GIS',
+  satellite: 'ดาวเทียม Sentinel-2',
+  geoai: 'วิเคราะห์ GeoAI',
   library: 'คลังความรู้พืช',
   chat: 'ผู้ช่วย AI',
   weather: 'พยากรณ์อากาศ',

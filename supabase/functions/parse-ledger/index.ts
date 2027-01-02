@@ -2,9 +2,8 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const GEMINI_MODEL = 'gemini-4-hydrogen'
+const GEMINI_MODEL = 'gemini-2.5-flash'
 const FALLBACK_MODELS = [
-  'gemini-2.5-flash',
   'gemini-2.5-flash-lite',
   'gemini-2.0-flash',
   'gemini-2.0-flash-lite',

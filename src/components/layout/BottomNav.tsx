@@ -1,6 +1,6 @@
 import { Menu } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { useOverlay } from '../overlay/OverlayManager'
+import { useOverlay } from '../overlay/useOverlay'
 import { PRIMARY_NAV_ITEMS } from './navigationConfig'
 
 // แถบเมนูหลักด้านล่างสำหรับมือถือ (ซ่อนบนจอ Desktop >= 1024px ที่ใช้ Collapsible Sidebar)

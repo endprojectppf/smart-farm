@@ -1,3 +1,4 @@
+import { getBangkokDateString } from './date'
 import { isSupabaseConfigured, supabase } from './supabase'
 
 export type TelemetryEventName =
@@ -32,14 +33,6 @@ export type TelemetryFeature =
 const SESSION_ID_KEY = 'sf_telemetry_session_id'
 const SESSION_DATE_KEY = 'sf_telemetry_session_date'
 let telemetryUnavailable = false
-
-function getBangkokDateString(): string {
-  try {
-    return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' })
-  } catch {
-    return new Date().toISOString().slice(0, 10)
-  }
-}
 
 function getTelemetrySessionId(): string {
   if (typeof window === 'undefined') return 'ssr-session'

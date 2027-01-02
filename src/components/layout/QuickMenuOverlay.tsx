@@ -1,7 +1,7 @@
 import { LogIn, ShieldCheck, User as UserIcon } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../features/auth/hooks/useAuth'
-import { useOverlay } from '../overlay/OverlayManager'
+import { useOverlay } from '../overlay/useOverlay'
 import { FloatingDrawer, MobileBottomSheet } from '../ui/FloatingWindow'
 import { SECONDARY_TOOL_ITEMS, SYSTEM_NAV_ITEMS } from './navigationConfig'
 

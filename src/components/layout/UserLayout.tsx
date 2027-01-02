@@ -14,7 +14,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../features/auth/hooks/useAuth'
 import { useTheme, type FontScalePreset } from '../../hooks/useTheme'
 import { isSupabaseConfigured } from '../../lib/supabase'
-import { useOverlay } from '../overlay/OverlayManager'
+import { useOverlay } from '../overlay/useOverlay'
 import { BottomNav } from './BottomNav'
 import { DESKTOP_EXTRA_MAIN_ITEMS, PRIMARY_NAV_ITEMS } from './navigationConfig'
 import { QuickMenuOverlay } from './QuickMenuOverlay'
@@ -228,7 +228,7 @@ export function UserLayout() {
                   <span className="hidden sm:inline">Smart Farm Intelligence</span>
                 </h1>
                 <div className="flex items-center gap-1.5">
-                  <span className="truncate text-[11px] text-stone-500 dark:text-stone-400">
+                  <span className="text-[10px] leading-tight text-stone-500 sm:text-[11px] dark:text-stone-400">
                     GIS • ดาวเทียม • เกษตรภาคใต้
                   </span>
                   {!isSupabaseConfigured && (

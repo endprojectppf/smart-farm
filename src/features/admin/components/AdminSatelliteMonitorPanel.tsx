@@ -18,6 +18,24 @@ import {
   useReviewFieldObservationMutation,
 } from '../hooks/useAdmin'
 
+const REVIEW_STATUS_LABELS: Record<string, string> = {
+  pending_review: 'รอตรวจคุณภาพ',
+  validated_ground_truth: 'ยืนยัน Ground Truth',
+  rejected_noisy: 'ไม่ผ่านเกณฑ์',
+}
+
+const JOB_TYPE_LABELS: Record<string, string> = {
+  satellite_sync: 'ซิงค์ดาวเทียม',
+  geoai_analyze: 'วิเคราะห์ GeoAI',
+}
+
+const JOB_STATUS_LABELS: Record<string, string> = {
+  pending: 'รอดำเนินการ',
+  processing: 'กำลังประมวลผล',
+  completed: 'สำเร็จ',
+  failed: 'ล้มเหลว',
+}
+
 // แผงติดตามระบบดาวเทียม (Sentinel-2) & GeoAI สำหรับ Admin (แยก Platform Analytics ออกจาก GeoAI Quality)
 export function AdminSatelliteMonitorPanel() {
   const { data, isLoading, isError, error, refetch, isFetching } = useAdminSatelliteOverviewQuery()
@@ -256,7 +274,9 @@ export function AdminSatelliteMonitorPanel() {
                                 : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
                           ].join(' ')}
                         >
-                          {obs.review_status ?? 'pending_review'}
+                          {REVIEW_STATUS_LABELS[obs.review_status ?? 'pending_review'] ??
+                            obs.review_status ??
+                            'รอตรวจคุณภาพ'}
                         </span>
                       </div>
                       <p className="text-[11px] text-stone-600 dark:text-stone-300">
@@ -316,8 +336,8 @@ export function AdminSatelliteMonitorPanel() {
                   <tbody>
                     {data.recent_jobs.map((job) => (
                       <tr key={job.id} className="border-b border-stone-100 dark:border-stone-800/60">
-                        <td className="py-2 pr-3 font-mono font-semibold text-stone-900 dark:text-stone-100">
-                          {job.job_type}
+                        <td className="py-2 pr-3 font-semibold text-stone-900 dark:text-stone-100">
+                          {JOB_TYPE_LABELS[job.job_type] ?? job.job_type}
                         </td>
                         <td className="py-2 pr-3">
                           <span
@@ -328,7 +348,7 @@ export function AdminSatelliteMonitorPanel() {
                                 : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
                             ].join(' ')}
                           >
-                            {job.source_mode}
+                            {job.source_mode === 'cdse' ? 'Sentinel-2 (CDSE)' : 'สาธิต (Demo)'}
                           </span>
                         </td>
                         <td className="py-2 pr-3">
@@ -343,7 +363,7 @@ export function AdminSatelliteMonitorPanel() {
                             ].join(' ')}
                           >
                             {job.status === 'failed' && <AlertTriangle className="h-3.5 w-3.5" />}
-                            {job.status}
+                            {JOB_STATUS_LABELS[job.status] ?? job.status}
                           </span>
                         </td>
                         <td className="py-2 pr-3 text-stone-500">

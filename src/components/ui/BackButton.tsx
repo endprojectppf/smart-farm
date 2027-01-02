@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useOverlayOptional } from '../overlay/OverlayManager'
+import { useOverlayOptional } from '../overlay/useOverlay'
 import { ConfirmDialog } from './FloatingWindow'
 
 interface BackButtonProps {

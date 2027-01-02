@@ -96,3 +96,17 @@
    - เพิ่ม `timeRange` ใน Process API (`EVALSCRIPT_PREVIEW_PNG`) เพื่อให้ดึงภาพพรีวิว NDVI PNG จริงร่วมกับ Statistical API ได้
    - Trim ช่องว่างออกจาก `CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET`, แจ้ง Error ภาษาไทยชัดเจนหาก CDSE Auth (`401`) ไม่ผ่าน, และคัดแยกแถว `source_mode = 'cdse'` ออกจากข้อมูล `demo_synthetic` เดิมโดยอัตโนมัติ
    - เพิ่มการรีเฟรช Session token อัตโนมัติเมื่อ `401`, ปุ่ม `"ลองใหม่"` + `"ทดลองโหมดสาธิต"`, และ `RouteErrorBoundary` ช่วยล้างแคช PWA เมื่อ Chunk เปลี่ยนหลัง Deploy
+
+---
+
+## 12.8 การปรับปรุงตาม System Audit (P0 + P1 + P2)
+1. **P0 ความเสถียร ความปลอดภัย และความถูกต้องของข้อมูล**:
+   - รวมศูนย์ `getFreshAccessToken` / `fetchEdgeWithAuth` (`src/lib/supabase.ts`) เพื่ออัปเดต Session อัตโนมัติเมื่อ JWT หมดอายุในโมดูล `chat`, `diagnose`, `parse-ledger`, `satellite`
+   - รวมศูนย์ `getBangkokDateString()` (`src/lib/date.ts`) ป้องกันวันที่คลาดเคลื่อนตามเขตเวลา UTC หลังเที่ยงคืน
+   - รองรับ `?crop=` ร่วมกับ `?areaRai=` ใน `CalculatorPage.tsx`, เพิ่มการจับคู่ไม้ผลใน `inferCropTypeFromPlantName()` และเพิ่มหน้าต่างยืนยันก่อนลบ (`ConfirmDialog`) ใน `AdminPage.tsx`
+2. **P1 โมเดล AI, Admin ภาษาไทย และหน้าจอมือถือ**:
+   - ปรับค่าคงที่ `GEMINI_MODEL = 'gemini-2.5-flash'` ใน `chat`, `diagnose`, `parse-ledger`, `geoai-analyze` พร้อม `console.time` และตรวจ `API_KEY_INVALID` ใน `geoai-analyze`
+   - แปลสถานะและการเชื่อมโยงป้ายภาษาไทยครบใน `AdminSatelliteMonitorPanel.tsx`, `AdminAnalyticsPanel.tsx`, `AdminHealthPanel.tsx` และแก้ปัญหาข้อความถูกตัดคำบนจอมือถือ 390px ใน `HomePage.tsx` และ `UserLayout.tsx`
+3. **P2 ความสะอาดของโค้ด เอกสาร และชุดทดสอบ**:
+   - แยก Context definitions (`themeContextDef.ts`, `authContextDef.ts`, `useOverlay.ts`) และกำจัดการตั้ง state ใน `useEffect` (`AuthContext.tsx`, `SettingsPage.tsx`) จน `oxlint` เหลือ 0 warnings / 0 errors
+   - รวมเมนูใน `MorePage.tsx` ให้ใช้ข้อมูลจาก `navigationConfig.ts` และบันทึกสถานะรวมไว้ใน `PROJECT_STATE.md` พร้อมชุดทดสอบ `tests/audit-fixes.test.ts`

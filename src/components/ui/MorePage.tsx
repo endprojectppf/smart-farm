@@ -1,38 +1,25 @@
-import {
-  BookOpen,
-  Calculator,
-  CalendarRange,
-  CloudSun,
-  FileText,
-  LogIn,
-  MapPin,
-  Satellite,
-  Settings,
-  ShieldCheck,
-  User as UserIcon,
-  Wallet,
-} from 'lucide-react'
+import { LogIn, ShieldCheck, User as UserIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../features/auth/hooks/useAuth'
+import {
+  PRIMARY_NAV_ITEMS,
+  SECONDARY_TOOL_ITEMS,
+  SYSTEM_NAV_ITEMS,
+} from '../layout/navigationConfig'
 import { BackButton } from './BackButton'
 
 const CORE_LINKS = [
-  { to: '/garden', label: 'แปลงเกษตร / GIS', icon: MapPin, badge: 'หลัก' },
-  { to: '/analysis', label: 'วิเคราะห์ดาวเทียม & GeoAI', icon: Satellite, badge: 'หลัก' },
-  { to: '/library', label: 'คลังความรู้พืชภาคใต้', icon: BookOpen, badge: 'พร้อมใช้งาน' },
-  { to: '/weather', label: 'พยากรณ์อากาศ', icon: CloudSun, badge: 'พร้อมใช้งาน' },
-] as const
+  ...PRIMARY_NAV_ITEMS.filter((item) => item.to === '/garden' || item.to === '/analysis').map(
+    (item) => ({ to: item.to, label: item.label, icon: item.icon, badge: 'หลัก' }),
+  ),
+  ...SECONDARY_TOOL_ITEMS.filter((item) => item.to === '/library' || item.to === '/weather').map(
+    (item) => ({ to: item.to, label: item.label, icon: item.icon, badge: 'พร้อมใช้งาน' }),
+  ),
+]
 
-const UTILITY_LINKS = [
-  { to: '/calculator', label: 'เครื่องคำนวณการปลูก', icon: Calculator },
-  { to: '/ledger', label: 'บัญชีครัวเรือน (รองรับเสียง)', icon: Wallet },
-  { to: '/planner', label: 'วางแผนทำไร่ & กำไรสุทธิ', icon: CalendarRange },
-] as const
-
-const SYSTEM_LINKS = [
-  { to: '/settings', label: 'ตั้งค่าแอปและการแสดงผล', icon: Settings },
-  { to: '/docs', label: 'เอกสารระบบ (/docs)', icon: FileText },
-] as const
+const UTILITY_LINKS = SECONDARY_TOOL_ITEMS.filter(
+  (item) => item.to === '/calculator' || item.to === '/ledger' || item.to === '/planner',
+)
 
 // หน้าเมนูเพิ่มเติม จัดหมวดหมู่ตามโครงสร้าง Platform ใหม่ (เครื่องมือหลัก / เครื่องมือรอง / ระบบ & Admin)
 export function MorePage() {
@@ -128,7 +115,7 @@ export function MorePage() {
           ระบบและเอกสาร
         </p>
         <div className="grid grid-cols-1 gap-2">
-          {SYSTEM_LINKS.map(({ to, label, icon: Icon }) => (
+          {SYSTEM_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <Link
               key={to}
               to={to}

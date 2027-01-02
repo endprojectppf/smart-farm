@@ -41,9 +41,10 @@
 | 6 | `011_phase8_trim_library_4_plants.sql` | รันใน Supabase แล้ว (4 พืช: ยางพารา, ปาล์มน้ำมัน, ทุเรียน, มะม่วง — ไม่มีมังคุดใน DB) |
 | 7 | `012_technical_review_geoai_quality.sql` | **ต้องนำไป Run ใน SQL Editor** (Security Private Buckets `case-photos`/`garden-photos`, REVOKE/GRANT RPC, Baseline columns & Field Observation QC + `get_admin_satellite_overview`) |
 
-### Edge Functions ที่ต้อง Deploy ซ้ำหลังอัปเกรดรอบ Technical Review (`012`)
+### Edge Functions ที่อัปเดตล่าสุด (Audit P0–P2 & Technical Review `012`)
 - `satellite-sync` (บันทึก Band resolution `NDVI 10m / NDMI B11 20m resampled`, SCL classes, `processing_version`)
-- `geoai-analyze` (Context-aware Plot Baseline, Multi-pass confirmation, ส่งค่าเข้า `anomaly_events`)
+- `geoai-analyze` (Context-aware Plot Baseline, Multi-pass confirmation, `GEMINI_MODEL = 'gemini-2.5-flash'`, Early-abort on `API_KEY_INVALID`)
+- `chat`, `diagnose`, `parse-ledger` (อัปเดต `GEMINI_MODEL = 'gemini-2.5-flash'` และฝั่งหน้าเว็บใช้ `fetchEdgeWithAuth` รีเฟรช JWT อัตโนมัติเมื่อ `401`)
 
 ---
 
@@ -67,4 +68,8 @@
   - `OverlayProvider` (`src/components/overlay/OverlayManager.tsx`) + `FloatingWindow.tsx` คุม Single Active Overlay, Browser Back/Forward (`popstate`), Route Auto-close, Focus Restore, Escape, Scroll Lock และ Z-index เหนือ Leaflet (`1100–1500`)
   - Desktop Collapsible Sidebar ใน `UserLayout` & `AdminLayout`, Mobile Bottom Sheet (`QuickMenuOverlay`), และ GIS Contextual Tool Drawer ใน `PlotAnalysisPage`
 - **Code Splitting (`src/App.tsx`)**: แยก lazy-load ทุกหน้าย่อยและหน้าหนัก (`AdminPage`, `DocsPage`, `PlotAnalysisPage`, `GardenFormPage`, `GardenListPage`, `GardenDetailPage`, `ChatPage`, `LedgerPage`, `PlannerPage`, `CalculatorPage`, `WeatherPage`, `SettingsPage`, `MorePage`, `PlantDetailPage`, `PlantDoctorPage`) เพื่อลดขนาด Bundle เริ่มต้น
+- **Audit Hardening & Clean Code (P0–P2)**:
+  - สถานะโปรเจกต์รวมศูนย์อยู่ที่ [PROJECT_STATE.md](./PROJECT_STATE.md)
+  - แก้ปัญหา 1-hour JWT expiration ด้วย `fetchEdgeWithAuth`, รวมศูนย์เวลาไทย `getBangkokDateString`, เชื่อม `?crop=` ใน `CalculatorPage`, เพิ่มยืนยันก่อนลบข้อมูลใน `AdminPage`
+  - ปรับปรุง React Fast Refresh & `oxlint` จนผ่าน **0 errors / 0 warnings** และเพิ่มชุดทดสอบ `tests/audit-fixes.test.ts`
 - **ข้อสังเกตเดิม**: ข้อมูลดาวเทียมจริงจาก CDSE ต้องตั้ง `CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET` เพิ่มหากต้องการใช้งานข้อมูลภาพจริงแทน Demo Synthetic (ส่วนระบบแจ้งเตือน LINE/SMS ใน `/settings` ถูกตัดออกแล้ว เพื่อลดค่าใช้จ่ายระบบภายนอก)

@@ -81,7 +81,7 @@ export function AdminHealthPanel() {
                 <ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
               </div>
               <p className="mt-2 text-sm font-bold text-stone-900 dark:text-stone-100">
-                {data.has_postgis ? 'เปิดใช้งานแล้ว' : 'ยังไม่เปิด (กำหนดเปิดใน Phase 2)'}
+                {data.has_postgis ? 'เปิดใช้งานแล้ว' : 'ยังไม่เปิด (ตรวจสอบ 008_phase2_gis_postgis.sql)'}
               </p>
             </div>
 

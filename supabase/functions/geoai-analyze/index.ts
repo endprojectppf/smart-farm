@@ -2,9 +2,8 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const GEMINI_MODEL = 'gemini-4-hydrogen'
+const GEMINI_MODEL = 'gemini-2.5-flash'
 const FALLBACK_MODELS = [
-  'gemini-2.5-flash',
   'gemini-2.5-flash-lite',
   'gemini-2.0-flash',
   'gemini-flash-latest',
@@ -347,39 +346,46 @@ function buildGenerationConfig(model: string): Record<string, unknown> {
 }
 
 async function generateFarmerExplanation(apiKey: string, prompt: string): Promise<{ text: string; model: string } | null> {
-  for (const model of [GEMINI_MODEL, ...FALLBACK_MODELS]) {
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: buildGenerationConfig(model),
-          }),
-          signal: AbortSignal.timeout(12000),
-        },
-      )
-      if (!res.ok) {
-        const detail = await res.text()
-        console.error(`GeoAI Gemini error [${model}] (${res.status}):`, detail.slice(0, 200))
-        continue
+  const timerLabel = `gemini-geoai-${crypto.randomUUID().slice(0, 8)}`
+  console.time(timerLabel)
+  try {
+    for (const model of [GEMINI_MODEL, ...FALLBACK_MODELS]) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: buildGenerationConfig(model),
+            }),
+            signal: AbortSignal.timeout(12000),
+          },
+        )
+        if (!res.ok) {
+          const detail = await res.text()
+          console.error(`GeoAI Gemini error [${model}] (${res.status}):`, detail.slice(0, 200))
+          if (detail.includes('API_KEY_INVALID')) break
+          continue
+        }
+        const data = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>
+        }
+        const txt = (data.candidates?.[0]?.content?.parts ?? [])
+          .filter((p) => !p.thought && typeof p.text === 'string')
+          .map((p) => p.text)
+          .join('\n')
+          .trim()
+        if (txt) return { text: txt, model }
+      } catch (err) {
+        console.error(`GeoAI Gemini exception [${model}]:`, err instanceof Error ? err.message : err)
       }
-      const data = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>
-      }
-      const txt = (data.candidates?.[0]?.content?.parts ?? [])
-        .filter((p) => !p.thought && typeof p.text === 'string')
-        .map((p) => p.text)
-        .join('\n')
-        .trim()
-      if (txt) return { text: txt, model }
-    } catch (err) {
-      console.error(`GeoAI Gemini exception [${model}]:`, err instanceof Error ? err.message : err)
     }
+    return null
+  } finally {
+    console.timeEnd(timerLabel)
   }
-  return null
 }
 
 async function recordLog(

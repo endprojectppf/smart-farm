@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { useState, type ComponentType } from 'react'
-import { useOverlay } from '../../../components/overlay/OverlayManager'
+import { useOverlay } from '../../../components/overlay/useOverlay'
 import { BackButton } from '../../../components/ui/BackButton'
 import { FloatingModal } from '../../../components/ui/FloatingWindow'
 import { PROJECT_METADATA } from '../data/overviewAndArchData'

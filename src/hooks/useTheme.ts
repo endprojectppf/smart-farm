@@ -1,5 +1,5 @@
 import { useContext } from 'react'
-import { ThemeContext, type FontScalePreset, type ThemeMode } from '../components/layout/ThemeContext'
+import { ThemeContext, type FontScalePreset, type ThemeMode } from './themeContextDef'
 
 export type { FontScalePreset, ThemeMode }
 

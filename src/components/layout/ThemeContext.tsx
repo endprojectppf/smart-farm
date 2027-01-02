@@ -1,7 +1,9 @@
-import { createContext, useEffect, useState, type ReactNode } from 'react'
-
-export type ThemeMode = 'light' | 'dark'
-export type FontScalePreset = 'small' | 'medium' | 'large'
+import { useEffect, useState, type ReactNode } from 'react'
+import {
+  ThemeContext,
+  type FontScalePreset,
+  type ThemeMode,
+} from '../../hooks/themeContextDef'
 
 const FONT_SCALE_MAP: Record<FontScalePreset, number> = {
   small: 0.9,
@@ -11,16 +13,6 @@ const FONT_SCALE_MAP: Record<FontScalePreset, number> = {
 
 const THEME_STORAGE_KEY = 'smart-farm-theme'
 const FONT_STORAGE_KEY = 'smart-farm-font-scale'
-
-export interface ThemeContextValue {
-  theme: ThemeMode
-  fontScale: FontScalePreset
-  toggleTheme: () => void
-  setTheme: (mode: ThemeMode) => void
-  setFontScale: (preset: FontScalePreset) => void
-}
-
-export const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 function getInitialTheme(): ThemeMode {
   const saved = localStorage.getItem(THEME_STORAGE_KEY)

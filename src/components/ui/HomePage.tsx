@@ -350,12 +350,12 @@ export function HomePage() {
             <Link
               key={to}
               to={to}
-              className="touch-target flex items-center gap-2.5 rounded-2xl border border-stone-200 bg-white p-3.5 text-sm font-semibold text-stone-800 shadow-sm transition-colors hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30"
+              className="touch-target flex items-center gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-3 text-xs leading-snug font-semibold text-stone-800 shadow-sm transition-colors hover:border-emerald-300 hover:bg-emerald-50/40 sm:gap-2.5 sm:p-3.5 sm:text-sm dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                <Icon className="h-5 w-5" />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 sm:h-9 sm:w-9 dark:bg-emerald-950 dark:text-emerald-300">
+                <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
-              <span className="truncate">{label}</span>
+              <span className="min-w-0 break-words">{label}</span>
             </Link>
           ))}
         </div>

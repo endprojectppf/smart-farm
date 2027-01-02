@@ -1,11 +1,9 @@
 import type { User } from '@supabase/supabase-js'
-import { createContext, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase'
 import type { Profile } from '../../../types/db'
 import { getOrCreateProfile, mapAuthError, signOutUser } from '../api'
-import type { AuthContextValue } from '../types'
-
-export const AuthContext = createContext<AuthContextValue | null>(null)
+import { AuthContext } from './authContextDef'
 
 // ตัวจัดการสถานะการเข้าสู่ระบบและข้อมูลโปรไฟล์ทั้งแอป
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -15,16 +13,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profileLoading, setProfileLoading] = useState<boolean>(false)
   const [profileError, setProfileError] = useState<string | null>(null)
 
-  const loadProfile = useCallback(async (targetUser: User) => {
+  const sessionSeqRef = useRef(0)
+
+  const loadProfile = useCallback(async (targetUser: User, seq?: number) => {
     setProfileLoading(true)
     setProfileError(null)
     try {
       const data = await getOrCreateProfile(targetUser)
+      if (seq !== undefined && seq !== sessionSeqRef.current) return
       setProfile(data)
     } catch (err) {
+      if (seq !== undefined && seq !== sessionSeqRef.current) return
       setProfileError(mapAuthError(err))
     } finally {
-      setProfileLoading(false)
+      if (seq === undefined || seq === sessionSeqRef.current) {
+        setProfileLoading(false)
+      }
     }
   }, [])
 
@@ -33,39 +37,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let active = true
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return
-      const nextUser = data.session?.user ?? null
-      setUser(nextUser)
-      if (nextUser) {
-        setProfileLoading(true)
-      }
-      setAuthLoading(false)
-    })
-
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!active) return
-      const nextUser = session?.user ?? null
+    const syncSessionUser = (nextUser: User | null) => {
+      const seq = ++sessionSeqRef.current
       setUser(nextUser)
       if (!nextUser) {
         setProfile(null)
         setProfileError(null)
         setProfileLoading(false)
       } else {
-        setProfileLoading(true)
+        void loadProfile(nextUser, seq)
       }
+    }
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return
+      syncSessionUser(data.session?.user ?? null)
+      setAuthLoading(false)
+    })
+
+    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return
+      syncSessionUser(session?.user ?? null)
     })
 
     return () => {
       active = false
       subscription.subscription.unsubscribe()
     }
-  }, [])
-
-  useEffect(() => {
-    if (!user) return
-    void loadProfile(user)
-  }, [user, loadProfile])
+  }, [loadProfile])
 
   const refreshProfile = useCallback(async () => {
     if (!user) return

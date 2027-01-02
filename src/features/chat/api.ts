@@ -1,4 +1,4 @@
-import { isSupabaseConfigured, supabase, supabaseAnonKey, supabaseUrl } from '../../lib/supabase'
+import { fetchEdgeWithAuth, getFreshAccessToken, isSupabaseConfigured, supabase } from '../../lib/supabase'
 import type { ChatMessage } from '../../types/db'
 import type { ChatHistoryTurn, ChatReplyResult } from './types'
 
@@ -135,25 +135,20 @@ export async function sendChatMessage(params: {
       return { aiReady: false, reply: 'ระบบ AI ยังไม่พร้อมใช้งาน' }
     }
 
-    const { data: sessionData } = await supabase.auth.getSession()
-    const token = sessionData.session?.access_token
+    const token = await getFreshAccessToken()
     if (!token) {
       return { aiReady: false, reply: 'กรุณาเข้าสู่ระบบก่อนใช้งานผู้ช่วย AI' }
     }
 
-    const res = await fetch(`${supabaseUrl}/functions/v1/chat`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: supabaseAnonKey,
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
+    const res = await fetchEdgeWithAuth(
+      'chat',
+      {
         message: trimmed,
         contextText,
         history: recentHistory,
-      }),
-    })
+      },
+      token,
+    )
 
     if (!res.ok) {
       const errBody = (await res.json().catch(() => null)) as { message?: string } | null

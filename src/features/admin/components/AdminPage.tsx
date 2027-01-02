@@ -1,7 +1,8 @@
 import { AlertCircle, CheckCircle2, Clock, Eye, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useOverlay } from '../../../components/overlay/OverlayManager'
+import { useOverlay } from '../../../components/overlay/useOverlay'
+import { ConfirmDialog } from '../../../components/ui/FloatingWindow'
 import type { PlantCategory } from '../../../types/db'
 import { mapAdminError } from '../api'
 import { useAdminData, useAdminMutations } from '../hooks/useAdmin'
@@ -28,6 +29,12 @@ export function AdminPage() {
   const [diseaseName, setDiseaseName] = useState('')
   const [diseaseSymptoms, setDiseaseSymptoms] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<{
+    kind: 'plant' | 'variety' | 'disease'
+    id: string
+    label: string
+  } | null>(null)
 
   const [selectedQueueList, setSelectedQueueList] = useState<ApprovalQueueItem[]>([])
   const { activeOverlay, openOverlay, closeOverlay } = useOverlay()
@@ -78,6 +85,29 @@ export function AdminPage() {
       setPlantDesc('')
     } catch (err) {
       setFormError(mapAdminError(err))
+    }
+  }
+
+  const isDeleting =
+    mutations.deletePlant.isPending ||
+    mutations.deleteVariety.isPending ||
+    mutations.deleteDisease.isPending
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return
+    setDeleteError(null)
+    try {
+      if (pendingDelete.kind === 'plant') {
+        await mutations.deletePlant.mutateAsync(pendingDelete.id)
+      } else if (pendingDelete.kind === 'variety') {
+        await mutations.deleteVariety.mutateAsync(pendingDelete.id)
+      } else {
+        await mutations.deleteDisease.mutateAsync(pendingDelete.id)
+      }
+      setPendingDelete(null)
+    } catch (err) {
+      setDeleteError(mapAdminError(err))
+      setPendingDelete(null)
     }
   }
 
@@ -274,6 +304,22 @@ export function AdminPage() {
           </div>
         )}
 
+      {deleteError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
+        >
+          <span>{deleteError}</span>
+          <button
+            type="button"
+            onClick={() => setDeleteError(null)}
+            className="shrink-0 font-semibold underline"
+          >
+            ปิด
+          </button>
+        </div>
+      )}
+
       {tab === 'approvals' && !approvalsQuery.isLoading && !approvalsQuery.isError && (
         <ApprovalQueueTable
           items={queueItems}
@@ -303,7 +349,10 @@ export function AdminPage() {
               <button
                 type="button"
                 aria-label="ลบพืช"
-                onClick={() => void mutations.deletePlant.mutateAsync(p.id)}
+                onClick={() => {
+                  setDeleteError(null)
+                  setPendingDelete({ kind: 'plant', id: p.id, label: p.name })
+                }}
                 className="touch-target flex items-center justify-center rounded-xl text-stone-400 hover:text-red-600"
               >
                 <Trash2 className="h-4 w-4" />
@@ -349,7 +398,10 @@ export function AdminPage() {
               <button
                 type="button"
                 aria-label="ลบสายพันธุ์"
-                onClick={() => void mutations.deleteVariety.mutateAsync(v.id)}
+                onClick={() => {
+                  setDeleteError(null)
+                  setPendingDelete({ kind: 'variety', id: v.id, label: v.name })
+                }}
                 className="touch-target flex items-center justify-center rounded-xl text-stone-400 hover:text-red-600"
               >
                 <Trash2 className="h-4 w-4" />
@@ -395,7 +447,10 @@ export function AdminPage() {
               <button
                 type="button"
                 aria-label="ลบโรคพืช"
-                onClick={() => void mutations.deleteDisease.mutateAsync(d.id)}
+                onClick={() => {
+                  setDeleteError(null)
+                  setPendingDelete({ kind: 'disease', id: d.id, label: d.name })
+                }}
                 className="touch-target flex items-center justify-center rounded-xl text-stone-400 hover:text-red-600"
               >
                 <Trash2 className="h-4 w-4" />
@@ -424,6 +479,24 @@ export function AdminPage() {
           onDecision={(params) => mutations.processApproval.mutateAsync(params)}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="ยืนยันการลบข้อมูล"
+        description={
+          pendingDelete
+            ? `ต้องการลบ "${pendingDelete.label}" ออกจากคลังความรู้ใช่ไหม? หากมีข้อมูลแปลงหรือการวินิจฉัยอ้างอิงอยู่ ระบบอาจไม่อนุญาตให้ลบ`
+            : ''
+        }
+        cancelLabel="ยกเลิก"
+        confirmLabel="ยืนยันลบ"
+        tone="danger"
+        isSubmitting={isDeleting}
+        onCancel={() => {
+          if (!isDeleting) setPendingDelete(null)
+        }}
+        onConfirm={() => void handleConfirmDelete()}
+      />
     </section>
   )
 }

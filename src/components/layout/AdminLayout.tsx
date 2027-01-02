@@ -17,7 +17,7 @@ import { parseAdminSection, type AdminSection } from '../../features/admin/types
 import { useAuth } from '../../features/auth/hooks/useAuth'
 import { useTheme, type FontScalePreset } from '../../hooks/useTheme'
 import { isSupabaseConfigured } from '../../lib/supabase'
-import { useOverlayOptional } from '../overlay/OverlayManager'
+import { useOverlayOptional } from '../overlay/useOverlay'
 
 const ADMIN_GROUPS: Array<{
   groupId: string

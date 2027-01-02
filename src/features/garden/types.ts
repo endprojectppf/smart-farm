@@ -96,3 +96,21 @@ export const RUBBER_PHASE_LABELS: Record<RubberPhase, string> = {
   old: 'ยางอายุมาก (20 ปีขึ้นไป)',
   other: 'ไม่ระบุระยะ / พืชอื่น',
 }
+
+/** จับคู่ชื่อพืชในคลังกับประเภทแปลง GIS เพื่อเลือกเกณฑ์ฐาน NDVI/NDMI ที่เหมาะสม */
+export function inferCropTypeFromPlantName(name: string | null | undefined): FarmCropType {
+  if (!name) return 'rubber'
+  if (name.includes('ยาง')) return 'rubber'
+  if (name.includes('ปาล์ม')) return 'oil_palm'
+  if (name.includes('ทุเรียน')) return 'durian'
+  if (
+    name.includes('มะม่วง') ||
+    name.includes('มังคุด') ||
+    name.includes('เงาะ') ||
+    name.includes('ลำไย') ||
+    name.includes('ผลไม้')
+  ) {
+    return 'fruit'
+  }
+  return 'other'
+}

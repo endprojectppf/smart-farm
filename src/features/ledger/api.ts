@@ -1,4 +1,5 @@
-import { isSupabaseConfigured, supabase, supabaseAnonKey, supabaseUrl } from '../../lib/supabase'
+import { getBangkokDateString } from '../../lib/date'
+import { fetchEdgeWithAuth, getFreshAccessToken, isSupabaseConfigured, supabase } from '../../lib/supabase'
 import type { LedgerEntry } from '../../types/db'
 import {
   EXPENSE_CATEGORIES,
@@ -74,22 +75,16 @@ export async function parseLedgerByVoice(params: {
     throw new Error('เครือข่ายล้มเหลว กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่นะ')
   }
 
-  const { data: sessionData } = await supabase.auth.getSession()
-  const token = sessionData.session?.access_token
+  const token = await getFreshAccessToken()
   if (!token) {
     throw new Error('กรุณาเข้าสู่ระบบก่อนใช้งาน')
   }
 
-  const currentDate = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' })
+  const currentDate = getBangkokDateString()
 
-  const res = await fetch(`${supabaseUrl}/functions/v1/parse-ledger`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: supabaseAnonKey,
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
+  const res = await fetchEdgeWithAuth(
+    'parse-ledger',
+    {
       text: params.text,
       audioBase64: params.audioBase64,
       audioMimeType: params.audioMimeType,
@@ -97,8 +92,9 @@ export async function parseLedgerByVoice(params: {
       timezone: 'Asia/Bangkok',
       incomeCategories: [...INCOME_CATEGORIES],
       expenseCategories: [...EXPENSE_CATEGORIES],
-    }),
-  })
+    },
+    token,
+  )
 
   const json = (await res.json().catch(() => null)) as
     | (ParseLedgerResponse & { error?: string; message?: string })

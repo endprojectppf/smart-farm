@@ -1,5 +1,10 @@
 import { buildDemoTimeSeries, analyzePlotTimeSeries } from '../../lib/geoai'
-import { isSupabaseConfigured, supabase, supabaseAnonKey, supabaseUrl } from '../../lib/supabase'
+import {
+  fetchEdgeWithAuth,
+  getFreshAccessToken,
+  isSupabaseConfigured,
+  supabase,
+} from '../../lib/supabase'
 import type {
   AnomalyEvent,
   FarmCropType,
@@ -275,52 +280,14 @@ export interface SyncSatelliteResult {
   localDemoIndices?: VegetationIndex[]
 }
 
-async function getFreshAccessToken(forceRefresh = false): Promise<string | null> {
-  if (!isSupabaseConfigured) return null
-
-  const { data: sessionData } = await supabase.auth.getSession()
-  const session = sessionData.session
-  const nowSec = Math.floor(Date.now() / 1000)
-  const needsRefresh =
-    forceRefresh || !session?.access_token || (session.expires_at != null && session.expires_at <= nowSec + 60)
-
-  if (!needsRefresh && session?.access_token) {
-    return session.access_token
-  }
-
-  const { data: refreshed, error } = await supabase.auth.refreshSession()
-  if (!error && refreshed.session?.access_token) {
-    return refreshed.session.access_token
-  }
-  return forceRefresh ? null : (session?.access_token ?? null)
-}
-
 async function postSatelliteEdgeJson<T extends { error?: string; message?: string }>(
   functionName: 'satellite-sync' | 'geoai-analyze',
   payload: Record<string, unknown>,
   initialToken: string,
 ): Promise<{ status: number; ok: boolean; json: T | null }> {
-  const send = async (accessToken: string) => {
-    const res = await fetch(`${supabaseUrl}/functions/v1/${functionName}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: supabaseAnonKey,
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: JSON.stringify(payload),
-    })
-    const json = (await res.json().catch(() => null)) as T | null
-    return { status: res.status, ok: res.ok, json }
-  }
-
-  const first = await send(initialToken)
-  if (first.status !== 401) return first
-
-  // หาก Gateway หรือ Auth ตอบ 401 จาก token หมดอายุ ให้รีเฟรช session แล้วลองซ้ำ 1 ครั้ง
-  const refreshedToken = await getFreshAccessToken(true)
-  if (!refreshedToken || refreshedToken === initialToken) return first
-  return send(refreshedToken)
+  const res = await fetchEdgeWithAuth(functionName, payload, initialToken)
+  const json = (await res.json().catch(() => null)) as T | null
+  return { status: res.status, ok: res.ok, json }
 }
 
 export async function syncSatelliteForPlot(params: {

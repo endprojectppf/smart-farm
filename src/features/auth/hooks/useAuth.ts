@@ -1,5 +1,5 @@
 import { useContext } from 'react'
-import { AuthContext } from './AuthContext'
+import { AuthContext } from './authContextDef'
 
 // Hook สำหรับอ่านสถานะผู้ใช้ โปรไฟล์ และสิทธิ์ admin
 export function useAuth() {

@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useOverlay } from '../../../components/overlay/OverlayManager'
+import { useOverlay } from '../../../components/overlay/useOverlay'
 import { BackButton } from '../../../components/ui/BackButton'
 import { FloatingDrawer } from '../../../components/ui/FloatingWindow'
 import { getBboxFromPoints, extractLatLonPoints, formatThaiRaiText } from '../../../lib/geo'

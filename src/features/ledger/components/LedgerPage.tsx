@@ -1,9 +1,10 @@
 import { AlertCircle, Loader2, MapPin, Mic, Plus, RefreshCw, Trash2, Wallet } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useOverlay } from '../../../components/overlay/OverlayManager'
+import { useOverlay } from '../../../components/overlay/useOverlay'
 import { BackButton } from '../../../components/ui/BackButton'
 import { FloatingModal } from '../../../components/ui/FloatingWindow'
+import { getBangkokDateString } from '../../../lib/date'
 import type { LedgerEntryType } from '../../../types/db'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { useMyGardensQuery } from '../../garden/hooks/useGardens'
@@ -39,7 +40,7 @@ export function LedgerPage() {
   const [entryType, setEntryType] = useState<LedgerEntryType>('expense')
   const [category, setCategory] = useState<string>(EXPENSE_CATEGORIES[0])
   const [amount, setAmount] = useState('')
-  const [entryDate, setEntryDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [entryDate, setEntryDate] = useState(() => getBangkokDateString())
   const [note, setNote] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
 

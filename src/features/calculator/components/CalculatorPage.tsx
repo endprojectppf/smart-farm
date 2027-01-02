@@ -1,5 +1,5 @@
 import { Calculator, Droplets, MapPin, RotateCcw, Sparkles } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { BackButton } from '../../../components/ui/BackButton'
 import { calculateFertilizer, calculateTreeCount, calculateWaterUsage } from '../../../lib/calc'
@@ -8,7 +8,7 @@ import { useAuth } from '../../auth/hooks/useAuth'
 import { useMyGardensQuery } from '../../garden/hooks/useGardens'
 import { mapCalculatorError } from '../api'
 import { useCropsQuery } from '../hooks/useCrops'
-import type { CalculatorTab } from '../types'
+import { findMatchingCrop, type CalculatorTab } from '../types'
 import { CropPicker } from './CropPicker'
 
 const TABS: { id: CalculatorTab; label: string }[] = [
@@ -26,6 +26,83 @@ type FieldKey =
   | 'waterTrees'
   | 'litersPerTreeDay'
 
+type AllFieldKey = FieldKey | 'pricePerBag' | 'waterDays'
+
+const DEFAULT_VALUES: Record<AllFieldKey, string> = {
+  rowSpacing: '4',
+  colSpacing: '4',
+  pricePerTree: '50',
+  fertTrees: '100',
+  gramsPerTree: '250',
+  pricePerBag: '850',
+  waterTrees: '100',
+  litersPerTreeDay: '10',
+  waterDays: '7',
+}
+
+function deriveCropRecommendation(crop: Crop | null, areaRaiStr: string) {
+  const recommended = new Set<FieldKey>()
+  const missing: string[] = []
+  const values: Partial<Record<AllFieldKey, string>> = {}
+  if (!crop) return { recommended, missing, values }
+
+  const rai = Number(areaRaiStr) > 0 ? Number(areaRaiStr) : 1
+
+  if (crop.row_spacing_m != null) {
+    values.rowSpacing = String(crop.row_spacing_m)
+    recommended.add('rowSpacing')
+  } else {
+    values.rowSpacing = ''
+    missing.push('ระยะระหว่างแถว')
+  }
+
+  if (crop.col_spacing_m != null) {
+    values.colSpacing = String(crop.col_spacing_m)
+    recommended.add('colSpacing')
+  } else {
+    values.colSpacing = ''
+    missing.push('ระยะระหว่างต้น')
+  }
+
+  if (crop.price_per_tree != null) {
+    values.pricePerTree = String(crop.price_per_tree)
+    recommended.add('pricePerTree')
+  } else {
+    values.pricePerTree = ''
+    missing.push('ราคากล้าพันธุ์')
+  }
+
+  if (crop.trees_per_rai != null) {
+    const estTrees = String(Math.round(crop.trees_per_rai * rai))
+    values.fertTrees = estTrees
+    values.waterTrees = estTrees
+    recommended.add('fertTrees')
+    recommended.add('waterTrees')
+  } else {
+    values.fertTrees = ''
+    values.waterTrees = ''
+    missing.push('จำนวนต้นต่อไร่')
+  }
+
+  if (crop.fertilizer_g_per_tree != null) {
+    values.gramsPerTree = String(crop.fertilizer_g_per_tree)
+    recommended.add('gramsPerTree')
+  } else {
+    values.gramsPerTree = ''
+    missing.push('อัตราใส่ปุ๋ย')
+  }
+
+  if (crop.water_l_per_tree_day != null) {
+    values.litersPerTreeDay = String(crop.water_l_per_tree_day)
+    recommended.add('litersPerTreeDay')
+  } else {
+    values.litersPerTreeDay = ''
+    missing.push('ปริมาณน้ำ/ต้น/วัน')
+  }
+
+  return { recommended, missing, values }
+}
+
 // หน้าเครื่องคำนวณทางการเกษตร (/calculator)
 export function CalculatorPage() {
   const { user } = useAuth()
@@ -35,92 +112,41 @@ export function CalculatorPage() {
   const [tab, setTab] = useState<CalculatorTab>('trees')
 
   const [selectedGardenId, setSelectedGardenId] = useState('')
-  const [selectedCrop, setSelectedCrop] = useState<Crop | null>(null)
+  const [cropOverride, setCropOverride] = useState<'url' | Crop | null>('url')
   const [pendingCrop, setPendingCrop] = useState<Crop | null>(null)
   const [userEdited, setUserEdited] = useState(false)
-  const [recommendedFields, setRecommendedFields] = useState<Set<FieldKey>>(new Set())
-  const [missingLabels, setMissingLabels] = useState<string[]>([])
+  const [fieldDrafts, setFieldDrafts] = useState<Partial<Record<AllFieldKey, string>>>({})
 
-  // สูตร 1: จำนวนต้น
   const [areaRai, setAreaRai] = useState(() => {
     const qArea = searchParams.get('areaRai')
     return qArea && Number(qArea) > 0 ? qArea : '1'
   })
-  const [rowSpacing, setRowSpacing] = useState('4')
-  const [colSpacing, setColSpacing] = useState('4')
-  const [pricePerTree, setPricePerTree] = useState('50')
 
-  // สูตร 2: ปริมาณปุ๋ย
-  const [fertTrees, setFertTrees] = useState('100')
-  const [gramsPerTree, setGramsPerTree] = useState('250')
-  const [pricePerBag, setPricePerBag] = useState('850')
+  const urlCropQuery = searchParams.get('crop') ?? ''
+  const matchedUrlCrop = useMemo(
+    () => findMatchingCrop(crops, urlCropQuery),
+    [crops, urlCropQuery],
+  )
+  const selectedCrop = cropOverride === 'url' ? matchedUrlCrop : cropOverride
 
-  // สูตร 3: คำนวณน้ำ (ไม่เกี่ยวกับสารเคมี)
-  const [waterTrees, setWaterTrees] = useState('100')
-  const [litersPerTreeDay, setLitersPerTreeDay] = useState('10')
-  const [waterDays, setWaterDays] = useState('7')
+  const cropDefaults = useMemo(
+    () => deriveCropRecommendation(selectedCrop, areaRai),
+    [selectedCrop, areaRai],
+  )
 
-  const applyCropRecommendations = (crop: Crop) => {
-    const rec = new Set<FieldKey>()
-    const missing: string[] = []
-    const rai = Number(areaRai) > 0 ? Number(areaRai) : 1
+  const getFieldValue = (key: AllFieldKey): string => {
+    if (fieldDrafts[key] !== undefined) return fieldDrafts[key]!
+    if (cropDefaults.values[key] !== undefined) return cropDefaults.values[key]!
+    return DEFAULT_VALUES[key]
+  }
 
-    if (crop.row_spacing_m != null) {
-      setRowSpacing(String(crop.row_spacing_m))
-      rec.add('rowSpacing')
-    } else {
-      setRowSpacing('')
-      missing.push('ระยะระหว่างแถว')
-    }
+  const isFieldRecommended = (key: FieldKey): boolean =>
+    fieldDrafts[key] === undefined && cropDefaults.recommended.has(key)
 
-    if (crop.col_spacing_m != null) {
-      setColSpacing(String(crop.col_spacing_m))
-      rec.add('colSpacing')
-    } else {
-      setColSpacing('')
-      missing.push('ระยะระหว่างต้น')
-    }
-
-    if (crop.price_per_tree != null) {
-      setPricePerTree(String(crop.price_per_tree))
-      rec.add('pricePerTree')
-    } else {
-      setPricePerTree('')
-      missing.push('ราคากล้าพันธุ์')
-    }
-
-    if (crop.trees_per_rai != null) {
-      const estTrees = String(Math.round(crop.trees_per_rai * rai))
-      setFertTrees(estTrees)
-      setWaterTrees(estTrees)
-      rec.add('fertTrees')
-      rec.add('waterTrees')
-    } else {
-      setFertTrees('')
-      setWaterTrees('')
-      missing.push('จำนวนต้นต่อไร่')
-    }
-
-    if (crop.fertilizer_g_per_tree != null) {
-      setGramsPerTree(String(crop.fertilizer_g_per_tree))
-      rec.add('gramsPerTree')
-    } else {
-      setGramsPerTree('')
-      missing.push('อัตราใส่ปุ๋ย')
-    }
-
-    if (crop.water_l_per_tree_day != null) {
-      setLitersPerTreeDay(String(crop.water_l_per_tree_day))
-      rec.add('litersPerTreeDay')
-    } else {
-      setLitersPerTreeDay('')
-      missing.push('ปริมาณน้ำ/ต้น/วัน')
-    }
-
-    setSelectedCrop(crop)
+  const applyCropSelection = (crop: Crop | null) => {
+    setCropOverride(crop)
     setPendingCrop(null)
-    setRecommendedFields(rec)
-    setMissingLabels(missing)
+    setFieldDrafts({})
     setUserEdited(false)
   }
 
@@ -129,15 +155,11 @@ export function CalculatorPage() {
       setPendingCrop(crop)
       return
     }
-    applyCropRecommendations(crop)
+    applyCropSelection(crop)
   }
 
   const handleClearCrop = () => {
-    setSelectedCrop(null)
-    setPendingCrop(null)
-    setRecommendedFields(new Set())
-    setMissingLabels([])
-    setUserEdited(false)
+    applyCropSelection(null)
   }
 
   const handleSelectGarden = (gardenId: string) => {
@@ -145,63 +167,71 @@ export function CalculatorPage() {
     const found = gardens.find((g) => g.id === gardenId)
     if (!found) return
     const pRai = found.farm_plots?.[0]?.calculated_area_rai ?? found.area_rai
+    const nextDrafts: Partial<Record<AllFieldKey, string>> = {}
+    const plantName = found.plants?.name
+    const autoCrop = !selectedCrop ? findMatchingCrop(crops, plantName) : null
+    const targetCrop = selectedCrop ?? autoCrop
+
     if (pRai != null && Number(pRai) > 0) {
       const raiNum = Number(pRai)
       setAreaRai(String(Number(raiNum.toFixed(2))))
-      if (selectedCrop?.trees_per_rai != null) {
-        const estTrees = String(Math.round(selectedCrop.trees_per_rai * raiNum))
-        setFertTrees(estTrees)
-        setWaterTrees(estTrees)
-      } else if (found.tree_count && found.tree_count > 0) {
-        setFertTrees(String(found.tree_count))
-        setWaterTrees(String(found.tree_count))
+      if (targetCrop?.trees_per_rai == null && found.tree_count && found.tree_count > 0) {
+        nextDrafts.fertTrees = String(found.tree_count)
+        nextDrafts.waterTrees = String(found.tree_count)
       }
     } else if (found.tree_count && found.tree_count > 0) {
-      setFertTrees(String(found.tree_count))
-      setWaterTrees(String(found.tree_count))
+      nextDrafts.fertTrees = String(found.tree_count)
+      nextDrafts.waterTrees = String(found.tree_count)
     }
 
-    const plantName = found.plants?.name
-    if (plantName && !selectedCrop) {
-      const matchedCrop = crops.find(
-        (c) => c.name_th.includes(plantName) || plantName.includes(c.name_th),
-      )
-      if (matchedCrop) {
-        applyCropRecommendations(matchedCrop)
-      }
+    if (autoCrop) {
+      setCropOverride(autoCrop)
+      setUserEdited(false)
     }
+    setFieldDrafts(nextDrafts)
   }
 
-  const updateField = (key: FieldKey | null, setter: (v: string) => void, val: string) => {
-    setter(val)
+  const updateDraftField = (key: AllFieldKey, val: string) => {
     setUserEdited(true)
-    if (key) {
-      setRecommendedFields((prev) => {
-        if (!prev.has(key)) return prev
-        const next = new Set(prev)
-        next.delete(key)
-        return next
-      })
-    }
+    setFieldDrafts((prev) => ({ ...prev, [key]: val }))
   }
 
   const handleReset = () => {
     setUserEdited(false)
     if (tab === 'trees') {
       setAreaRai('')
-      setRowSpacing('')
-      setColSpacing('')
-      setPricePerTree('')
+      setFieldDrafts((prev) => ({
+        ...prev,
+        rowSpacing: '',
+        colSpacing: '',
+        pricePerTree: '',
+      }))
     } else if (tab === 'fertilizer') {
-      setFertTrees('')
-      setGramsPerTree('')
-      setPricePerBag('')
+      setFieldDrafts((prev) => ({
+        ...prev,
+        fertTrees: '',
+        gramsPerTree: '',
+        pricePerBag: '',
+      }))
     } else {
-      setWaterTrees('')
-      setLitersPerTreeDay('')
-      setWaterDays('')
+      setFieldDrafts((prev) => ({
+        ...prev,
+        waterTrees: '',
+        litersPerTreeDay: '',
+        waterDays: '',
+      }))
     }
   }
+
+  const rowSpacing = getFieldValue('rowSpacing')
+  const colSpacing = getFieldValue('colSpacing')
+  const pricePerTree = getFieldValue('pricePerTree')
+  const fertTrees = getFieldValue('fertTrees')
+  const gramsPerTree = getFieldValue('gramsPerTree')
+  const pricePerBag = getFieldValue('pricePerBag')
+  const waterTrees = getFieldValue('waterTrees')
+  const litersPerTreeDay = getFieldValue('litersPerTreeDay')
+  const waterDays = getFieldValue('waterDays')
 
   const treeResult = calculateTreeCount(
     Number(areaRai),
@@ -225,7 +255,7 @@ export function CalculatorPage() {
       <BackButton fallbackTo="/" />
 
       <div className="flex items-center justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100">เครื่องคำนวณ</h2>
           <p className="text-sm text-stone-600 dark:text-stone-400">
             คำนวณต้นพันธุ์ ปุ๋ย และคำนวณน้ำในเบราว์เซอร์
@@ -234,9 +264,9 @@ export function CalculatorPage() {
         <button
           type="button"
           onClick={handleReset}
-          className="touch-target inline-flex items-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-3.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200"
+          className="touch-target inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border border-stone-200 bg-white px-3.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200"
         >
-          <RotateCcw className="h-4 w-4" />
+          <RotateCcw className="h-4 w-4 shrink-0" />
           ล้างค่า
         </button>
       </div>
@@ -300,7 +330,7 @@ export function CalculatorPage() {
             </button>
             <button
               type="button"
-              onClick={() => applyCropRecommendations(pendingCrop)}
+              onClick={() => applyCropSelection(pendingCrop)}
               className="min-h-[44px] flex-1 rounded-xl bg-emerald-700 text-xs font-semibold text-white hover:bg-emerald-800"
             >
               ใช้ค่าแนะนำใหม่
@@ -321,16 +351,16 @@ export function CalculatorPage() {
             </p>
             <button
               type="button"
-              onClick={() => applyCropRecommendations(selectedCrop)}
-              className="touch-target inline-flex shrink-0 items-center gap-1 rounded-xl border border-emerald-300 bg-white px-2.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-stone-900 dark:text-emerald-300"
+              onClick={() => applyCropSelection(selectedCrop)}
+              className="touch-target inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-emerald-300 bg-white px-2.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-stone-900 dark:text-emerald-300"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               คืนค่าแนะนำ
             </button>
           </div>
-          {missingLabels.length > 0 && (
+          {cropDefaults.missing.length > 0 && (
             <p className="text-amber-800 dark:text-amber-300">
-              * พืชนี้ยังไม่มีข้อมูลแนะนำสำหรับ: {missingLabels.join(', ')} (เว้นว่างไว้ให้กรอกเอง)
+              * พืชนี้ยังไม่มีข้อมูลแนะนำสำหรับ: {cropDefaults.missing.join(', ')} (เว้นว่างไว้ให้กรอกเอง)
             </p>
           )}
         </div>
@@ -362,27 +392,30 @@ export function CalculatorPage() {
             <NumberField
               label="พื้นที่ปลูก (ไร่)"
               value={areaRai}
-              onChange={(v) => updateField(null, setAreaRai, v)}
+              onChange={(v) => {
+                setAreaRai(v)
+                setUserEdited(true)
+              }}
             />
             <div className="grid grid-cols-2 gap-3">
               <NumberField
                 label="ระยะระหว่างแถว (ม.)"
                 value={rowSpacing}
-                recommended={recommendedFields.has('rowSpacing')}
-                onChange={(v) => updateField('rowSpacing', setRowSpacing, v)}
+                recommended={isFieldRecommended('rowSpacing')}
+                onChange={(v) => updateDraftField('rowSpacing', v)}
               />
               <NumberField
                 label="ระยะระหว่างต้น (ม.)"
                 value={colSpacing}
-                recommended={recommendedFields.has('colSpacing')}
-                onChange={(v) => updateField('colSpacing', setColSpacing, v)}
+                recommended={isFieldRecommended('colSpacing')}
+                onChange={(v) => updateDraftField('colSpacing', v)}
               />
             </div>
             <NumberField
               label="ราคากล้าพันธุ์ (บาท/ต้น)"
               value={pricePerTree}
-              recommended={recommendedFields.has('pricePerTree')}
-              onChange={(v) => updateField('pricePerTree', setPricePerTree, v)}
+              recommended={isFieldRecommended('pricePerTree')}
+              onChange={(v) => updateDraftField('pricePerTree', v)}
             />
           </>
         )}
@@ -392,19 +425,19 @@ export function CalculatorPage() {
             <NumberField
               label="จำนวนต้นทั้งหมด (ต้น)"
               value={fertTrees}
-              recommended={recommendedFields.has('fertTrees')}
-              onChange={(v) => updateField('fertTrees', setFertTrees, v)}
+              recommended={isFieldRecommended('fertTrees')}
+              onChange={(v) => updateDraftField('fertTrees', v)}
             />
             <NumberField
               label="อัตราใส่ (กรัม/ต้น)"
               value={gramsPerTree}
-              recommended={recommendedFields.has('gramsPerTree')}
-              onChange={(v) => updateField('gramsPerTree', setGramsPerTree, v)}
+              recommended={isFieldRecommended('gramsPerTree')}
+              onChange={(v) => updateDraftField('gramsPerTree', v)}
             />
             <NumberField
               label="ราคาปุ๋ย (บาท/กระสอบ 50 กก.)"
               value={pricePerBag}
-              onChange={(v) => updateField(null, setPricePerBag, v)}
+              onChange={(v) => updateDraftField('pricePerBag', v)}
             />
           </>
         )}
@@ -418,19 +451,19 @@ export function CalculatorPage() {
             <NumberField
               label="จำนวนต้นทั้งหมด (ต้น)"
               value={waterTrees}
-              recommended={recommendedFields.has('waterTrees')}
-              onChange={(v) => updateField('waterTrees', setWaterTrees, v)}
+              recommended={isFieldRecommended('waterTrees')}
+              onChange={(v) => updateDraftField('waterTrees', v)}
             />
             <NumberField
               label="ปริมาณน้ำ (ลิตร/ต้น/วัน)"
               value={litersPerTreeDay}
-              recommended={recommendedFields.has('litersPerTreeDay')}
-              onChange={(v) => updateField('litersPerTreeDay', setLitersPerTreeDay, v)}
+              recommended={isFieldRecommended('litersPerTreeDay')}
+              onChange={(v) => updateDraftField('litersPerTreeDay', v)}
             />
             <NumberField
               label="จำนวนวันต่อรอบการคำนวณ (วัน)"
               value={waterDays}
-              onChange={(v) => updateField(null, setWaterDays, v)}
+              onChange={(v) => updateDraftField('waterDays', v)}
             />
           </>
         )}
