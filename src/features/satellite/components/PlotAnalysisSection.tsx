@@ -607,7 +607,8 @@ export function PlotAnalysisSection({ plot, onPreviewUrlChange }: PlotAnalysisSe
               <div className="rounded-xl bg-stone-50 p-2.5 dark:bg-stone-950">
                 <span className="text-stone-400">Scene ID / รุ่นประมวลผล</span>
                 <p className="mt-0.5 truncate font-mono font-semibold text-stone-800 dark:text-stone-100">
-                  {latestScene?.scene_id ?? `DEMO-${latestIndex.observed_date}`}
+                  {latestScene?.scene_id ??
+                    `${latestIndex.is_demo ? 'DEMO' : 'CDSE-S2L2A'}-${latestIndex.observed_date}`}
                 </p>
                 <p className="text-[10px] text-stone-500">เวอร์ชัน: {processingVersion}</p>
               </div>

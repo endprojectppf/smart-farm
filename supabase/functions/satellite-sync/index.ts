@@ -556,6 +556,49 @@ serve(async (req) => {
         syncedCount += 1
       }
 
+      if (syncedCount > 0) {
+        // ลบชุดข้อมูลสาธิต (demo_synthetic) เดิมของแปลงนี้ออก เมื่อดึงข้อมูล Sentinel-2 จริงสำเร็จแล้ว
+        await authClient
+          .from('vegetation_indices')
+          .delete()
+          .eq('plot_id', plotId)
+          .eq('user_id', userId)
+          .eq('source_mode', 'demo_synthetic')
+
+        await authClient
+          .from('satellite_scenes')
+          .delete()
+          .eq('plot_id', plotId)
+          .eq('user_id', userId)
+          .eq('source_mode', 'demo_synthetic')
+
+        const { data: demoAnoms } = await authClient
+          .from('anomaly_events')
+          .select('id')
+          .eq('plot_id', plotId)
+          .eq('user_id', userId)
+          .eq('source_mode', 'demo_synthetic')
+
+        if (demoAnoms && demoAnoms.length > 0) {
+          const demoAnomIds = demoAnoms.map((a) => (a as { id: string }).id)
+          const { data: obsRefs } = await authClient
+            .from('field_observations')
+            .select('anomaly_id')
+            .in('anomaly_id', demoAnomIds)
+          const observedSet = new Set(
+            (obsRefs ?? []).map((o) => (o as { anomaly_id: string }).anomaly_id),
+          )
+          const deletableIds = demoAnomIds.filter((id) => !observedSet.has(id))
+          if (deletableIds.length > 0) {
+            await authClient
+              .from('anomaly_events')
+              .delete()
+              .in('id', deletableIds)
+              .eq('user_id', userId)
+          }
+        }
+      }
+
       if (jobId) {
         await authClient
           .from('analysis_jobs')

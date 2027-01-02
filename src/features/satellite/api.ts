@@ -200,7 +200,7 @@ export async function fetchPlotAnalysisBundle(
       .eq('plot_id', plotId)
       .eq('user_id', userId)
       .order('acquired_date', { ascending: false })
-      .limit(10),
+      .limit(50),
     supabase
       .from('anomaly_events')
       .select('*')
@@ -208,7 +208,7 @@ export async function fetchPlotAnalysisBundle(
       .eq('user_id', userId)
       .order('detected_date', { ascending: false })
       .order('created_at', { ascending: false })
-      .limit(10),
+      .limit(30),
     supabase
       .from('field_observations')
       .select('*')
